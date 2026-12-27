@@ -1,0 +1,2 @@
+# Shared by every box: dependencies are installed before the disk is saved.
+setup = "npm install --no-audit --no-fund"
