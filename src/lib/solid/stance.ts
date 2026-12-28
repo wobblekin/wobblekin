@@ -16,6 +16,10 @@ export interface Stance {
   /** Where the legs begin, counted down the page, and the middle of the feet. */
   hip: number;
   middle: number;
+  /** The middle between the eyes, or the one eye that shows. */
+  eye: { x: number; y: number } | null;
+  /** Marks at the very bottom: feet, whichever way it faces. */
+  feet: number[];
   /** Walks on four legs. */
   four: boolean;
 }
@@ -30,14 +34,18 @@ export function stanceOf(marks: readonly Mark[], side: Side): Stance {
     return want(k, i) ? [{ i, x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, r: (b.x1 - b.x0) / 2 }] : [];
   });
   // two eyes side by side
-  const pairOf = (list: Spot[]) => {
+  const pairOf = (list: Spot[], apart = 2.1) => {
     for (const a of list) for (const b of list) {
-      if (b.x - a.x > (a.r + b.r) * 2.1 && Math.abs(a.y - b.y) < H * 0.03 && Math.min(a.r, b.r) > Math.max(a.r, b.r) * 0.75) return [a, b];
+      if (b.x - a.x > (a.r + b.r) * apart && Math.abs(a.y - b.y) < H * 0.03 && Math.min(a.r, b.r) > Math.max(a.r, b.r) * 0.75) return [a, b];
     }
     return null;
   };
   const dots = spots((k) => k.kind === 'dot');
-  const pair = side ? null : pairOf(dots.filter((d) => marks[d.i].parts.some((p) => p.motion === 'blink'))) ?? pairOf(dots);
+  const pair = side ? null : pairOf(dots.filter((d) => marks[d.i].parts.some((p) => p.motion === 'blink')), 1.25) ?? pairOf(dots);
+
+  const winks = dots.filter((d) => marks[d.i].parts.some((p) => p.motion === 'blink'));
+  const one = side ? winks[0] ?? dots.sort((a, b) => a.y - b.y)[0] : null;
+  const eye = pair ? { x: (pair[0].x + pair[1].x) / 2, y: (pair[0].y + pair[1].y) / 2 } : one ? { x: one.x, y: one.y } : null;
 
   const area = (i: number) => (boxes[i].x1 - boxes[i].x0) * (boxes[i].y1 - boxes[i].y0);
   const shapes = marks.map((_, i) => i).filter((i) => marks[i].kind === 'shape');
@@ -65,5 +73,5 @@ export function stanceOf(marks: readonly Mark[], side: Side): Stance {
     if (nose) snout = marks.findIndex((k, i) => k.kind === 'patch' && i < nose.i && area(i) < W * H * 0.3 && boxes[i].x0 < nose.x && boxes[i].x1 > nose.x && boxes[i].y0 < nose.y && boxes[i].y1 > nose.y && Math.abs(boxes[i].x0 + boxes[i].x1 - 2 * x) < gap * 0.3 && boxes[i].y0 > y - gap);
   }
   const hip = feet.length ? Math.min(boxes[trunk].y1, all.y1 - H * 0.08) : all.y1 - H * 0.2;
-  return { legs: side ? legs : new Map(), snout, hip, middle: trunk < 0 ? (all.x0 + all.x1) / 2 : (boxes[trunk].x0 + boxes[trunk].x1) / 2, four: !!side && pairs > 1 };
+  return { legs: side ? legs : new Map(), snout, eye, feet, hip, middle: trunk < 0 ? (all.x0 + all.x1) / 2 : (boxes[trunk].x0 + boxes[trunk].x1) / 2, four: !!side && pairs > 1 };
 }

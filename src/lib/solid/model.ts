@@ -2,6 +2,10 @@ import { flatten } from '../geometry.ts';
 import type { Mark, Part } from '../types.ts';
 import { heightAt, swell } from './swell.ts';
 import type { Swell } from './swell.ts';
+import { ball, bricks, limbsOf, tube } from './limbs.ts';
+import type { Put } from './limbs.ts';
+import { rigOf } from './rig.ts';
+import type { Hold, LimbKind, Rig } from './rig.ts';
 import { stanceOf } from './stance.ts';
 import type { Lane, Side } from './stance.ts';
 
@@ -23,6 +27,8 @@ export interface Art {
   body?: Part;
   /** Which way it looks. A drawing from the side is given a second side, so it can turn round. */
   side?: Side;
+  /** Model its arms and feet, instead of the hooks of ink that stand for them. */
+  limbs?: LimbKind;
 }
 
 /** What a corner belongs to, for the shader. */
@@ -34,43 +40,50 @@ export const INKED = 4;
 export const EDGE = 5;
 
 export interface Model {
-  /** 24 bytes a corner: place (3 floats), lean (3 bytes) and kind, colour and mark number, bone, closeness to the rim. */
+  /** 28 bytes a corner: place (3 floats), lean (3 bytes) and kind, colour and mark number, bone, closeness to the rim, two joints and the share of the second. */
   corners: ArrayBuffer;
   count: number;
   tris: Uint32Array;
   /** Moving parts from the outside in, and the side of its pivot each one hangs on. */
   bones: { part: Part; side: number; /** On the far side of the body, where turns go the other way. */ far?: boolean }[][];
-  /** Where the legs begin, counted up, the middle of the feet, and whether there are four. */
-  legs: { hip: number; middle: number; four: boolean };
+  rig: Rig;
   box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number };
 }
 
+export const STRIDE = 28;
 class Mesh {
   place: number[] = [];
   small: number[] = [];
   bone: number[] = [];
   tris: number[] = [];
+  /** The mark each corner belongs to, and the joints of those that know them already. */
+  mark: number[] = [];
+  now = 0;
+  held = new Map<number, Hold>();
   add(x: number, y: number, z: number, nx: number, ny: number, nz: number, kind: number, rgb: number[], id: number, bone: number, near = 0) {
     const m = 127 / (Math.hypot(nx, ny, nz) || 1);
     // the page counts down, the world counts up
     this.place.push(x, -y, z);
     this.small.push(nx * m, -ny * m, nz * m, kind, rgb[0], rgb[1], rgb[2], id);
     this.bone.push(bone, near * 65535);
+    this.mark.push(this.now);
     return this.place.length / 3 - 1;
   }
   quad(a: number, b: number, c: number, d: number) {
     this.tris.push(a, b, c, a, c, d);
   }
-  pack() {
+  pack(hold: Rig['hold']) {
     const count = this.place.length / 3;
-    const corners = new ArrayBuffer(count * 24);
+    const corners = new ArrayBuffer(count * STRIDE);
     const [f, i, u, s] = [new Float32Array(corners), new Int8Array(corners), new Uint8Array(corners), new Uint16Array(corners)];
     for (let v = 0; v < count; v++) {
-      f.set(this.place.slice(v * 3, v * 3 + 3), v * 6);
-      for (let k = 0; k < 4; k++) i[v * 24 + 12 + k] = this.small[v * 8 + k];
-      for (let k = 4; k < 8; k++) u[v * 24 + 12 + k] = this.small[v * 8 + k];
-      s[v * 12 + 10] = this.bone[v * 2];
-      s[v * 12 + 11] = this.bone[v * 2 + 1];
+      f.set(this.place.slice(v * 3, v * 3 + 3), v * 7);
+      for (let k = 0; k < 4; k++) i[v * STRIDE + 12 + k] = this.small[v * 8 + k];
+      for (let k = 4; k < 8; k++) u[v * STRIDE + 12 + k] = this.small[v * 8 + k];
+      s[v * 14 + 10] = this.bone[v * 2];
+      s[v * 14 + 11] = this.bone[v * 2 + 1];
+      const [a, b, w] = this.held.get(v) ?? hold(this.mark[v], this.place[v * 3], this.place[v * 3 + 1], this.place[v * 3 + 2]);
+      u.set([a, b, w * 255], v * STRIDE + 24);
     }
     return { corners, count, tris: new Uint32Array(this.tris) };
   }
@@ -168,6 +181,7 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
   const side = art.tall ? 0 : art.side ?? 0;
   const stance = stanceOf(art.marks, side);
   const { legs } = stance;
+  const rig = rigOf(art.marks, stance, side, build === 'card' || art.tall ? undefined : art.limbs);
   // first look: which marks sit on another, and how much of each is later covered
   const swells = art.marks.map((k): Swell | null => (k.closed ? swell(k.pts, room, u) : null));
   const root = field();
@@ -229,9 +243,11 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
   };
 
   art.marks.forEach((k, i) => {
+    mesh.now = i;
     if (crew[i] !== who) enter(i);
     const mine: { corner: number; lane?: Lane } = { corner: mesh.place.length / 3, lane: legs.get(i) };
     started.push(mine);
+    if (rig.drop.has(i)) return; // modelled below
     const bone = boneOf(k);
     const rgb = rgbOf(k.fill);
     const id = (i % 250) + 1;
@@ -496,6 +512,22 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
     }
   }
 
+  if (rig.arms.length && art.limbs) {
+    const bone = boneOf({ ...art.marks[0], parts: [] });
+    const put: Put = (x, y, z, nx, ny, nz, what, fill, part, hold) => {
+      const v = mesh.add(x, y, z, nx, ny, nz, { skin: SKIN, paint: PAINT, glint: SHINE }[what], rgbOf(fill), part, bone, 0);
+      mesh.held.set(v, hold);
+      return v;
+    };
+    const made = limbsOf(rig, art.limbs, (x, y) => { const z = world.at(x, y); return z === z ? z : 0; });
+    if (build === 'brick') bricks(made, BRICK, (v, axis) => (axis === 2 ? Math.round(v / BRICK) * BRICK : Math.round((v - (axis ? room.y0 : room.x0)) / BRICK) * BRICK + (axis ? room.y0 : room.x0)), put, mesh.tris);
+    else {
+      for (const t of made.tubes) tube(t, put, mesh.tris);
+      for (const b of made.balls) ball(b, put, mesh.tris);
+    }
+    spread[bone].push(art.size / 2);
+  }
+
   // A figure drawn from the side was built as one half: now the other, with its own bones.
   if (side) {
     const far = new Map<number, number>();
@@ -522,6 +554,7 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
         const small = mesh.small.slice(s, s + 8);
         small[2] *= -1;
         mesh.small.push(...small);
+        mesh.mark.push(mesh.mark[v]);
         mesh.bone.push(farBone(mesh.bone[b]), mesh.bone[b + 1]);
       }
     });
@@ -559,5 +592,5 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
     if (z < box.z0) box.z0 = z;
     if (z > box.z1) box.z1 = z;
   }
-  return { ...mesh.pack(), bones, box, legs: { hip: -stance.hip, middle: stance.middle, four: stance.four } };
+  return { ...mesh.pack(rig.hold), bones, box, rig };
 }

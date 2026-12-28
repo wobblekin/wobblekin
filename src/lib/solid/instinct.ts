@@ -3,14 +3,21 @@
 // stop beside it, tap where you click, doze off) come from Meow Cursor by Angus, MIT licence:
 // https://github.com/ang09356684/meow-cursor
 
+import { MOMENTS, Mood } from './acts.ts';
+import type { Play } from './acts.ts';
+
 export type Gait = 'walk' | 'hop' | 'fly' | 'drive';
-export type Doing = 'chase' | 'wait' | 'sit' | 'sleep' | 'wake' | 'tap' | 'roll' | 'dizzy';
+export type Doing = 'chase' | 'wait' | 'sit' | 'sleep' | 'wake' | 'roll' | 'dizzy' | Play;
 export interface Sense {
   x: number; y: number;
   /** Wheel travel since the last step, in pixels. */
   scroll: number;
   /** The button went down since the last step. */
   press: boolean;
+  /** The paw to strike with, left out: the other one each time. */
+  hand?: -1 | 1;
+  /** The button is down. */
+  down?: boolean;
   /** The size of the window it has to stay in. */
   wide: number; high: number;
 }
@@ -22,7 +29,9 @@ export interface Stand {
   heading: number;
   /** The head goes first. */
   twist: number;
-  phase: number; stride: number;
+  mood: Mood;
+  /** Seconds since a blow landed, 0 to 1 while it shows. */
+  hit: number;
   /** Forward and down, or back and up; and from side to side. */
   dip: number; lean: number;
   lift: number; tall: number; wide: number;
@@ -40,7 +49,10 @@ const TAU = Math.PI * 2;
 /** Seconds without the pointer moving. */
 const SIT = 4;
 const SLEEP = 14;
-const TAP = 0.42;
+/** Held down this long, the pointer gets a hug. */
+const HOLD = 0.32;
+/** Acts that need it on its feet. */
+const STANDING: readonly string[] = ['dance', 'twirl', 'belly', 'pounce', 'swat', 'fury', 'hug'];
 const DIZZY = 1.9;
 
 /** A spring that never overshoots. Exact for any step, so a slow frame cannot make it jump. */
@@ -68,23 +80,50 @@ export class Instinct {
   #sleep = 0;
   #waking = 0;
   #tap = 9;
+  #combo = 0;
+  #down = 0;
+  #next = 0;
+  /** It started this by itself, so it drops it the moment you want something. */
+  #own = false;
+  #stride = 0;
+  #leap: { x: number; y: number; tx: number; ty: number } | null = null;
+  #seed: number;
   #roll = 0;
   #rolling = 0;
   #dizzy = 9;
   #swings: { t: number; far: number }[] = [];
   #way = 0;
   #edge = 0;
-  constructor(x: number, y: number, { size = 96, gait = 'walk' as Gait, speed = 1 } = {}) {
+  constructor(x: number, y: number, { size = 96, gait = 'walk' as Gait, speed = 1, seed = Math.random() } = {}) {
+    this.#seed = Math.floor(seed * 2147483646) + 1;
     [this.size, this.gait, this.speed] = [size, gait, speed];
-    this.at = { x, y, heading: 0, twist: 0, phase: 0, stride: 0, dip: 0, lean: 0, lift: 0, tall: 1, wide: 1, shut: 0, asleep: 0, doing: 'wait' };
+    this.at = { x, y, heading: 0, twist: 0, mood: new Mood(), hit: 1, dip: 0, lean: 0, lift: 0, tall: 1, wide: 1, shut: 0, asleep: 0, doing: 'wait' };
+  }
+
+  #any() {
+    return (this.#seed = (this.#seed * 16807) % 2147483647) / 2147483647;
+  }
+  /** Ask it for something. It leaves whatever it was at. */
+  play(what: Play, hand: -1 | 0 | 1 = 0) {
+    this.at.mood.start(what, hand);
+    this.#own = false;
+    this.#leap = null;
+    this.#still = Math.min(this.#still, SIT - 1);
   }
 
   step(dt: number, now: Sense): Stand {
     const { at, size } = this;
+    const { mood } = at;
     if (!(dt > 0)) return at;
     dt = Math.min(dt, 0.1);
     this.#clock += dt;
     const near = (tau: number) => 1 - Math.exp(-dt / tau);
+
+    const went = Math.hypot(now.x - this.#last[0], now.y - this.#last[1]);
+    this.#last = [now.x, now.y];
+    const off = Math.hypot(now.x - at.x, now.y - at.y) / size;
+    // a hand that goes over it slowly is stroking it
+    if (off < 0.55 && went > 0 && went / dt < size * 9) mood.stroke(went / size);
 
     // is the pointer still? A shaky hand does not count as moving
     if (!(Math.hypot(now.x - this.#spot[0], now.y - this.#spot[1]) <= 3)) {
@@ -92,19 +131,32 @@ export class Instinct {
       [this.#spot, this.#still] = [[now.x, now.y], 0];
     } else this.#still += dt;
     this.#shaken(now.x);
-    if (now.press) [this.#tap, this.#still] = [0, Math.min(this.#still, SIT - 1)];
+    if (now.press) {
+      this.#combo = this.#tap < 0.45 ? this.#combo + 1 : 0;
+      [this.#tap, this.#still] = [0, Math.min(this.#still, SIT - 1)];
+      // far away it leaps on it, close by it strikes, and clicked again and again it loses its temper
+      if (this.#combo >= 2) { if (mood.play !== 'fury') this.play('fury'); }
+      else if (off > 1.9 && this.gait !== 'drive' && mood.play !== 'pounce') this.play('pounce');
+      else if (mood.play !== 'pounce') this.play('swat', now.hand);
+    }
+    this.#down = now.down ? this.#down + dt : 0;
+    if (this.#own && (this.#down > HOLD || mood.petted)) mood.play = '';
+    mood.step(dt, this.#down > HOLD);
+    if (mood.play === 'fury' ? Math.floor(mood.t * 5 + 0.55) > Math.floor((mood.t - dt / 1.25) * 5 + 0.55) : (mood.play === 'swat' && mood.t > 0.42 && mood.t - dt / 0.46 <= 0.42) || (mood.play === 'pounce' && mood.t > 0.78 && mood.t - dt / 0.95 <= 0.78)) at.hit = 0;
+    at.hit = Math.min(1, at.hit + dt / 0.34);
     this.#tap += dt;
     this.#dizzy += dt;
     this.#waking -= dt;
 
     // It is on a lead: only the end of the lead is a place to go, so it never fidgets beside the pointer.
-    const lead = size * 0.78;
+    const lead = size * (0.78 - 0.36 * mood.hug);
     let [dx, dy] = [at.x - now.x, at.y - now.y];
     let far = Math.hypot(dx, dy);
     if (far < 1) [dx, dy, far] = [at.heading > 0 ? -1 : 1, 0.2, 1.02];
-    if (far > lead * (this.#busy ? 1.02 : 1.3) || far < lead * 0.72) this.#busy = true;
+    if (far > lead * (this.#busy ? 1.02 : 1.3) || (far < lead * 0.72 && this.#still > 1.2 && mood.cuddle < 0.1 && mood.hug < 0.1)) this.#busy = true;
     else if (Math.hypot(...this.#v) < 4) this.#busy = false;
-    const rest = this.#waking > 0 || this.#dizzy < DIZZY || !this.#busy;
+    const pouncing = mood.play === 'pounce';
+    const rest = pouncing || this.#waking > 0 || this.#dizzy < DIZZY || !this.#busy;
     const want = far < lead ? lead * 0.86 : lead;
     const keep = (v: number, most: number) => clamp(v, Math.min(size * 0.5, most / 2), Math.max(most - size * 0.5, most / 2));
     const goal = rest ? [at.x, at.y] : [keep(now.x + (dx / far) * want, now.wide), keep(now.y + (dy / far) * want, now.high)];
@@ -113,20 +165,42 @@ export class Instinct {
     [at.x, this.#v[0]] = ease(at.x, this.#v[0], goal[0], stiff, dt);
     [at.y, this.#v[1]] = ease(at.y, this.#v[1], goal[1], stiff, dt);
 
+    let leap = 0;
+    if (pouncing) {
+      mood.crouch += (Number(mood.t < 0.38) - mood.crouch) * near(0.05);
+      if (mood.t > 0.4) {
+        // the way is set when it leaves the ground
+        this.#leap ??= { x: at.x, y: at.y, tx: keep(now.x + (dx / far) * lead * 0.7, now.wide), ty: keep(now.y + (dy / far) * lead * 0.7, now.high) };
+        const { x, y, tx, ty } = this.#leap;
+        const k = smooth(0.38, 0.8, mood.t);
+        [at.x, at.y, this.#v] = [x + (tx - x) * k, y + (ty - y) * k, [0, 0]];
+        leap = hump((mood.t - 0.4) / 0.4);
+      }
+    } else {
+      this.#leap = null;
+      mood.crouch *= 1 - near(0.06);
+    }
+
     // the ground is seen at a slant, so a step up the screen is a longer one
-    const gone = Math.hypot(at.x - x0, (at.y - y0) / 0.6) / size;
+    const gone = leap ? 0 : Math.hypot(at.x - x0, (at.y - y0) / 0.6) / size;
     this.#pace += (gone / dt - this.#pace) * near(0.06);
     const run = smooth(2.6, 6, this.#pace);
-    at.stride += (smooth(0.12, 0.7, this.#pace) - at.stride) * near(0.06);
+    this.#stride += (smooth(0.12, 0.7, this.#pace) - this.#stride) * near(0.06);
+    const stride = this.#stride;
+    [mood.stride, mood.run] = [this.gait === 'walk' || this.gait === 'hop' ? stride : 0, run];
     // steps are as long as the way they cover, up to a rate that legs can still be seen at
     const step = this.gait === 'hop' ? 1.1 : 0.62 + 0.5 * run;
-    at.phase = (at.phase + Math.min(gone / step, dt * 5) * TAU) % (TAU * 2);
+    mood.phase = (mood.phase + Math.min(gone / step, dt * 5) * TAU) % (TAU * 2);
 
     // Which way to face: after the pointer while it goes, half towards you while it waits
     const after = Math.atan2(now.x - at.x, (now.y - at.y) / 0.6);
     const waits = smooth(0.35, 1.1, this.#still) * Number(!this.#busy);
-    const calm = clamp(after, -0.75, 0.75) * (1 - 0.8 * this.#sleep);
-    if (this.#busy || this.#still > 0.35 || Math.abs(after - this.#aim) > 0.5) this.#aim = after + (calm - after) * waits;
+    // it turns to whatever it strikes, but never so far that you cannot see it
+    const aims = pouncing || mood.play === 'swat' || mood.play === 'fury';
+    const most = aims ? 1.25 : 0.75 - 0.35 * mood.hug;
+    const calm = clamp(after, -most, most) * (1 - 0.8 * this.#sleep) * (mood.play && !aims ? 0.45 : 1);
+    if (aims && !this.#busy) this.#aim = calm;
+    else if (this.#busy || this.#still > 0.35 || Math.abs(after - this.#aim) > 0.5) this.#aim = after + (calm - after) * waits;
     // turn past you, never past its own back, unless the back is the shorter way by far
     let turn = this.#aim;
     if (Math.abs(turn - at.heading) > Math.PI && Math.min(Math.abs(turn), Math.abs(at.heading)) > 1.9) at.heading += turn > at.heading ? TAU : -TAU;
@@ -135,9 +209,18 @@ export class Instinct {
     at.twist += (clamp(turn - at.heading, -0.9, 0.9) * 0.45 - at.twist) * near(0.07);
 
     // rest: sit, then sleep
-    const idle = this.#busy || this.#tap < TAP || this.#dizzy < DIZZY ? 0 : this.#still;
+    const fond = mood.cuddle > 0.1 || mood.hug > 0.1;
+    const idle = this.#busy || this.#dizzy < DIZZY || fond || mood.play === 'swat' || mood.play === 'fury' || pouncing ? 0 : this.#still;
+    if (!idle) this.#next = 2.2 + this.#any() * 1.5;
+    else if (idle > this.#next && idle < SLEEP - 1.5) {
+      if (!mood.play) (mood.start(MOMENTS[Math.floor(this.#any() * MOMENTS.length)]), (this.#own = true));
+      this.#next = idle + 3.6 + this.#any() * 2.5;
+    } else if (this.#busy && mood.play && this.#own) mood.play = ''; // no time for that now
+    const awake = 1 - this.#sleep;
+    mood.look[0] += (clamp(after - at.heading, -0.55, 0.55) * awake * (mood.play ? 0.3 : 1) - mood.look[0]) * near(0.09);
+    mood.look[1] += (clamp((now.y - at.y) / size, -1.5, 1.5) * 0.2 * awake - mood.look[1]) * near(0.09);
     this.#sleep += (Number(idle > SLEEP) - this.#sleep) * near(idle > SLEEP ? 0.7 : 0.16);
-    this.#sit += (Number(idle > SIT) * (1 - this.#sleep) - this.#sit) * near(0.22);
+    this.#sit += (Number(idle > SIT && !STANDING.includes(mood.play)) * (1 - this.#sleep) - this.#sit) * near(0.22);
     at.asleep = idle > SLEEP ? at.asleep + dt : 0;
 
     // a wheel turns it over, and it always comes to rest the right way up
@@ -152,33 +235,26 @@ export class Instinct {
     const tumbling = Math.abs(Math.sin(this.#roll / 2));
 
     // put it together
-    const s = Math.sin(at.phase);
-    const beat = this.gait === 'hop' ? Math.abs(Math.sin(at.phase / 2)) : Math.abs(s);
+    [mood.sit, mood.sleep] = [this.#sit, this.#sleep];
+    const s = Math.sin(mood.phase);
+    const beat = this.gait === 'hop' ? Math.abs(Math.sin(mood.phase / 2)) : Math.abs(s);
     const breath = Math.sin(this.#clock * (this.#sleep > 0.5 ? 1.7 : 2.6));
-    const bounce = { walk: 0.022 + 0.045 * run, hop: 0.2, fly: 0, drive: 0.008 }[this.gait] * at.stride;
-    at.lift = bounce * beat + tumbling * 0.12;
-    at.tall = 1 + breath * (0.012 + 0.012 * this.#sleep) - 0.06 * this.#sit - 0.24 * this.#sleep;
-    at.dip = at.stride * (this.gait === 'drive' ? 0.03 : 0.05 + 0.13 * run) - this.#sit * 0.1;
-    at.lean = this.gait === 'walk' ? Math.cos(at.phase) * 0.05 * at.stride : 0;
-    if (this.gait === 'hop') at.tall += at.stride * (beat - 0.55) * 0.14;
+    const bounce = { walk: 0.022 + 0.045 * run, hop: 0.2, fly: 0, drive: 0.008 }[this.gait] * stride;
+    at.lift = bounce * beat + tumbling * 0.12 + leap * 0.5;
+    at.tall = 1 + breath * (0.012 + 0.012 * this.#sleep) - 0.03 * this.#sit - 0.09 * this.#sleep + leap * 0.08;
+    at.dip = stride * (this.gait === 'drive' ? 0.03 : 0.05 + 0.13 * run);
+    at.lean = this.gait === 'walk' ? Math.cos(mood.phase) * 0.05 * stride : 0;
+    if (this.gait === 'hop') at.tall += stride * (beat - 0.55) * 0.14;
     if (this.gait === 'fly') {
-      const awake = 1 - this.#sleep;
       at.lift += (0.09 + 0.035 * Math.sin(this.#clock * 3.1)) * awake;
       at.lean += 0.05 * Math.sin(this.#clock * 1.7) * awake;
-      at.dip += 0.1 * at.stride;
+      at.dip += 0.1 * stride;
     }
     if (this.#waking > 0) {
       // a long stretch before it goes
       const t = hump(1 - this.#waking / 0.55);
       at.tall += 0.14 * t;
       at.dip -= 0.16 * t;
-    }
-    if (this.#tap < TAP) {
-      // up, over, and down on the spot you clicked
-      const t = this.#tap / TAP;
-      at.lift += 0.13 * hump(t / 0.6);
-      at.dip += 0.42 * hump((t - 0.1) / 0.9);
-      at.tall -= 0.16 * hump((t - 0.5) / 0.5) - 0.07 * hump(t / 0.5);
     }
     let shut = this.#sleep;
     if (this.#dizzy < DIZZY) {
@@ -191,7 +267,7 @@ export class Instinct {
     at.dip += this.#roll;
     at.shut = shut;
     at.wide = 1 + (1 - at.tall) * 0.45;
-    at.doing = this.#dizzy < DIZZY ? 'dizzy' : this.#tap < TAP ? 'tap' : tumbling > 0.05 ? 'roll' : this.#waking > 0 ? 'wake' : this.#busy ? 'chase' : idle > SLEEP ? 'sleep' : idle > SIT ? 'sit' : 'wait';
+    at.doing = this.#dizzy < DIZZY ? 'dizzy' : tumbling > 0.05 ? 'roll' : mood.play ? mood.play : mood.hug > 0.3 ? 'hug' : mood.cuddle > 0.3 ? 'cuddle' : this.#waking > 0 ? 'wake' : this.#busy ? 'chase' : idle > SLEEP ? 'sleep' : idle > SIT ? 'sit' : 'wait';
     return at;
   }
 
@@ -217,4 +293,5 @@ export class Instinct {
     }
   }
   #from = 0;
+  #last = [NaN, NaN];
 }

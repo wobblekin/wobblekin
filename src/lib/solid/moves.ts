@@ -71,7 +71,7 @@ export function bend(out: Bone, { motion, x, y, m, delay, back }: Part, side: nu
   const [kx, kz] = [(s.sx ?? 1) * all, all];
   let [mx, my] = [s.x ?? 0, s.y ?? 0];
   if (motion === 'blink') {
-    ky = Math.min(ky, mix(1, 0.08, shut));
+    ky = shut < 0 ? ky * (1 - shut * 0.5) : Math.min(ky, mix(1, 0.08, shut)); // below nothing is wide open
     mx += gaze[0];
     my += gaze[1];
   }
