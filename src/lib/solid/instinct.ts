@@ -3,7 +3,7 @@
 // stop beside it, tap where you click, doze off) come from Meow Cursor by Angus, MIT licence:
 // https://github.com/ang09356684/meow-cursor
 
-import { MOMENTS, Mood } from './acts.ts';
+import { MOMENTS, Mood, PLAYS } from './acts.ts';
 import type { Play } from './acts.ts';
 
 export type Gait = 'walk' | 'hop' | 'fly' | 'drive';
@@ -142,7 +142,7 @@ export class Instinct {
     this.#down = now.down ? this.#down + dt : 0;
     if (this.#own && (this.#down > HOLD || mood.petted)) mood.play = '';
     mood.step(dt, this.#down > HOLD);
-    if (mood.play === 'fury' ? Math.floor(mood.t * 5 + 0.55) > Math.floor((mood.t - dt / 1.25) * 5 + 0.55) : (mood.play === 'swat' && mood.t > 0.42 && mood.t - dt / 0.46 <= 0.42) || (mood.play === 'pounce' && mood.t > 0.78 && mood.t - dt / 0.95 <= 0.78)) at.hit = 0;
+    if (mood.play === 'fury' ? Math.floor(mood.t * 5 + 0.55) > Math.floor((mood.t - dt / PLAYS.fury[0]) * 5 + 0.55) : (mood.play === 'swat' && mood.t > 0.42 && mood.t - dt / PLAYS.swat[0] <= 0.42) || (mood.play === 'pounce' && mood.t > 0.78 && mood.t - dt / PLAYS.pounce[0] <= 0.78)) at.hit = 0;
     at.hit = Math.min(1, at.hit + dt / 0.34);
     this.#tap += dt;
     this.#dizzy += dt;
@@ -160,7 +160,7 @@ export class Instinct {
     const want = far < lead ? lead * 0.86 : lead;
     const keep = (v: number, most: number) => clamp(v, Math.min(size * 0.5, most / 2), Math.max(most - size * 0.5, most / 2));
     const goal = rest ? [at.x, at.y] : [keep(now.x + (dx / far) * want, now.wide), keep(now.y + (dy / far) * want, now.high)];
-    const stiff = 8.5 * this.speed;
+    const stiff = 5.8 * this.speed;
     const [x0, y0] = [at.x, at.y];
     [at.x, this.#v[0]] = ease(at.x, this.#v[0], goal[0], stiff, dt);
     [at.y, this.#v[1]] = ease(at.y, this.#v[1], goal[1], stiff, dt);
@@ -190,7 +190,7 @@ export class Instinct {
     [mood.stride, mood.run] = [this.gait === 'walk' || this.gait === 'hop' ? stride : 0, run];
     // steps are as long as the way they cover, up to a rate that legs can still be seen at
     const step = this.gait === 'hop' ? 1.1 : 0.62 + 0.5 * run;
-    mood.phase = (mood.phase + Math.min(gone / step, dt * 5) * TAU) % (TAU * 2);
+    mood.phase = (mood.phase + Math.min(gone / step, dt * 3.4) * TAU) % (TAU * 2);
 
     // Which way to face: after the pointer while it goes, half towards you while it waits
     const after = Math.atan2(now.x - at.x, (now.y - at.y) / 0.6);
@@ -205,7 +205,7 @@ export class Instinct {
     let turn = this.#aim;
     if (Math.abs(turn - at.heading) > Math.PI && Math.min(Math.abs(turn), Math.abs(at.heading)) > 1.9) at.heading += turn > at.heading ? TAU : -TAU;
     turn = this.#aim;
-    [at.heading, this.#turn] = ease(at.heading, this.#turn, turn, 11, dt);
+    [at.heading, this.#turn] = ease(at.heading, this.#turn, turn, 8, dt);
     at.twist += (clamp(turn - at.heading, -0.9, 0.9) * 0.45 - at.twist) * near(0.07);
 
     // rest: sit, then sleep

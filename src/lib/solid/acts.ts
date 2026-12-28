@@ -5,10 +5,10 @@ import type { Pose, Rig } from './rig.ts';
 
 /** Everything it can be asked to do, how long it takes in seconds, and what it is called. */
 export const PLAYS = {
-  swat: [0.46, 'Paw attack'], fury: [1.25, 'Fury'], pounce: [0.95, 'Pounce'],
-  hug: [2.2, 'Hug'], cuddle: [2.6, 'Cuddle'], kiss: [1.7, 'Blow a kiss'],
-  wave: [1.9, 'Wave'], groom: [2.6, 'Groom'], scratch: [1.6, 'Scratch'], yawn: [2.1, 'Yawn'],
-  tilt: [1.8, 'Curious'], dance: [2.6, 'Dance'], twirl: [1.1, 'Twirl'], belly: [3, 'Belly up'],
+  swat: [0.6, 'Paw attack'], fury: [1.65, 'Fury'], pounce: [1.2, 'Pounce'],
+  hug: [2.8, 'Hug'], cuddle: [3.3, 'Cuddle'], kiss: [2.2, 'Blow a kiss'],
+  wave: [2.5, 'Wave'], groom: [3.4, 'Groom'], scratch: [2.1, 'Scratch'], yawn: [2.7, 'Yawn'],
+  tilt: [2.3, 'Curious'], dance: [3.4, 'Dance'], twirl: [1.5, 'Twirl'], belly: [3.8, 'Belly up'],
 } as const satisfies Record<string, readonly [number, string]>;
 export type Play = keyof typeof PLAYS;
 /** What it does by itself now and then, when nobody asks for anything. */
