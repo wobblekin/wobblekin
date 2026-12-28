@@ -24,7 +24,7 @@ export interface Chaser {
 }
 
 /** Room round the drawing for tails, leaps and turns, as a share of its size. */
-const ROOM = 0.4;
+const ROOM = 0.55;
 const GAITS: Record<string, Gait> = { hop: 'hop', squish: 'hop', tilt: 'hop', pulse: 'hop', spin: 'hop', float: 'fly', swim: 'fly', rumble: 'drive' };
 
 export function chase({ size = 96, speed = 1, ring = true, ...options }: ChaseOptions): Chaser {
