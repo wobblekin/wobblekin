@@ -2,8 +2,8 @@ import { STYLES } from '../lib/index.ts';
 import type { StyleId } from '../lib/index.ts';
 import { MOVING, moving, roaming } from '../lib/moving.ts';
 import type { MovingFormat } from '../lib/moving.ts';
-import { SOLIDS, chase, hold, mount, pack, solidArt } from '../lib/solid/index.ts';
-import type { Chaser, Solid, SolidId, SolidOptions } from '../lib/solid/index.ts';
+import { PLAYS, SOLIDS, chase, hold, mount, pack, solidArt } from '../lib/solid/index.ts';
+import type { Chaser, Play, Solid, SolidId, SolidOptions } from '../lib/solid/index.ts';
 import type { MotionId } from '../lib/types.ts';
 import { nameOf, onStill } from './life.ts';
 import { copy } from './ui.ts';
@@ -30,6 +30,8 @@ export function solid(host: Element, id: string, look: SolidId, options: SolidCh
   return mount(canvas, { art, look, ...rest });
 }
 
+export const plays = Object.entries(PLAYS).map(([id, [, label]]) => [id as Play, label] as const);
+
 /** How a drawing that follows the pointer is made: its height, and whatever was changed about it. */
 export type ChaseChoice = Omit<SolidChoice, 'follow'> & { size: number };
 let runner: Chaser | null = null;
@@ -38,6 +40,8 @@ export function release(id: string, look: SolidId, { move, ...options }: ChaseCh
   recall();
   runner = chase({ art: solidArt(id, move), look, ...options });
 }
+/** Ask the one that is running about for something. */
+export const tell = (what: Play) => runner?.play(what);
 export function recall() {
   runner?.stop();
   runner = null;
