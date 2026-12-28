@@ -10,6 +10,8 @@ export type { SolidId } from './looks.ts';
 export { hold, mount, pointAt } from './stage.ts';
 export type { Solid, SolidOptions } from './stage.ts';
 export type { Art };
+export { chase } from './chase.ts';
+export type { ChaseOptions, Chaser } from './chase.ts';
 export { pack, unpack } from './pack.ts';
 
 /** Drawings made from the side, by the way they look. All others face you. */

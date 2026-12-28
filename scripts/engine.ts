@@ -5,9 +5,9 @@ import { build } from 'vite';
 const BEASTS: Record<string, string> = { phoenix: 'birds', quetzal: 'birds', dragon: 'scaled', goldfish: 'scaled', snake: 'scaled', lion: 'cats', tiger: 'cats' };
 const at = (path: string) => JSON.stringify(new URL(`../src/lib/${path}`, import.meta.url).pathname);
 
-/** `solid` for the drawings, or a creature. The code leaves `Wobblekin` behind, with show(canvas, options). `from` lists the files it was made of. */
+/** `solid` for the drawings, `chase` for a drawing that follows the pointer, or a creature. The code leaves `Wobblekin` behind, with show(canvas, options) or chase(options). `from` lists the files it was made of. */
 export async function engine(id: string): Promise<{ code: string; from: string[] }> {
-  const source = id === 'solid' ? `export { show } from ${at('solid/alone.ts')};` : `
+  const source = id === 'solid' || id === 'chase' ? `export { ${id === 'solid' ? 'show' : 'chase'} } from ${at('solid/alone.ts')};` : `
       import { ${id} } from ${at(`beasts/kinds/${BEASTS[id]}.ts`)};
       import { stage } from ${at('beasts/theatre.ts')};
       export const show = (canvas, options) => { const s = stage(canvas, options); s?.show(${id}, options.coat); return s; };`;
