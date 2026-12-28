@@ -74,3 +74,55 @@ onBeforeUnmount(() => it?.stop());
 </template>
 `;
 }
+
+/** A drawing that runs after the pointer. It brings its own canvas, so there is nothing to place on the page. */
+export type Roaming = Pick<Moving, 'id' | 'options' | 'engine'>;
+const RUNS = 'Wobblekin, MIT licence. Runs after the pointer, taps where you click and dozes off when left alone.';
+export function roaming(format: MovingFormat, { id, options, engine }: Roaming): string {
+  const script = engine.trim().replaceAll('</script', '<\\/script');
+  if (format === 'html') return `<!-- ${RUNS} Put it at the end of the page. -->
+<script>
+(() => {
+${script}
+Wobblekin.chase(${options});
+})();
+</script>
+`;
+  if (format === 'react') return `// @ts-nocheck
+// ${RUNS} Render it once, anywhere in the page.
+'use client';
+import { useEffect } from 'react';
+
+const engine = () => {
+${engine.trim()}
+return Wobblekin;
+};
+let ready;
+const options = ${options};
+
+export default function ${componentName(id)}() {
+  useEffect(() => {
+    ready ??= engine();
+    const it = ready.chase(options);
+    return () => it.stop();
+  }, []);
+  return null;
+}
+`;
+  return `<!-- ${RUNS} Render it once, anywhere in the page. -->
+<script setup>
+import { onBeforeUnmount, onMounted } from 'vue';
+
+const engine = () => {
+${script}
+return Wobblekin;
+};
+const options = ${options};
+let it;
+onMounted(() => { it = engine().chase(options); });
+onBeforeUnmount(() => it?.stop());
+</script>
+
+<template></template>
+`;
+}

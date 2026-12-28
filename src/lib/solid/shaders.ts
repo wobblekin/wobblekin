@@ -30,6 +30,8 @@ uniform vec4 frame;  // middle of the picture, half its width and height
 uniform vec4 heart;  // what the body turns around, and half its height
 uniform vec4 lens;   // distance, near, far, zoom
 uniform vec4 jump;   // stretch across, stretch up, step up, spare
+uniform vec4 walk;   // where in the step, how much, where the legs begin, middle of the feet
+uniform vec4 stance; // 0 faces you, -1 left, 1 right; four legs; forward and down; half the width
 uniform float layers;
 out vec3 vN; out vec3 vP; out vec3 vC; out float rim; out float fur;
 flat out int kind; flat out float id;
@@ -40,13 +42,29 @@ void main() {
   vec3 n = normalize(lean.xyz);
   fur = layers > 1. ? float(gl_InstanceID) / (layers - 1.) : 1.;
   vec3 at = p;
+  float over = lean.z < 0. ? -1. : 1.; // markings on the far side stand out the other way
   // fur grows out of the skin; markings and faces sit on top of it, not under it
-  if (layers > 1.) at += kind == 0 ? n * fur * 4.2 + vec3(0., -1.4, 0.) * fur * fur : kind == 1 ? n * fur * 2.2 + vec3(0., -.8 * fur * fur, 2.9) : vec3(0., 0., 4.6);
+  if (layers > 1.) at += kind == 0 ? n * fur * 4.2 + vec3(0., -1.4, 0.) * fur * fur : kind == 1 ? n * fur * 2.2 + vec3(0., -.8 * fur * fur, 2.9 * over) : vec3(0., 0., 4.6 * over);
   vP = p; vC = tint.rgb; id = floor(tint.a * 255. + .5); rim = extra.y;
   vec4 h = vec4(at, 1.);
   at = vec3(dot(r0, h), dot(r1, h), dot(r2, h));
   n = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
+  float side = stance.x, feet = heart.y - heart.w;
+  if (walk.y > 0.) {
+    // legs swing by turns: left and right, and crosswise on four
+    float leg = clamp((walk.z - at.y) / max(walk.z - feet, 1.), 0., 1.) * walk.y;
+    float which = side == 0. ? clamp((at.x - walk.w) / (stance.w * .16), -1., 1.) : clamp(at.z / 5., -1., 1.) * (stance.y > 0. && at.x > walk.w ? -1. : 1.);
+    float swing = sin(walk.x) * which * leg * heart.w * .3;
+    at += side == 0. ? vec3(0., 0., swing) : vec3(swing * side, 0., 0.);
+    at.y += max(0., cos(walk.x) * which) * leg * heart.w * .16;
+  }
   at -= heart.xyz;
+  // head over heels, along the way it faces
+  if (stance.z != 0.) {
+    float c = cos(stance.z), s = sin(stance.z);
+    if (side == 0.) { at.yz = vec2(c * at.y - s * at.z, s * at.y + c * at.z); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); }
+    else { s *= -side; at.xy = vec2(c * at.x - s * at.y, s * at.x + c * at.y); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
+  }
   // squash from the feet
   at.y = (at.y + heart.w) * jump.y - heart.w; at.xz *= jump.x; at.y += jump.z;
   // the top turns further than the feet

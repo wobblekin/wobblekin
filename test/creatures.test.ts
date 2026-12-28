@@ -6,7 +6,7 @@ import type { Mood } from '../src/lib/beasts/beast.ts';
 import { Dust } from '../src/lib/beasts/dust.ts';
 import { Pose } from '../src/lib/beasts/pose.ts';
 import { Mesh, Skeleton, atOnce } from '../src/lib/beasts/sculpt.ts';
-import { MOVING, moving } from '../src/lib/moving.ts';
+import { MOVING, moving, roaming } from '../src/lib/moving.ts';
 import type { MovingFormat } from '../src/lib/moving.ts';
 import { CREATURES } from '../src/site/creatures.ts';
 
@@ -56,6 +56,14 @@ test('copied code holds the engine, the options and a name', () => {
   for (const f of Object.keys(MOVING) as MovingFormat[]) {
     const code = moving(f, { id: 'red-fox', name: 'Red fox', ratio: 0.5, width: '10rem', options: '{ coat: 2 }', engine: 'var Wobblekin = "</script>";' });
     for (const part of ['Wobblekin', '{ coat: 2 }', 'aria-label="Red fox"']) assert.ok(code.includes(part), `${f}: ${part}`);
+    if (f !== 'react') assert.equal(code.match(/<\/script>/g)!.length, 1, `${f}: the engine closes the script early`);
+  }
+});
+
+test('copied code for a drawing that follows the pointer starts it, and stops it when it leaves', () => {
+  for (const f of Object.keys(MOVING) as MovingFormat[]) {
+    const code = roaming(f, { id: 'red-fox', options: '{ size: 80 }', engine: 'var Wobblekin = "</script>";' });
+    for (const part of ['.chase(', '{ size: 80 }', ...(f === 'html' ? [] : ['stop()'])]) assert.ok(code.includes(part), `${f}: ${part}`);
     if (f !== 'react') assert.equal(code.match(/<\/script>/g)!.length, 1, `${f}: the engine closes the script early`);
   }
 });

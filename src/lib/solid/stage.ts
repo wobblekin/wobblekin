@@ -28,6 +28,8 @@ export interface SolidOptions {
   poke?: boolean;
   /** The part of the artboard to show: x, y, width, height. Left out, all of it. */
   view?: readonly [number, number, number, number];
+  /** A soft shadow on the ground. Left out, whatever stands on the ground has one. */
+  shadow?: boolean;
   /** Leave this much room around it, as a share of its size, so it can turn without being cut off. */
   room?: number;
 }
@@ -40,13 +42,28 @@ export interface Solid {
   stop(): void;
 }
 
+/** A pose given from outside, for a figure that something else moves. Angles are radians, lengths shares of its height. */
+export interface Act {
+  yaw: number; pitch: number; twist: number; dip: number; lean: number;
+  lift: number; tall: number; wide: number; shut: number;
+  phase: number; stride: number;
+  /** Seconds asleep. */
+  asleep: number;
+  /** Hardly moves, so it can be drawn less often. */
+  slow: boolean;
+}
+export type Driver = (dt: number, still: boolean) => Act | null;
+
 interface Program { use: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }
-interface Loaded { corners: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number; bones: Model['bones']; box: Model['box'] }
+interface Loaded { corners: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number; bones: Model['bones']; box: Model['box']; legs: Model['legs'] }
 interface Figure extends Required<Pick<SolidOptions, 'art' | 'look' | 'weight' | 'depth' | 'follow' | 'motion' | 'drag' | 'poke' | 'room'>> {
   canvas: HTMLCanvasElement;
   view: readonly [number, number, number, number];
   colors: Record<string, string>;
   ink?: string;
+  shadow: boolean;
+  driver?: Driver;
+  act: Act | null;
   loaded: Loaded | null;
   stale: boolean;
   seen: boolean;
@@ -169,7 +186,7 @@ function load(f: Figure) {
     g.vertexAttribPointer(i, n, type, norm, 24, offset);
   });
   g.bindVertexArray(null);
-  f.loaded = { corners, buffers: [points, order], count: m.tris.length, bones: m.bones, box: m.box };
+  f.loaded = { corners, buffers: [points, order], count: m.tris.length, bones: m.bones, box: m.box, legs: m.legs };
 }
 function unload(f: Figure) {
   if (!f.loaded || !gl) return;
@@ -197,12 +214,16 @@ function paint(f: Figure, now: number, w: number, h: number, sharp: number): boo
   const time = f.motion && !quiet() ? now / 1000 + f.phase : 0;
 
   // where every moving part is right now
-  const { bones, box } = loaded;
+  const { bones, box, legs } = loaded;
+  const { act } = f;
   const data = new Float32Array(Math.max(1, bones.length) * 12);
   bones.forEach((chain, i) => {
     const m = data.subarray(i * 12, i * 12 + 12);
     m[0] = m[5] = m[10] = 1;
-    if (time || f.gaze[0] || f.gaze[1]) for (const { part, side } of chain) bend(m, part, side, time || part.delay, f.gaze);
+    if (time || f.gaze[0] || f.gaze[1]) for (const { part, side, far } of chain) {
+      if (act && part === f.art.body) continue; // it has a gait of its own
+      bend(m, part, side, time || part.delay, f.gaze, far, act?.shut);
+    }
   });
   if (!boneMap) boneMap = g.createTexture();
   g.activeTexture(g.TEXTURE0);
@@ -239,11 +260,14 @@ function paint(f: Figure, now: number, w: number, h: number, sharp: number): boo
   g.useProgram(body.use);
   g.uniform1i(body.at('bones'), 0);
   const wide = !!f.art.tall;
-  g.uniform4f(body.at('pose'), f.yaw + f.spin, f.pitch + f.tip, wide ? 0 : -f.yaw * 0.05, wide ? 0 : f.yaw * 0.16);
+  if (act) g.uniform4f(body.at('pose'), act.yaw, act.pitch, act.lean, act.twist);
+  else g.uniform4f(body.at('pose'), f.yaw + f.spin, f.pitch + f.tip, wide ? 0 : -f.yaw * 0.05, wide ? 0 : f.yaw * 0.16);
+  g.uniform4f(body.at('walk'), act?.phase ?? 0, act?.stride ?? 0, legs.hip, legs.middle);
+  g.uniform4f(body.at('stance'), f.art.side ?? 0, Number(legs.four), act?.dip ?? 0, (box.x1 - box.x0) / 2);
   g.uniform4f(body.at('frame'), vx + vw / 2, -(vy + vh / 2), half[0], half[1]);
   g.uniform4f(body.at('heart'), middle[0], middle[1], middle[2], middle[3]);
   g.uniform4f(body.at('lens'), lens[0], lens[1], lens[2], lens[3]);
-  g.uniform4f(body.at('jump'), 1 + press * 0.7, 1 - press, leap * (box.y1 - box.y0) * 0.16, 0);
+  g.uniform4f(body.at('jump'), (1 + press * 0.7) * (act?.wide ?? 1), (1 - press) * (act?.tall ?? 1), (leap * 0.16 + (act?.lift ?? 0)) * (box.y1 - box.y0), 0);
   const layers = look.fur ? (W > 500 ? look.fur + 8 : look.fur) : 1;
   g.uniform1f(body.at('layers'), layers);
   g.bindVertexArray(loaded.corners);
@@ -271,14 +295,58 @@ function paint(f: Figure, now: number, w: number, h: number, sharp: number): boo
   return true;
 }
 /** Copy the hidden canvas onto a visible one. */
-function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number) {
+function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, f: Figure) {
   const c = canvas.getContext('2d');
   if (!c) return;
   if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
   else c.clearRect(0, 0, w, h);
+  if (f.shadow) ground(c, f, w, h);
   c.imageSmoothingQuality = 'high';
   const [W, H] = [Math.round(w * sharp), Math.round(h * sharp)];
   c.drawImage(board, 0, board.height - H, W, H, 0, 0, w, h);
+  if (f.act && f.act.asleep > 0.6) snore(c, f, w, h);
+}
+/** Pixels to a unit of the drawing, on the visible canvas. */
+const unitOf = (f: Figure, w: number, h: number) => Math.min(w / f.view[2], h / f.view[3]) / (1 + f.room * 2);
+/** The soft shadow under its feet: as wide as it looks from here, paler as it leaves the ground. */
+function ground(c: CanvasRenderingContext2D, f: Figure, w: number, h: number) {
+  if (!f.loaded) return;
+  const { box } = f.loaded;
+  const k = unitOf(f, w, h);
+  const yaw = f.act ? f.act.yaw : f.yaw + f.spin;
+  const [wide, deep, tall] = [box.x1 - box.x0, box.z1 - box.z0, box.y1 - box.y0];
+  const up = f.act ? f.act.lift : f.jump > 0 ? 0.16 * Math.sin(Math.min(1, Math.max(0, (0.82 - f.jump) / 0.55)) * Math.PI) : 0;
+  const r = Math.max(1, Math.hypot(wide * Math.cos(yaw), deep * Math.sin(yaw)) * 0.44 * k * (1 - up * 0.6));
+  const squash = 0.2 + 0.25 * Math.abs(f.act?.pitch ?? f.pitch);
+  c.save();
+  c.translate(w / 2 + ((box.x0 + box.x1) / 2 - f.view[0] - f.view[2] / 2) * k, h / 2 + ((box.y0 + box.y1) / 2 + tall * 0.485 - f.view[1] - f.view[3] / 2) * k);
+  c.scale(1, squash);
+  const fade = c.createRadialGradient(0, 0, 0, 0, 0, r);
+  const dark = 0.34 * Math.max(0.25, 1 - up * 2.4);
+  for (const [at, a] of [[0, 1], [0.45, 0.72], [0.75, 0.25], [1, 0]]) fade.addColorStop(at, `rgba(35,28,53,${(dark * a).toFixed(3)})`);
+  c.fillStyle = fade;
+  c.fillRect(-r, -r, r * 2, r * 2);
+  c.restore();
+}
+/** Three letters that drift up from a sleeper. */
+function snore(c: CanvasRenderingContext2D, f: Figure, w: number, h: number) {
+  const k = unitOf(f, w, h);
+  c.save();
+  c.lineJoin = 'round';
+  c.textAlign = 'center';
+  for (let i = 0; i < 3; i++) {
+    const t = ((f.act!.asleep - 0.6 - i * 0.9) / 2.7) % 1;
+    if (t < 0) continue;
+    c.globalAlpha = Math.min(1, t * 6, (1 - t) * 3);
+    c.font = `800 ${(15 + 17 * t) * k}px ui-rounded, system-ui, sans-serif`;
+    const [x, y] = [w / 2 + (24 + 44 * t + Math.sin(t * 9 + i) * 4) * k, h / 2 - (28 + 72 * t) * k];
+    c.lineWidth = 5 * k;
+    c.strokeStyle = '#fff';
+    c.fillStyle = f.ink ?? INK;
+    c.strokeText('z', x, y);
+    c.fillText('z', x, y);
+  }
+  c.restore();
 }
 /** Without WebGL the figure is shown flat. */
 function flat(f: Figure, w: number, h: number) {
@@ -367,13 +435,23 @@ function tick(now: number) {
   if (pace > 24) quota = Math.max(2, quota * 0.94);
   else if (pace < 19) quota = Math.min(60, quota + 0.5);
 
-  const live = [...figures].filter((f) => f.seen && f.canvas.isConnected);
+  const live = [...figures].filter((f) => (f.seen || f.driver) && f.canvas.isConnected);
   // whoever has waited longest goes first, big ones before small; the one under the pointer never waits
-  live.sort((a, b) => Number(b.over || !!b.held) - Number(a.over || !!a.held) || a.drawn - b.drawn || b.width - a.width);
-  let left = quota;
+  live.sort((a, b) => Number(!!b.driver) - Number(!!a.driver) || Number(b.over || !!b.held) - Number(a.over || !!a.held) || a.drawn - b.drawn || b.width - a.width);
+  // while one runs about, the others take turns, so that it never stumbles
+  const chased = live.some((f) => f.driver && f.act);
+  if (chased && pace > 18) quota = Math.max(2, quota * 0.9);
+  let left = chased ? Math.min(quota, 12) : quota;
   let fresh = performance.now() + 9;
   let more = false;
   for (const f of live) {
+    if (f.driver) {
+      if (f.act?.slow && now - f.drawn < 48) continue;
+      f.act = f.driver(f.drawn ? Math.min(0.1, (now - f.drawn) / 1000) : 0.016, !!quiet());
+      if (f.act) show(f, now);
+      else f.drawn = 0;
+      continue;
+    }
     if (resting(f) && !f.dirty && !f.stale) continue;
     more = true;
     if (left < 1) break;
@@ -391,7 +469,7 @@ function tick(now: number) {
     show(f, now);
   }
   prune(now);
-  if (more || live.some((f) => !resting(f))) wake();
+  if (more || live.some((f) => (f.driver ? !!f.act : !resting(f)))) wake();
 }
 function show(f: Figure, now: number) {
   f.drawn = f.used = now;
@@ -401,7 +479,7 @@ function show(f: Figure, now: number) {
   if (failed || !start()) return flat(f, w, h);
   // drawn larger and scaled down, which smooths the edges
   const sharp = Math.min(2, Math.max(1, Math.sqrt(3.4e6 / (w * h))));
-  if (paint(f, now, w, h, sharp)) hand(f.canvas, w, h, sharp);
+  if (paint(f, now, w, h, sharp)) hand(f.canvas, w, h, sharp, f);
 }
 /** Keep only the bodies used lately. */
 function prune(now: number) {
@@ -466,12 +544,18 @@ function observers(win: Window & typeof globalThis) {
   return pair;
 }
 
+/** Whatever stands on its feet has a shadow. What floats, hangs or lies on the page has none. */
+const stands = ({ size, tall, body }: Art) => !tall && !!body && body.y > size / 2 && ['breathe', 'hop', 'waddle', 'sway', 'squish', 'rumble'].includes(body.motion);
+
+/** Bring a canvas to life, and move it from outside: `driver` is asked for a pose each time it is drawn. */
+export const drive = (canvas: HTMLCanvasElement, options: SolidOptions, driver: Driver) => ({ ...mount(canvas, options, driver), quiet: () => !!quiet() });
 /** Bring a canvas to life. */
-export function mount(canvas: HTMLCanvasElement, options: SolidOptions): Solid {
+export function mount(canvas: HTMLCanvasElement, options: SolidOptions, driver?: Driver): Solid {
   const full = (art: Art) => [0, 0, art.size, art.tall ?? art.size] as const;
   const f: Figure = {
     weight: 1, depth: 1, follow: 1, motion: true, drag: true, poke: true, colors: {}, ...options,
     room: options.room ?? (options.art.tall ? 0 : 0.06), view: options.view ?? full(options.art),
+    shadow: options.shadow ?? stands(options.art), driver, act: null,
     canvas, loaded: null, stale: true, seen: false, over: false, dirty: true, used: 0, phase: Math.random() * 20,
     yaw: 0, pitch: 0, vy: 0, vp: 0, spin: 0, spinning: 0, tip: 0, held: null, jump: 0, gaze: [0, 0], width: canvas.clientWidth, height: canvas.clientHeight, drawn: 0,
   };
@@ -542,7 +626,7 @@ export function mount(canvas: HTMLCanvasElement, options: SolidOptions): Solid {
       const out = document.createElement('canvas');
       const [w, h] = [size, Math.round((size * f.view[3]) / f.view[2])];
       if (failed || !paint(f, performance.now(), w, h, 1.5)) return null;
-      hand(out, w, h, 1.5);
+      hand(out, w, h, 1.5, f);
       return out;
     },
     stop() {

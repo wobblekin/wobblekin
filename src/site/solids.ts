@@ -1,9 +1,9 @@
 import { STYLES } from '../lib/index.ts';
 import type { StyleId } from '../lib/index.ts';
-import { MOVING, moving } from '../lib/moving.ts';
+import { MOVING, moving, roaming } from '../lib/moving.ts';
 import type { MovingFormat } from '../lib/moving.ts';
-import { SOLIDS, hold, mount, pack, solidArt } from '../lib/solid/index.ts';
-import type { Solid, SolidId, SolidOptions } from '../lib/solid/index.ts';
+import { SOLIDS, chase, hold, mount, pack, solidArt } from '../lib/solid/index.ts';
+import type { Chaser, Solid, SolidId, SolidOptions } from '../lib/solid/index.ts';
 import type { MotionId } from '../lib/types.ts';
 import { nameOf, onStill } from './life.ts';
 import { copy } from './ui.ts';
@@ -29,6 +29,29 @@ export function solid(host: Element, id: string, look: SolidId, options: SolidCh
   host.replaceChildren(canvas);
   return mount(canvas, { art, look, ...rest });
 }
+
+/** How a drawing that follows the pointer is made: its height, and whatever was changed about it. */
+export type ChaseChoice = Omit<SolidChoice, 'follow'> & { size: number };
+let runner: Chaser | null = null;
+/** Let a drawing run after the pointer on this page. There is only ever one. */
+export function release(id: string, look: SolidId, { move, ...options }: ChaseChoice) {
+  recall();
+  runner = chase({ art: solidArt(id, move), look, ...options });
+}
+export function recall() {
+  runner?.stop();
+  runner = null;
+}
+export async function chaseCode(format: MovingFormat, id: string, look: SolidId, { move, ...options }: ChaseChoice, short = false) {
+  const { default: text } = await import('virtual:engine/chase');
+  const list = Object.entries({ look, ...options }).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
+  return roaming(format, {
+    id: `${id}-follows`, engine: short ? `/* the 3D engine, ${Math.round(text.length / 1024)} KB, is in the copy */` : text,
+    options: `{ ${[...list, `art: ${short ? '{ /* the drawing */ }' : JSON.stringify(pack(solidArt(id, move)))}`].join(', ')} }`,
+  });
+}
+export const copyChase = async (id: string, look: SolidId, format: MovingFormat, options: ChaseChoice) =>
+  copy(await chaseCode(format, id, look, options), `Copied ${nameOf(id)}, following the pointer, as ${MOVING[format]}`);
 
 let engine: Promise<string> | null = null;
 /** Fetched when someone shows interest, so that the click itself can copy. */
