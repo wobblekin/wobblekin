@@ -1,4 +1,5 @@
 import { bounds } from '../geometry.ts';
+import type { Play } from './acts.ts';
 import { Instinct } from './instinct.ts';
 import type { Gait } from './instinct.ts';
 import { stanceOf } from './stance.ts';
@@ -17,6 +18,8 @@ export interface ChaseOptions extends Omit<SolidOptions, 'follow' | 'drag' | 'po
 }
 export interface Chaser {
   set(options: Partial<Pick<ChaseOptions, 'look' | 'colors' | 'ink' | 'weight' | 'depth' | 'speed' | 'ring'>>): void;
+  /** Ask it to do something: strike, hug, wave, yawn. See PLAYS. */
+  play(what: Play): void;
   stop(): void;
 }
 
@@ -42,17 +45,19 @@ export function chase({ size = 96, speed = 1, ring = true, ...options }: ChaseOp
   canvas.showPopover?.();
 
   const mind = new Instinct(innerWidth - size, innerHeight - size * 0.8, { size, speed, gait });
-  const sense = { x: NaN, y: NaN, scroll: 0, press: false, wide: innerWidth, high: innerHeight };
+  const sense = { x: NaN, y: NaN, scroll: 0, press: false, down: false, hand: undefined as -1 | 1 | undefined, wide: innerWidth, high: innerHeight };
   const off = new AbortController();
   const on = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void) => addEventListener(type, fn, { signal: off.signal, passive: true, capture: true });
   const point = (e: PointerEvent) => Object.assign(sense, { x: e.clientX, y: e.clientY });
   on('pointermove', point);
   on('pointerdown', (e) => {
     point(e);
-    if (e.button) return;
-    sense.press = true;
+    // the left button is one paw, the right button the other
+    if (e.button === 1) return;
+    Object.assign(sense, { press: true, down: !e.button, hand: e.button ? 1 : undefined });
     if (ring && !figure.quiet()) ripple(e.clientX, e.clientY);
   });
+  for (const type of ['pointerup', 'pointercancel', 'blur'] as const) on(type, () => { sense.down = false; });
   on('wheel', (e) => { sense.scroll += e.deltaY * (e.deltaMode ? 16 : 1); });
   // a dialog that opens later would cover it
   document.addEventListener('toggle', (e) => {
@@ -76,7 +81,8 @@ export function chase({ size = 96, speed = 1, ring = true, ...options }: ChaseOp
     return {
       // one drawn from the side already looks left or right
       yaw: side ? s.heading * 0.94 - (side * Math.PI) / 2 : s.heading * 0.8,
-      pitch: 0.16, twist: s.twist, dip: s.dip, lean: s.lean, lift: s.lift, tall: s.tall, wide: s.wide, shut: s.shut, phase: s.phase, stride: gait === 'walk' || gait === 'hop' ? s.stride : 0, asleep: s.asleep,
+      pitch: 0.16, twist: s.twist, dip: s.dip, lean: s.lean, lift: s.lift, tall: s.tall, wide: s.wide, shut: s.shut, mood: s.mood, asleep: s.asleep,
+      hit: s.hit < 1 && known ? { x: (sense.x - s.x) / size, y: (sense.y - s.y) / size + (middle - art.size / 2) / art.size, t: s.hit, paw: !!art.limbs } : null,
       slow: s.doing === 'sleep' && s.asleep > 3,
     };
   });
@@ -86,6 +92,7 @@ export function chase({ size = 96, speed = 1, ring = true, ...options }: ChaseOp
       if (rings !== undefined) ring = rings;
       figure.set(rest);
     },
+    play: (what) => mind.play(what),
     stop() {
       off.abort();
       figure.stop();

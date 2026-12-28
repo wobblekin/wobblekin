@@ -12,7 +12,7 @@ import { kindOf, looks, stylesOf } from './looks.ts';
 import type { FlatKind } from './looks.ts';
 import { PLACES, builtFor, mock } from './places.ts';
 import type { Mock, PlaceId } from './places.ts';
-import { chaseCode, copyChase, copySolid, isSolid, recall, release, solid, solidCode, solidEngine, solidList } from './solids.ts';
+import { chaseCode, copyChase, copySolid, isSolid, plays, recall, release, solid, solidCode, solidEngine, solidList, tell } from './solids.ts';
 import type { AnyStyle, ChaseChoice, SolidChoice } from './solids.ts';
 import { tint } from './tints.ts';
 import { $, button, choices, copy, reveal, well, whenNear, wireDialog } from './ui.ts';
@@ -207,7 +207,7 @@ function controls(open: Draft) {
   }
   choices($('sheet-kinds'), KINDS, (kind) => pick(last[kind], -1))(flat ? kindOf(drawn()) : 'solid');
   for (const el of document.querySelectorAll<HTMLElement>('#sheet [data-for]')) el.hidden = (el.dataset.for === 'solid') === !!flat;
-  $('sheet-ways').hidden ||= !!tiles.get(open.id)!.c.tall; // a whole landscape cannot run
+  for (const el of ['sheet-ways', 'sheet-plays']) $(el).hidden ||= !!tiles.get(open.id)!.c.tall; // a whole landscape cannot run
   choices($('sheet-ways'), [['stays', 'In place'], ['chases', 'Follows the mouse']] as const, (w) => {
     way = w;
     if (w === 'chases') play();
@@ -295,6 +295,11 @@ function formats() {
   else choices($('sheet-formats'), (Object.keys(FORMATS) as FormatId[]).map((k) => [k, FORMATS[k].label] as const), (k) => (format = k, render()))(format);
 }
 function startSheet() {
+  $('sheet-plays').replaceChildren(...plays.map(([id, label]) => button(label, () => {
+    play();
+    figure?.it.play(id);
+    tell(id);
+  })));
   choices($('sheet-uses'), [['', 'Drawing only'], ...PLACES.map((p) => [p.id, p.label] as const)] as const, (id) => {
     place = id || null;
     formats();

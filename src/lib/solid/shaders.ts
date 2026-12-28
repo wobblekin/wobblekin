@@ -24,15 +24,16 @@ layout(location = 0) in vec3 p;
 layout(location = 1) in vec4 lean;
 layout(location = 2) in vec4 tint;
 layout(location = 3) in vec2 extra;
+layout(location = 4) in vec4 hold; // two joints, and how much the second one has to say
 uniform sampler2D bones;
 uniform vec4 pose;   // turn, nod, lean, twist
 uniform vec4 frame;  // middle of the picture, half its width and height
 uniform vec4 heart;  // what the body turns around, and half its height
 uniform vec4 lens;   // distance, near, far, zoom
 uniform vec4 jump;   // stretch across, stretch up, step up, spare
-uniform vec4 walk;   // where in the step, how much, where the legs begin, middle of the feet
-uniform vec4 stance; // 0 faces you, -1 left, 1 right; four legs; forward and down; half the width
+uniform vec3 stance; // 0 faces you, -1 left, 1 right; forward and down; the row where the joints begin
 uniform float layers;
+uniform vec2 lids; // how far the eyes are shut, and which way they arch: up is happy, down is asleep
 out vec3 vN; out vec3 vP; out vec3 vC; out float rim; out float fur;
 flat out int kind; flat out float id;
 void main() {
@@ -49,19 +50,25 @@ void main() {
   vec4 h = vec4(at, 1.);
   at = vec3(dot(r0, h), dot(r1, h), dot(r2, h));
   n = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
-  float side = stance.x, feet = heart.y - heart.w;
-  if (walk.y > 0.) {
-    // legs swing by turns: left and right, and crosswise on four
-    float leg = clamp((walk.z - at.y) / max(walk.z - feet, 1.), 0., 1.) * walk.y;
-    float which = side == 0. ? clamp((at.x - walk.w) / (stance.w * .16), -1., 1.) : clamp(at.z / 5., -1., 1.) * (stance.y > 0. && at.x > walk.w ? -1. : 1.);
-    float swing = sin(walk.x) * which * leg * heart.w * .3;
-    at += side == 0. ? vec3(0., 0., swing) : vec3(swing * side, 0., 0.);
-    at.y += max(0., cos(walk.x) * which) * leg * heart.w * .16;
+  float side = stance.x;
+  if (hold.w > 0. && lids.x > 0.) {
+    float off = (hold.w - 128.) / 120.;
+    at.y += lids.x * lids.y * (.55 - off * off);
+    if (kind == 3) at.z -= 14. * lids.x * (side != 0. && p.z < 0. ? -1. : 1.); // no light in a closed eye
   }
+  // bones inside: every corner hangs on two joints
+  int ja = int(hold.x + stance.z + .5), jb = int(hold.y + stance.z + .5);
+  float much = hold.z / 255.;
+  r0 = mix(texelFetch(bones, ivec2(0, ja), 0), texelFetch(bones, ivec2(0, jb), 0), much);
+  r1 = mix(texelFetch(bones, ivec2(1, ja), 0), texelFetch(bones, ivec2(1, jb), 0), much);
+  r2 = mix(texelFetch(bones, ivec2(2, ja), 0), texelFetch(bones, ivec2(2, jb), 0), much);
+  h = vec4(at, 1.);
+  at = vec3(dot(r0, h), dot(r1, h), dot(r2, h));
+  n = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
   at -= heart.xyz;
   // head over heels, along the way it faces
-  if (stance.z != 0.) {
-    float c = cos(stance.z), s = sin(stance.z);
+  if (stance.y != 0.) {
+    float c = cos(stance.y), s = sin(stance.y);
     if (side == 0.) { at.yz = vec2(c * at.y - s * at.z, s * at.y + c * at.z); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); }
     else { s *= -side; at.xy = vec2(c * at.x - s * at.y, s * at.x + c * at.y); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
   }

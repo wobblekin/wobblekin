@@ -3,8 +3,11 @@ import { bounds } from '../geometry.ts';
 import { artOf, characters } from '../index.ts';
 import type { MotionId } from '../types.ts';
 import type { Art } from './model.ts';
+import type { LimbKind } from './rig.ts';
 import type { Side } from './stance.ts';
 
+export { PLAYS } from './acts.ts';
+export type { Play } from './acts.ts';
 export { SOLIDS } from './looks.ts';
 export type { SolidId } from './looks.ts';
 export { hold, mount, pointAt } from './stage.ts';
@@ -19,6 +22,12 @@ const SIDES: [Side, string][] = [
   [-1, 'elephant sleepy-cat dinosaur crocodile capybara runner-dog duck toucan flamingo parrot robin pigeon rooster pelican hummingbird ostrich bee caterpillar whale fish narwhal shark seahorse dolphin angler train plane submarine'],
   [1, 'turtle snail swan cyclist runner car bus truck scooter tractor'],
 ];
+/** Animals that stand up and face you, whose arms and feet are only hinted at: here they are modelled. */
+const LIMBS: Record<LimbKind, string> = {
+  paw: 'cat dog bunny bear panda fox mouse lion koala monkey tiger hippo raccoon squirrel otter husky kangaroo red-panda',
+  hoof: 'pig cow giraffe deer horse goat',
+};
+const limbsOf = new Map(Object.entries(LIMBS).flatMap(([kind, ids]) => ids.split(' ').map((id): [string, LimbKind] => [id, kind as LimbKind])));
 const sideOf = new Map(SIDES.flatMap(([side, ids]) => ids.split(' ').map((id): [string, Side] => [id, side])));
 
 /** The marks of a drawing, ready to be given a body. `motion` changes how all of it moves. */
@@ -26,5 +35,5 @@ export function solidArt(id: string, motion?: MotionId): Art {
   const marks = artOf(id);
   const c = characters.find((k) => k.id === id)!;
   const own = motion ?? bodyMotion(c);
-  return { size: c.size, tall: c.tall, marks, side: sideOf.get(id), body: own && !c.tall ? bodyPart(own, bounds(marks.flatMap((k) => k.pts)), id) : undefined };
+  return { size: c.size, tall: c.tall, marks, side: sideOf.get(id), limbs: limbsOf.get(id), body: own && !c.tall ? bodyPart(own, bounds(marks.flatMap((k) => k.pts)), id) : undefined };
 }
