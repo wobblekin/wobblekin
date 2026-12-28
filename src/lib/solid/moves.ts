@@ -58,17 +58,20 @@ const MOVES: Record<MotionId, (t: number, m: number, side: number, back: boolean
 };
 
 /** Work out one part and put it on the end of a chain. `out` starts as whatever the chain has so far. */
-export function bend(out: Bone, { motion, x, y, m, delay, back }: Part, side: number, t: number, gaze: readonly [number, number]) {
+export function bend(out: Bone, { motion, x, y, m, delay, back }: Part, side: number, t: number, gaze: readonly [number, number], far = false, shut = 0) {
   // the mirrored half of a pair swings the other way
   const s = MOVES[motion](t - delay, m, side, !!back);
   const flip = back ? -1 : 1;
+  const over = far ? -1 : 1;
   const [px, py] = [x, -y];
-  const [a, b, c] = [(s.rx ?? 0) * RAD, (s.ry ?? 0) * RAD * (motion === 'flap' ? 1 : flip), (s.rz ?? 0) * RAD * flip];
+  const [a, b, c] = [(s.rx ?? 0) * RAD * over, (s.ry ?? 0) * RAD * over * (motion === 'flap' ? 1 : flip), (s.rz ?? 0) * RAD * flip];
   const [ca, sa, cb, sb, cc, sc] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b), Math.cos(c), Math.sin(c)];
   const all = s.s ?? 1;
-  const [kx, ky, kz] = [(s.sx ?? 1) * all, (s.sy ?? 1) * all, all];
+  let ky = (s.sy ?? 1) * all;
+  const [kx, kz] = [(s.sx ?? 1) * all, all];
   let [mx, my] = [s.x ?? 0, s.y ?? 0];
   if (motion === 'blink') {
+    ky = Math.min(ky, mix(1, 0.08, shut));
     mx += gaze[0];
     my += gaze[1];
   }

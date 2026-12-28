@@ -2,6 +2,8 @@ import { flatten } from '../geometry.ts';
 import type { Mark, Part } from '../types.ts';
 import { heightAt, swell } from './swell.ts';
 import type { Swell } from './swell.ts';
+import { stanceOf } from './stance.ts';
+import type { Lane, Side } from './stance.ts';
 
 /** How the outlines become a body: blown up, cut from card, or built from bricks. */
 export type Build = 'puff' | 'card' | 'brick';
@@ -19,6 +21,8 @@ export interface Art {
   marks: readonly Mark[];
   /** Carries the whole body. */
   body?: Part;
+  /** Which way it looks. A drawing from the side is given a second side, so it can turn round. */
+  side?: Side;
 }
 
 /** What a corner belongs to, for the shader. */
@@ -35,7 +39,9 @@ export interface Model {
   count: number;
   tris: Uint32Array;
   /** Moving parts from the outside in, and the side of its pivot each one hangs on. */
-  bones: { part: Part; side: number }[][];
+  bones: { part: Part; side: number; /** On the far side of the body, where turns go the other way. */ far?: boolean }[][];
+  /** Where the legs begin, counted up, the middle of the feet, and whether there are four. */
+  legs: { hip: number; middle: number; four: boolean };
   box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number };
 }
 
@@ -127,8 +133,10 @@ const softSlope = (h: number, cap: number) => (1 + (h / cap) ** 3) ** (-4 / 3);
 
 /** How proud each kind of mark stands: how much of its swell it keeps, and the most it may reach. */
 const PROUD: Record<Mark['kind'], [keep: number, cap: number, kind: number]> = {
-  shape: [1, 46, SKIN], patch: [0.14, 3.2, PAINT], blush: [0.1, 1.6, PAINT], dot: [0.6, 9, EYE], glint: [0.45, 2, SHINE], line: [1, 9, INKED],
+  shape: [1, 84, SKIN], patch: [0.14, 3.2, PAINT], blush: [0.1, 1.6, PAINT], dot: [0.6, 9, EYE], glint: [0.45, 2, SHINE], line: [1, 9, INKED],
 };
+/** A muzzle stands out from the face. */
+const SNOUT = [0.6, 18] as const;
 export const BRICK = 200 / 44;
 
 export function model(art: Art, { build, fat, weight }: Shape): Model {
@@ -157,6 +165,9 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
     return b;
   };
 
+  const side = art.tall ? 0 : art.side ?? 0;
+  const stance = stanceOf(art.marks, side);
+  const { legs } = stance;
   // first look: which marks sit on another, and how much of each is later covered
   const swells = art.marks.map((k): Swell | null => (k.closed ? swell(k.pts, room, u) : null));
   const root = field();
@@ -170,6 +181,11 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
       if (h >= 0) fn(k, x, y, h);
     }
   };
+  // legs stand to the left and right of the middle, not in one row
+  const widest = swells.reduce((most, s, i) => (s && art.marks[i].kind === 'shape' ? Math.max(most, soft(s.most, PROUD.shape[1] * u)) : most), 0);
+  const lane = widest * fat * 0.46;
+  const legField = legs.size && build !== 'card' ? field() : null;
+  const started: { corner: number; lane?: Lane }[] = [];
   const figure = (k: Mark) => k.parts.find((p) => p.who);
   const crew = art.marks.map(figure);
   art.marks.forEach((k, i) => {
@@ -214,13 +230,16 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
 
   art.marks.forEach((k, i) => {
     if (crew[i] !== who) enter(i);
+    const mine: { corner: number; lane?: Lane } = { corner: mesh.place.length / 3, lane: legs.get(i) };
+    started.push(mine);
     const bone = boneOf(k);
     const rgb = rgbOf(k.fill);
     const id = (i % 250) + 1;
-    const [keep, most, kind] = PROUD[k.kind];
+    let [keep, most, kind] = PROUD[k.kind];
+    if (i === stance.snout && build !== 'card') [keep, most] = SNOUT;
     spread[bone].push(...k.pts.map((p) => p[0]));
 
-    if (k.kind === 'line') return line(k, bone, rgb);
+    if (k.kind === 'line') return line(k, bone, rgb, legField && mine.lane ? lane : null);
     const s = swells[i];
     if (!s) return;
     const solid = k.kind === 'shape';
@@ -237,14 +256,20 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
     const high = rise(s.most);
     // sits on something: sink in. Partly covered by what comes later: step back. Otherwise a small step forward.
     const back = total[i] ? Math.min(1, (hidden[i] / total[i]) * 1.8) : 0;
-    const z0 = q > 0.86 ? ground - high * 0.4 : q * q * ground * 0.6 + (solid ? high * (0.14 * Math.min(1, q * 4) - 0.75 * back) : 0);
+    const leg = solid && legField && q <= 0.86 ? mine.lane : undefined;
+    const z0 = leg ? lane : side && solid && q <= 0.86 ? 0 : q > 0.86 ? ground - high * 0.4 : q * q * ground * 0.6 + (solid ? high * (0.14 * Math.min(1, q * 4) - 0.75 * back) : 0);
     const lift = solid ? 0.7 : 0.35;
 
     if (build === 'card') return card(k, s, bone, rgb, id, kind);
 
     const front = (x: number, y: number, h: number): [z: number, free: number, t: number] => {
       const p = rise(h);
-      const t = local.at(x, y);
+      let t = local.at(x, y);
+      if (!solid && legField && t !== t) {
+        // paint on a leg goes where the leg went
+        t = legField.at(x, y);
+        if (t === t) mine.lane = legs.get(legField.owner(x, y) - 1);
+      }
       let z: number;
       let free = 1;
       if (t !== t) z = z0 + (solid ? p : p + 0.5);
@@ -268,6 +293,7 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
       return [z, free, t];
     };
     const store = (g: number, z: number, own: number) => {
+      if (leg && q < 0.5) return void ([legField!.top[g], legField!.id[g]] = [z, i + 1]);
       local.top[g] = z;
       local.id[g] = own;
       if (local !== world) {
@@ -280,7 +306,7 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
     const heights: [number, number, number, number, number][] = [];
     eachPoint(local, s, (g, x, y, h) => heights.push([g, x, y, front(x, y, h)[0], ownerAt(x, y)]));
 
-    if (build === 'brick') brick(k, heights, bone, rgb, id, kind, (z, x, y) => (solid && q < 0.86 ? z0 - rise(heightAt(s, x, y)) * 0.9 : z - BRICK));
+    if (build === 'brick') brick(k, heights, bone, rgb, id, kind, (z, x, y) => (solid && q < 0.86 ? side && !leg ? 0 : z0 - rise(heightAt(s, x, y)) * 0.9 : z - BRICK));
     else puff();
     for (const [g, , , z, own] of heights) store(g, z, own);
 
@@ -310,10 +336,10 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
           nz = nz * free + (1 / m2) * (1 - free);
         }
         mesh.add(x, y, z + base, nx, ny, nz, kind, rgb, own, bone, 1 - Math.min(1, h / s.most));
-        bs[v] = whole ? Math.min(z0 - rise(h) * 0.92, z - 0.4) : z - (solid ? 3 : 1.4);
+        bs[v] = whole ? Math.min(side && !leg ? 0 : z0 - rise(h) * 0.92, z) : z - (solid ? 3 : 1.4);
       }
       for (const v of s.tris) mesh.tris.push(start + v);
-      if (whole) {
+      if (whole && (!side || leg)) {
         const behind = mesh.place.length / 3;
         for (let v = 0; v < n; v++) {
           const bend = much * softSlope(s.up[v], cap);
@@ -324,7 +350,7 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
       // close the gap between front and back along the outline
       for (let e = 0; e < s.rim.length; e += 2) {
         const [a, b] = [s.rim[e], s.rim[e + 1]];
-        if (zs[a] - bs[a] < 0.45 && zs[b] - bs[b] < 0.45) continue;
+        if (zs[a] - bs[a] < 0.02 && zs[b] - bs[b] < 0.02) continue;
         const side = (v: number, z: number) => mesh.add(s.x[v], s.y[v], z + base, s.gx[v], s.gy[v], 0.001, kind, rgb, own, bone, 1);
         mesh.quad(side(a, zs[a]), side(b, zs[b]), side(b, bs[b]), side(a, bs[a]));
       }
@@ -332,7 +358,7 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
   });
 
   /** Ink is a cord that lies on the drawing and hangs free past its edge. */
-  function line(k: Mark, bone: number, rgb: number[]) {
+  function line(k: Mark, bone: number, rgb: number[], at: number | null) {
     const r = 1.8 * k.w * (build === 'puff' ? weight : 1);
     const path = flatten(k.pts, false, build === 'brick' ? BRICK * 0.7 : Math.max(2.2, r * 0.7));
     const flat = Math.min(r, 3.4);
@@ -347,6 +373,7 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
       const w = world.at(path[i][0], path[i][1]);
       if (w - base > z) calm[i] = w - base;
     });
+    if (at !== null) calm.forEach((_, i) => { if (local.at(path[i][0], path[i][1]) !== local.at(path[i][0], path[i][1])) calm[i] = at; });
     const touched = new Map<number, [number, number]>();
     const press = (extra: number) => path.forEach(([x, y], i) => {
       const reach = Math.max(r, local.cell * 0.72);
@@ -469,6 +496,55 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
     }
   }
 
+  // A figure drawn from the side was built as one half: now the other, with its own bones.
+  if (side) {
+    const far = new Map<number, number>();
+    const farBone = (b: number) => {
+      if (!far.has(b)) far.set(b, bones.push(bones[b].map(({ part }) => ({ part, side: 0, far: true }))) - 1), spread.push(spread[b]);
+      return far.get(b)!;
+    };
+    const total = mesh.place.length / 3;
+    // two sheets of card back to back would lie in the same place
+    if (build === 'card') for (let v = 2; v < mesh.place.length; v += 3) mesh.place[v] += 2.6;
+    const twin = new Int32Array(total).fill(-1);
+    started.forEach(({ corner, lane: where }, i) => {
+      for (let v = corner; v < (started[i + 1]?.corner ?? total); v++) {
+        if (where === 'near') continue;
+        const [p, s, b] = [v * 3, v * 8, v * 2];
+        if (where === 'far') {
+          mesh.place[p + 2] *= -1;
+          mesh.small[s + 2] *= -1;
+          mesh.bone[b] = farBone(mesh.bone[b]);
+          continue;
+        }
+        twin[v] = mesh.place.length / 3;
+        mesh.place.push(mesh.place[p], mesh.place[p + 1], -mesh.place[p + 2]);
+        const small = mesh.small.slice(s, s + 8);
+        small[2] *= -1;
+        mesh.small.push(...small);
+        mesh.bone.push(farBone(mesh.bone[b]), mesh.bone[b + 1]);
+      }
+    });
+    for (let t = 0, end = mesh.tris.length; t < end; t += 3) {
+      const [a, b, c] = [twin[mesh.tris[t]], twin[mesh.tris[t + 1]], twin[mesh.tris[t + 2]]];
+      if (a >= 0) mesh.tris.push(a, c, b);
+    }
+  } else if (!art.tall) started.forEach(({ corner }, i) => {
+    // seen from the front a tail curls to one side: it also runs away behind the body
+    const tail = art.marks[i].parts.find((p) => p.motion === 'wag');
+    if (!tail) return;
+    for (let v = corner; v < (started[i + 1]?.corner ?? mesh.place.length / 3); v++) {
+      const [dx, dy] = [mesh.place[v * 3] - tail.x, mesh.place[v * 3 + 1] + tail.y];
+      const d = Math.hypot(dx, dy) || 1;
+      mesh.place[v * 3 + 2] -= Math.round((d * 0.95) / (build === 'brick' ? BRICK : 1e-3)) * (build === 'brick' ? BRICK : 1e-3);
+      if (build !== 'puff') continue;
+      const nz = mesh.small[v * 8 + 2] * 0.95;
+      const n = [mesh.small[v * 8] + (dx / d) * nz, mesh.small[v * 8 + 1] + (dy / d) * nz, mesh.small[v * 8 + 2]];
+      const m = 127 / (Math.hypot(...n) || 1);
+      n.forEach((c, k) => (mesh.small[v * 8 + k] = c * m));
+    }
+  });
+
   bones.forEach((chain, b) => {
     const mid = spread[b].reduce((sum, x) => sum + x, 0) / (spread[b].length || 1);
     for (const bone of chain) bone.side = Math.sign(mid - bone.part.x) || 1;
@@ -483,5 +559,5 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
     if (z < box.z0) box.z0 = z;
     if (z > box.z1) box.z1 = z;
   }
-  return { ...mesh.pack(), bones, box };
+  return { ...mesh.pack(), bones, box, legs: { hip: -stance.hip, middle: stance.middle, four: stance.four } };
 }
