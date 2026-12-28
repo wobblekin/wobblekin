@@ -177,7 +177,7 @@ export function posture(m: Mood, { has, leg, side, unit }: Rig, high: number): {
     head.p += 0.12 * hug;
     w.shut = Math.max(w.shut, hug);
     for (const [i, a] of arms.entries()) {
-      if (limb) (a.p -= 1.4 * hug, a.o += 0.35 * hug, a.s += 0.4 * hug, fore[i].y += (i ? -0.95 : 0.95) * hug, fore[i].p -= 0.12 * beat * hug);
+      if (limb) (a.p -= 1.12 * hug, a.o += 0.3 * hug, a.s += 0.42 * hug, fore[i].r += (i ? -0.6 : 0.6) * hug, fore[i].p -= 0.12 * beat * hug);
       else (a.y += (i ? -0.8 : 0.8) * hug, a.o += 0.25 * hug);
     }
     if (four) for (const i of [0, 1]) legs[i].p -= 0.8 * hug;
@@ -254,10 +254,10 @@ export function posture(m: Mood, { has, leg, side, unit }: Rig, high: number): {
     // lick, lick, then over the ear
     const lick = Math.sin(t * TAU * 5);
     const over = smooth(0.55, 0.68, t) * env;
-    if (limb) (arms[mine].p -= (1.85 + 0.25 * over + 0.12 * lick) * env, arms[mine].y -= way * 0.42 * (env - over), arms[mine].o += 0.4 * over, arms[mine].s += 0.42 * env, fore[mine].p -= (0.3 + 0.2 * lick) * env, fore[mine].y -= way * 0.3 * env);
+    if (limb) (arms[mine].p -= (1.2 + 0.25 * over + 0.08 * lick) * env, arms[mine].y -= way * 0.4 * (env - over), arms[mine].o += 0.25 * over, arms[mine].s += (1.0 + 0.1 * over) * env, fore[mine].p -= (0.05 + 0.12 * lick) * env);
     else if (four) legs[mine].p -= 1.0 * env;
     else if (wing) arms[mine].o += 0.8 * env;
-    head.p += (0.22 + 0.1 * lick) * env;
+    head.p += (limb ? 0.04 : 0.22) * env + 0.08 * lick * env;
     head.r -= way * (limb ? 0.18 : -0.28) * env;
     head.y += way * (limb ? 0.15 : 0.6) * env;
     w.shut = Math.max(w.shut, 0.85 * env);
@@ -265,7 +265,7 @@ export function posture(m: Mood, { has, leg, side, unit }: Rig, high: number): {
   }
   if (play === 'scratch') {
     const quick = Math.sin(t * TAU * 11);
-    if (limb) (arms[mine].p -= 0.5 * env, arms[mine].o += (2.25 + 0.1 * quick) * env, arms[mine].s += 0.4 * env, fore[mine].r += way * (0.5 + 0.25 * quick) * env);
+    if (limb) (arms[mine].p -= 0.5 * env, arms[mine].o += (2.5 + 0.1 * quick) * env, arms[mine].s += 0.5 * env, fore[mine].r += way * (0.5 + 0.25 * quick) * env);
     else if (four) legs[2 + mine].p -= (0.9 + 0.35 * quick) * env;
     else for (const a of arms) a.o += 0.3 * (1 + quick) * env;
     head.r += way * (0.3 + 0.05 * quick) * env;
@@ -304,10 +304,10 @@ export function posture(m: Mood, { has, leg, side, unit }: Rig, high: number): {
   }
   if (play === 'kiss') {
     const [to, out] = [hill(t, 0.2, 0.42), smooth(0.4, 0.55, t) * (1 - smooth(0.85, 1, t))];
-    if (limb) (arms[mine].p -= 1.8 * to + 1.45 * out, arms[mine].y -= way * 0.45 * to, arms[mine].s += 0.36 * to + 0.5 * out, fore[mine].p -= 0.35 * to, arms[mine].o += 0.2 * out);
+    if (limb) (arms[mine].p -= 1.2 * to + 1.4 * out, arms[mine].y -= way * 0.42 * to, arms[mine].s += 1.0 * to + 0.85 * out, fore[mine].p -= 0.05 * to, arms[mine].o += 0.2 * out);
     else if (wing) arms[mine].o += 1.1 * (to + out);
     else if (four) legs[mine].p -= 1.0 * (to + out);
-    head.p += 0.12 * to - 0.14 * out;
+    head.p += 0.04 * to - 0.14 * out;
     head.r += way * 0.14 * out;
     w.dip += 0.1 * out;
     w.shut = Math.max(w.shut, to, out * 0.9);

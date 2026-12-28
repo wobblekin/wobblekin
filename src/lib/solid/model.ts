@@ -72,7 +72,7 @@ class Mesh {
   quad(a: number, b: number, c: number, d: number) {
     this.tris.push(a, b, c, a, c, d);
   }
-  pack(hold: Rig['hold']) {
+  pack(hold: Rig['hold'], eyes: ReadonlyMap<number, [x: number, r: number]>) {
     const count = this.place.length / 3;
     const corners = new ArrayBuffer(count * STRIDE);
     const [f, i, u, s] = [new Float32Array(corners), new Int8Array(corners), new Uint8Array(corners), new Uint16Array(corners)];
@@ -83,7 +83,9 @@ class Mesh {
       s[v * 14 + 10] = this.bone[v * 2];
       s[v * 14 + 11] = this.bone[v * 2 + 1];
       const [a, b, w] = this.held.get(v) ?? hold(this.mark[v], this.place[v * 3], this.place[v * 3 + 1], this.place[v * 3 + 2]);
-      u.set([a, b, w * 255], v * STRIDE + 24);
+      const eye = eyes.get(this.mark[v]);
+      const across = eye ? Math.max(-1, Math.min(1, (this.place[v * 3] - eye[0]) / eye[1])) : 0;
+      u.set([a, b, w * 255, eye ? 128 + across * 120 : 0], v * STRIDE + 24);
     }
     return { corners, count, tris: new Uint32Array(this.tris) };
   }
@@ -592,5 +594,12 @@ export function model(art: Art, { build, fat, weight }: Shape): Model {
     if (z < box.z0) box.z0 = z;
     if (z > box.z1) box.z1 = z;
   }
-  return { ...mesh.pack(rig.hold), bones, box, rig };
+  // eyes that can close know where their middle is, so that they close in an arch
+  const eyes = new Map(art.marks.flatMap((k, i): [number, [number, number]][] => {
+    if ((k.kind !== 'dot' && k.kind !== 'glint') || !k.parts.some((p) => p.motion === 'blink')) return [];
+    const xs = k.pts.map((p) => p[0]);
+    const [a, b] = [Math.min(...xs), Math.max(...xs)];
+    return [[i, [(a + b) / 2, (b - a) / 2 || 1]]];
+  }));
+  return { ...mesh.pack(rig.hold, eyes), bones, box, rig };
 }

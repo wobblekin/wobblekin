@@ -33,6 +33,7 @@ uniform vec4 lens;   // distance, near, far, zoom
 uniform vec4 jump;   // stretch across, stretch up, step up, spare
 uniform vec3 stance; // 0 faces you, -1 left, 1 right; forward and down; the row where the joints begin
 uniform float layers;
+uniform vec2 lids; // how far the eyes are shut, and which way they arch: up is happy, down is asleep
 out vec3 vN; out vec3 vP; out vec3 vC; out float rim; out float fur;
 flat out int kind; flat out float id;
 void main() {
@@ -50,6 +51,11 @@ void main() {
   at = vec3(dot(r0, h), dot(r1, h), dot(r2, h));
   n = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
   float side = stance.x;
+  if (hold.w > 0. && lids.x > 0.) {
+    float off = (hold.w - 128.) / 120.;
+    at.y += lids.x * lids.y * (.55 - off * off);
+    if (kind == 3) at.z -= 14. * lids.x * (side != 0. && p.z < 0. ? -1. : 1.); // no light in a closed eye
+  }
   // bones inside: every corner hangs on two joints
   int ja = int(hold.x + stance.z + .5), jb = int(hold.y + stance.z + .5);
   float much = hold.z / 255.;

@@ -282,6 +282,7 @@ function paint(f: Figure, now: number, w: number, h: number, sharp: number): boo
   const wide = !!f.art.tall;
   if (act) g.uniform4f(body.at('pose'), act.yaw + whole.turn, act.pitch, act.lean + whole.lean, act.twist);
   else g.uniform4f(body.at('pose'), f.yaw + f.spin + whole.turn, f.pitch + f.tip, wide ? 0 : -f.yaw * 0.05 + whole.lean, wide ? 0 : f.yaw * 0.16);
+  g.uniform2f(body.at('lids'), Math.max(0, shut), f.art.size * (mood.sleep > 0.4 ? -0.022 : 0.032));
   g.uniform3f(body.at('stance'), f.art.side ?? 0, (act?.dip ?? 0) + whole.dip, bones.length);
   g.uniform4f(body.at('frame'), vx + vw / 2, -(vy + vh / 2), half[0], half[1]);
   g.uniform4f(body.at('heart'), middle[0], middle[1], middle[2], middle[3]);
