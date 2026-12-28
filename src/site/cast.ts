@@ -12,8 +12,8 @@ import { kindOf, looks, stylesOf } from './looks.ts';
 import type { FlatKind } from './looks.ts';
 import { PLACES, builtFor, mock } from './places.ts';
 import type { Mock, PlaceId } from './places.ts';
-import { copySolid, isSolid, solid, solidCode, solidEngine, solidList } from './solids.ts';
-import type { AnyStyle, SolidChoice } from './solids.ts';
+import { chaseCode, copyChase, copySolid, isSolid, recall, release, solid, solidCode, solidEngine, solidList } from './solids.ts';
+import type { AnyStyle, ChaseChoice, SolidChoice } from './solids.ts';
 import { tint } from './tints.ts';
 import { $, button, choices, copy, reveal, well, whenNear, wireDialog } from './ui.ts';
 
@@ -139,10 +139,15 @@ export function setStyle(s: AnyStyle) {
 
 /* ── One character ── */
 
-interface Draft { id: string; seed: number; colors: Record<string, string>; ink: string | null; weight: number; wiggle: boolean; motion: MotionId | 'own' | 'still'; depth: number; follow: number }
+interface Draft { id: string; seed: number; colors: Record<string, string>; ink: string | null; weight: number; wiggle: boolean; motion: MotionId | 'own' | 'still'; depth: number; follow: number; size: number }
 let open: Draft | null = null;
 let format: FormatId = 'svg';
 let moving: MovingFormat = 'html';
+/** In 3D a drawing stays in its place, or leaves it and runs after the pointer. */
+let way: 'stays' | 'chases' = 'stays';
+const chases = (d: Draft) => way === 'chases' && isSolid(state.style) && !tiles.get(d.id)!.c.tall;
+/** What is running about now, to start again only when it changed. */
+let running = '';
 /** The 3D figure in the dialog, and what it was made from. */
 let figure: { it: Solid; key: string } | null = null;
 /** Where the drawing is shown: on its own, or in a place on a page. It stays put while you step through. */
@@ -159,14 +164,19 @@ const solidOptions = (d: Draft): SolidChoice => ({
   ...(d.depth === 1 ? {} : { depth: d.depth }), ...(d.follow === 1 ? {} : { follow: d.follow }),
   ...(d.motion === 'still' ? { motion: false } : d.motion === 'own' ? {} : { move: d.motion }),
 });
+const chaseOptions = (d: Draft): ChaseChoice => {
+  const { follow: _, ...rest } = solidOptions(d);
+  return { ...rest, size: d.size };
+};
 const nameOf = (d: Draft) => tiles.get(d.id)!.c.name;
 const weight = $<HTMLInputElement>('weight');
 const wiggle = $<HTMLInputElement>('wiggle');
 const depth = $<HTMLInputElement>('depth');
 const follow = $<HTMLInputElement>('follow');
+const size = $<HTMLInputElement>('size');
 
 export function show(id: string) {
-  open = { id, seed: 1, colors: {}, ink: null, weight: 1, wiggle: false, motion: 'own', depth: 1, follow: 1 };
+  open = { id, seed: 1, colors: {}, ink: null, weight: 1, wiggle: false, motion: 'own', depth: 1, follow: 1, size: 96 };
   $('sheet-name').textContent = nameOf(open);
   $('sheet-art').style.background = tiles.get(id)!.c.tall ? tint(tiles.get(id)!.c.group) : '';
   $('sheet-art').classList.toggle('wide', !!tiles.get(id)!.c.tall);
@@ -197,6 +207,15 @@ function controls(open: Draft) {
   }
   choices($('sheet-kinds'), KINDS, (kind) => pick(last[kind], -1))(flat ? kindOf(drawn()) : 'solid');
   for (const el of document.querySelectorAll<HTMLElement>('#sheet [data-for]')) el.hidden = (el.dataset.for === 'solid') === !!flat;
+  $('sheet-ways').hidden ||= !!tiles.get(open.id)!.c.tall; // a whole landscape cannot run
+  choices($('sheet-ways'), [['stays', 'In place'], ['chases', 'Follows the mouse']] as const, (w) => {
+    way = w;
+    if (w === 'chases') play();
+    controls(open);
+    render();
+  })(way);
+  size.parentElement!.hidden = !chases(open);
+  follow.parentElement!.hidden ||= chases(open);
   const set = (fn: (v: string) => void) => (v: string) => {
     fn(v);
     render();
@@ -217,12 +236,14 @@ function controls(open: Draft) {
   weight.disabled = !!flat && (!!flat.view || state.style === 'flat' || state.style === 'stitch'); // these have no line to thicken
   depth.value = String(open.depth);
   follow.value = String(open.follow);
+  size.value = String(open.size);
   wiggle.checked = open.wiggle;
   wiggle.disabled = !flat?.live;
   $<HTMLButtonElement>('again').disabled = !flat?.live;
 }
 function render() {
   if (!open) return;
+  roam(open);
   if (isSolid(state.style)) return renderSolid(open, state.style);
   figure?.it.stop();
   figure = null;
@@ -236,6 +257,16 @@ function render() {
   $('sheet-code').textContent = code(open).text;
   $('sheet-copy').textContent = `Copy ${code(open).label}`;
 }
+/** Send the open drawing out on to the page, or call it back. It keeps running when the dialog closes. */
+function roam(d: Draft) {
+  const next = chases(d) ? JSON.stringify([d.id, state.style, chaseOptions(d)]) : '';
+  if (next === running) return;
+  running = next;
+  if (next && isSolid(state.style)) release(d.id, state.style, chaseOptions(d));
+  else recall();
+  $('recall').hidden = !next;
+}
+let written = 0;
 function renderSolid(d: Draft, look: SolidId) {
   page = null;
   const { move, ...rest } = solidOptions(d);
@@ -247,7 +278,8 @@ function renderSolid(d: Draft, look: SolidId) {
     figure = { key, it: solid($('sheet-art'), d.id, look, { ...all, move }) };
   }
   $('sheet-copy').textContent = `Copy ${MOVING[moving]}`;
-  void solidCode(moving, d.id, look, solidOptions(d), true).then((text) => open === d && isSolid(state.style) && ($('sheet-code').textContent = text));
+  const mine = ++written;
+  void (chases(d) ? chaseCode(moving, d.id, look, chaseOptions(d), true) : solidCode(moving, d.id, look, solidOptions(d), true)).then((text) => mine === written && open === d && isSolid(state.style) && ($('sheet-code').textContent = text));
 }
 /** Only what was changed by hand, so each section can still pick its own ink. */
 const inPlace = (d: Draft): DrawOptions => ({ seed: d.seed, colors: d.colors, weight: d.weight, wiggle: d.wiggle, motion: motionOf(d), ...(d.ink ? { ink: d.ink } : {}) });
@@ -293,10 +325,16 @@ function startSheet() {
   change($('again'), 'click', (d) => (d.seed = 1 + Math.floor(Math.random() * 1e6)));
   change(depth, 'input', (d) => (d.depth = Number(depth.value)));
   change(follow, 'input', (d) => (d.follow = Number(follow.value)));
+  change(size, 'input', (d) => (d.size = Number(size.value)));
   change(weight, 'input', (d) => (d.weight = Number(weight.value)));
   change(wiggle, 'change', (d) => (d.wiggle = wiggle.checked));
+  $('recall').addEventListener('click', () => {
+    [way, running] = ['stays', ''];
+    recall();
+    $('recall').hidden = true;
+  });
   $('sheet-reset').addEventListener('click', () => open && show(open.id));
-  $('sheet-copy').addEventListener('click', () => open && (isSolid(state.style) ? copySolid(open.id, state.style, moving, solidOptions(open)) : copy(code(open).text, place ? `Copied the section with ${nameOf(open)}` : `Copied ${nameOf(open)} as ${FORMATS[format].label}`)));
+  $('sheet-copy').addEventListener('click', () => open && (isSolid(state.style) ? chases(open) ? copyChase(open.id, state.style, moving, chaseOptions(open)) : copySolid(open.id, state.style, moving, solidOptions(open)) : copy(code(open).text, place ? `Copied the section with ${nameOf(open)}` : `Copied ${nameOf(open)} as ${FORMATS[format].label}`)));
   $('dl-svg').addEventListener('click', () => open && save(open.id, new Blob([draw(open.id, options(open))], { type: 'image/svg+xml' }), 'svg'));
   $('dl-png').addEventListener('click', async () => {
     if (!open) return;
