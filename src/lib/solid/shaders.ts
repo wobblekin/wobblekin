@@ -3,7 +3,7 @@ import type { Look } from './looks.ts';
 // Two passes. The first writes down colour, lean and depth; the second reads them back to find
 // edges, corners and shadows, and lights the result in the manner of one look.
 
-const NOISE = `
+export const NOISE = `
 float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float noise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -201,6 +201,8 @@ void main() {
     if (over > .5 && over < 30.) shade = min(shade, smoothstep(.55, 1.3, t));
   }
   if (kind == 3) { result = vec4(1.); return; }
+  // painted eyes and mouths keep their colours
+  if (kind == 6) { result = vec4(mix(${look.mono ? 'vec3(dot(c, vec3(.299, .587, .114)))' : 'c'} * mix(.84, 1.03, smoothstep(-.4, .8, dot(n, L))), ink, edge), 1.); return; }
   ${look.paint}
   col = clamp(col, 0., 1.);
   result = vec4(mix(col, ink, line ? 0. : edge), 1.);

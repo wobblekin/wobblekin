@@ -1,5 +1,6 @@
-import { bounds } from '../geometry.ts';
-import { GINGER, GROWS, Groomer, knead, prepare } from '../pets/groom.ts';
+import { GROWS, Groomer, knead, prepare } from '../pets/groom.ts';
+import type { Plain } from '../pets/groom.ts';
+import type { Coat } from '../pets/body.ts';
 import { MOMENTS, Mood, posture } from './acts.ts';
 import type { Play } from './acts.ts';
 import { SOLIDS } from './looks.ts';
@@ -185,8 +186,8 @@ function room(w: number, h: number) {
 }
 
 const lookOf = (f: Figure): Look => SOLIDS[f.look];
-/** It is shown with its own furry body, not as a drawing with depth. */
-const furry = (f: Figure) => GROWS && f.look === 'fluffy' && !!f.art.pet;
+/** It has a detailed body of its own, and is not shown as a drawing with depth. */
+const furry = (f: Figure) => GROWS && !!f.art.pet;
 function load(f: Figure) {
   const g = gl!;
   unload(f);
@@ -305,6 +306,11 @@ function paint(f: Figure, now: number, w: number, h: number, sharp: number): boo
   if (layers > 1) g.drawElementsInstanced(g.TRIANGLES, loaded.count, g.UNSIGNED_INT, 0, layers);
   else g.drawElements(g.TRIANGLES, loaded.count, g.UNSIGNED_INT, 0);
 
+  shine(g, f, look, textures, lens, W, H, unit, Math.max(0.9 * sharp, 1.9 * f.weight * unit));
+  return true;
+}
+/** Light what was drawn, in the manner of its style. */
+function shine(g: WebGL2RenderingContext, f: Figure, look: Look, textures: WebGLTexture[], lens: readonly number[], W: number, H: number, unit: number, line: number) {
   g.bindFramebuffer(g.FRAMEBUFFER, null);
   g.disable(g.DEPTH_TEST);
   const lamp = program(`${f.look} light`, FLAT, light(look));
@@ -315,7 +321,7 @@ function paint(f: Figure, now: number, w: number, h: number, sharp: number): boo
     g.uniform1i(lamp.at(name), i);
   });
   g.uniform4f(lamp.at('lens'), lens[0], lens[1], lens[2], lens[3]);
-  g.uniform4f(lamp.at('view'), W, H, unit, Math.max(0.9 * sharp, 1.9 * f.weight * unit));
+  g.uniform4f(lamp.at('view'), W, H, unit, line);
   // the lamp leans a little towards the pointer too
   g.uniform3f(lamp.at('toLight'), -0.5 + f.yaw * 0.55, 0.72 - f.pitch * 0.5, 0.66);
   const [r, gr, b] = rgb(f.ink ?? look.ink ?? INK);
@@ -323,22 +329,35 @@ function paint(f: Figure, now: number, w: number, h: number, sharp: number): boo
   if (!blank) blank = g.createVertexArray();
   g.bindVertexArray(blank);
   g.drawArrays(g.TRIANGLES, 0, 3);
-  return true;
 }
-/** The same for one with fur. False while its body is still being modelled. */
+/** What a style makes of a body that is modelled in full. */
+const FORMS: Partial<Record<SolidId, Omit<Plain, 'name' | 'frame' | 'grain'>>> = {
+  plush: { form: 'round', nap: 0.05, puff: 0.006 }, balloon: { form: 'round', puff: 0.03 }, paper: { form: 'card' }, brick: { form: 'cube' },
+};
+/** The same for one with a body of its own. False while it is still being modelled. */
 function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp: number): boolean {
-  if (!knead(0)) {
-    prepare(wake);
-    return !(f.dirty = true);
+  const kind = f.art.pet!;
+  // a small picture needs fewer corners; a large one shows the small body until its own is ready
+  const best = f.look === 'brick' ? 0 : h * sharp > 330 ? 1 : 0.6;
+  let fine = best;
+  if (!knead(kind, best, 0)) {
+    prepare(kind, best, wake);
+    if (best !== 1 || !knead(kind, 0.6, 0)) {
+      if (best === 1) prepare(kind, 0.6, wake);
+      return !(f.dirty = true);
+    }
+    fine = 0.6;
   }
   if (f.loaded) unload(f);
   f.stale = false;
   groomer ??= new Groomer(g);
   const [W, H] = [Math.round(w * sharp), Math.round(h * sharp)];
-  room(W, H);
-  // it stands where the drawing stands, and is as high
-  const { x0, x1, y0, y1 } = bounds(f.art.marks.flatMap((k) => k.pts));
-  const unit = (y1 - y0) / 2;
+  const { frame, textures } = room(W, H);
+  // it stands on the floor of the drawing and fills it
+  const { size } = f.art;
+  const unit = (size * (0.87 + 0.05 * Math.min(1, Math.max(0, kind.tall - 2)))) / Math.max(kind.tall, 1.9);
+  const [x0, x1, y1] = [size / 2 - unit * 0.72, size / 2 + unit * 0.72, size * 0.945];
+  const y0 = y1 - unit * kind.tall;
   f.box = { x0, x1, y0, y1, z0: -unit * 0.6, z1: unit * 0.6 };
   const [vx, vy, vw, vh] = f.view;
   const grow = 1 + f.room * 2;
@@ -348,12 +367,14 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   const press = j > 0 ? Math.sin((1 - j) * Math.PI * 4) * j * 0.12 : 0;
   // from the side you would not see its face: up to there it stays half turned to you
   const shown = (a: number, most: number) => { const b = Math.abs(a); return Math.sign(a) * (b < most ? b : b < 2 ? most + (b - most) * 0.3 : most + (2 - most) * 0.3 + ((b - 2) / (Math.PI - 2)) * (Math.PI - most - (2 - most) * 0.3)); };
-  const yaw = act ? shown(act.yaw, 0.72) : f.yaw * 0.5 + f.spin;
+  const yaw = act ? shown(act.yaw, 0.72) : f.yaw * 0.5 + f.spin - (kind.turn ?? 0);
   // the head goes first, and never further than its neck
-  const twist = act ? shown(act.yaw + act.twist + act.mood.look[0], 0.62) - yaw - act.mood.look[0] : f.yaw * 0.55;
-  const asked = (from: string) => Object.entries(f.colors).find(([k]) => k.toLowerCase() === from)?.[1];
-  const coat = asked('#ff9a45');
+  const twist = act ? shown(act.yaw + act.twist + act.mood.look[0], 0.62) - yaw - act.mood.look[0] : f.yaw * 0.55 + (kind.turn ?? 0) * 0.62;
+  const look = lookOf(f);
+  const form = FORMS[f.look] ?? { form: 'round' as const };
   groomer.draw({
+    kind, fine,
+    plain: f.look === 'fluffy' ? undefined : { ...form, name: f.look, frame, grain: look.grain },
     // one that stands still has its eyes open
     mood: act?.mood ?? (quiet() || !f.motion ? Object.assign(new Mood(), { clock: 2.2 }) : f.mood),
     extra: { shut: act?.shut ?? 0, dizzy: !!act?.dizzy },
@@ -363,10 +384,32 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
     lift: act ? act.lift * 2 : leap * 0.42, tall: (act?.tall ?? 1) * (1 - press), wide: (act?.wide ?? 1) * (1 + press * 0.7),
     middle: [(vx + vw / 2 - (x0 + x1) / 2) / unit, (y1 - vy - vh / 2) / unit], half: [(half * W) / H, half], width: W, height: H,
     sun: [-0.45 + f.yaw * 0.5, 0.85, 0.6],
-    coat: { ...GINGER, ...(coat ? { coat, stripe: shade(coat, 0.66) } : {}), light: asked('#fff1cf') ?? GINGER.light, bare: asked('#ffa9bd') ?? GINGER.bare, line: f.ink ?? GINGER.line },
+    coat: dye(f, kind.coat),
     fluff: f.depth,
   });
+  // its depth in the terms of the drawings: what is a twelfth deep there is one unit here
+  const deep = (unit * 0.5) / 0.06;
+  if (f.look !== 'fluffy') shine(g, f, look, textures, [0, -deep, deep, 1], W, H, H / (half * 2 * unit), Math.max(0.9 * sharp, (1.9 * f.weight * H) / (half * 2 * unit)));
   return true;
+}
+/** Its coat with the colours that were asked for. Each one belongs to whatever part of the coat is most like it. */
+function dye(f: Figure, own: Coat): Coat {
+  const out = { ...own };
+  const asked = Object.entries(f.colors);
+  const parts = (['coat', 'stripe', 'light', 'bare', 'extra', 'nose'] as const).map((k) => [k, rgb(own[k])] as const);
+  const taken = new Map<string, number>();
+  for (const [from, to] of asked) {
+    const c = rgb(from);
+    const far = (v: readonly number[]) => Math.hypot(...v.map((n, i) => n - c[i]));
+    const [part, v] = parts.reduce((a, b) => (far(b[1]) < far(a[1]) ? b : a));
+    if (far(v) > 0.45 || far(v) >= (taken.get(part) ?? 9)) continue;
+    taken.set(part, far(v));
+    out[part] = to;
+  }
+  // stripes are a deeper tone of the coat, unless they are a colour of their own
+  if (taken.has('coat') && !taken.has('stripe') && Math.min(...rgb(own.coat).map((v, i) => v - rgb(own.stripe)[i])) > -0.02 && Math.max(...rgb(own.stripe)) > 0.4) out.stripe = shade(out.coat, 0.66);
+  if (f.ink) out.line = f.ink;
+  return out;
 }
 /** A deeper tone of a colour. */
 const shade = (hex: string, k: number) => {
@@ -653,7 +696,7 @@ function show(f: Figure, now: number) {
   if (failed || !start()) return flat(f, w, h);
   // drawn larger and scaled down, which smooths the edges
   // (fur has smooth edges already)
-  const sharp = Math.min(furry(f) ? 1.5 : 2, Math.max(1, Math.sqrt((furry(f) ? 9e5 : 3.4e6) / (w * h))));
+  const sharp = Math.min(f.look === 'fluffy' && furry(f) ? 1.5 : 2, Math.max(1, Math.sqrt((f.look === 'fluffy' && furry(f) ? 9e5 : 3.4e6) / (w * h))));
   if (paint(f, now, w, h, sharp)) hand(f.canvas, w, h, sharp, f);
 }
 /** Keep only the bodies used lately. */
@@ -737,7 +780,7 @@ export function mount(canvas: HTMLCanvasElement, options: SolidOptions, driver?:
   const win = canvas.ownerDocument.defaultView as Window & typeof globalThis;
   const [seen, sized] = observers(win);
   figures.add(f);
-  if (furry(f)) prepare(wake);
+  if (furry(f)) prepare(f.art.pet!, f.look === 'brick' ? 0 : 0.6, wake);
   byCanvas.set(canvas, f);
   seen.observe(canvas);
   sized.observe(canvas);
@@ -820,7 +863,7 @@ export function mount(canvas: HTMLCanvasElement, options: SolidOptions, driver?:
     still(size) {
       const out = document.createElement('canvas');
       const [w, h] = [size, Math.round((size * f.view[3]) / f.view[2])];
-      if (furry(f)) knead(Infinity);
+      if (furry(f)) knead(f.art.pet!, f.look === 'brick' ? 0 : 1, Infinity);
       if (failed || !paint(f, performance.now(), w, h, 1.5)) return null;
       hand(out, w, h, 1.5, f);
       return out;
