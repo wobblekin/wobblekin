@@ -49,6 +49,8 @@ export interface Kind {
   coat: Coat;
   /** Its height with ears, in units. */
   tall: number;
+  /** How wide with its ears, if they stand out far. */
+  wide?: number;
   /** Fur on the head, the body and the tail. Three zeros is smooth skin. */
   fur: V3;
   /** The usual round skull, unless it has its own. */

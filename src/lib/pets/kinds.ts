@@ -340,14 +340,14 @@ const sheep: Kind = {
 const SMOOTH: V3 = [0, 0, 0];
 const elephant: Kind = {
   rest: 'PLOP',
-  coat: coat('#7fb6ee', '#4f86c4', '#e4f2ff', { bare: '#ff9ec0', extra: '#eaf4ff', line: '#1c2f4d', iris: '#5b86b8' }), tall: 1.86, fur: SMOOTH, fat: 1.25, limbs: [1.12, 1.1], feet: 'foot',
+  coat: coat('#7fb6ee', '#4f86c4', '#e4f2ff', { bare: '#ff9ec0', extra: '#eaf4ff', line: '#1c2f4d', iris: '#5b86b8' }), tall: 1.86, wide: 2.12, fur: SMOOTH, fat: 1.25, limbs: [1.12, 1.1], feet: 'foot',
   head: [], ears: round(0.4, 0.74, 0.52, 0.2, 1.78, { size: [0.4, 0.72, 0.1], yaw: 0.2 }), tail: { long: 0.07, thick: [0.045, 0.035, 0.045], pose: [1.2, 0.2, 0.2, 0.9] },
   more: [{ bone: 'trunk', step: 0.018, blobs: [['s', 0, 0.06, 0, 0, -0.17, 0, 0.145, 0.115], ['s', 0, -0.17, 0, 0, -0.34, 0, 0.115, 0.095, 0.02], ['s', 0, -0.34, 0, 0, -0.5, 0, 0.095, 0.085, 0.02], ...[-0.1, -0.18, -0.26, -0.34, -0.42].map((y, i): Blob => ['o', 0, y, 0, 0.115 - i * 0.008, 0.014, 0.014, 0.02])], paint: [[1, 'b', 0, -0.6, 0.03, 0.05, 0.04, 0.05, 0.2]] }],
   paint: { torso: [BELLY], arm: [[4, 'B', 0.083, -0.462, 0.15, 0.024, 0.024, 0.022, 0.2], [4, 'b', 0, -0.462, 0.182, 0.026, 0.026, 0.022, 0.2]], leg: [[4, 'B', 0.078, -0.402, 0.21, 0.024, 0.024, 0.022, 0.2], [4, 'b', 0, -0.402, 0.246, 0.026, 0.026, 0.022, 0.2]] },
   face: looks({ nose: undefined, mouth: [-0.42, 1.25, 0], eye: [0.36, -0.05, 0.145, 0.165], brow: [0.33, 0.2, 0.7], blush: [0.5, -0.28, 0.6] }),
 };
 const hippo: Kind = {
-  ...elephant, coat: coat('#a583dd', '#7c5ab8', '#e4c4f2', { bare: '#ee9fdc', extra: '#f3e6ff', line: '#38205c', iris: '#8a5fb0' }), tall: 1.84, fat: 1.36, more: undefined,
+  ...elephant, coat: coat('#a583dd', '#7c5ab8', '#e4c4f2', { bare: '#ee9fdc', extra: '#f3e6ff', line: '#38205c', iris: '#8a5fb0' }), tall: 1.84, wide: undefined, fat: 1.36, more: undefined,
   head: [['e', 0, -0.25, 0.27, 0.62, 0.33, 0.45, 0.06, 3]], ears: round(0.11, 0.24, 0.4, 0.44, 0.35),
   tail: puff(0.06), face: looks({ nose: undefined, nostrils: [0.2, -0.1, 0.05, 0.034], mouth: [-0.32, 2, 0], eye: [0.3, 0.2, 0.115, 0.132], brow: [0.3, 0.38, 0.6], blush: [0.5, 0.02, 0] }),
 };

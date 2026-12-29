@@ -166,7 +166,7 @@ vec4 paint(vec2 p) {
     }
   }
   // the holes of a snout
-  if (nostrils.z > 0. && vN.z > .15) {
+  if (nostrils.z > 0. && vRestN.z > .45) {
     float d = length((vec2(abs(p.x), p.y) - nostrils.xy) / nostrils.zw), e = wide / nostrils.z;
     f = over(f, pen * .8 + vec3(.10, .02, .02), smoothstep(1. + e, 1. - e, d));
   }
@@ -180,11 +180,14 @@ vec4 paint(vec2 p) {
   float u = ax / w;
   float curve = top - up * .052 * sin(3.14159 * min(1., pow(u * .84, .9))) + .036 * up * u * u * u + (1. - up) * .5 * .02 * (1. - u);
   if (up < 0.) curve = top - .012 + up * .055 * u * u;
+  // a wide mouth is one long smile
+  float broad = step(1.5, mouthAt.y) * step(0., up);
+  if (broad > 0.) curve = top + up * (.042 * u * u + .03 * smoothstep(.8, 1., u) - .02);
   float jaw = open * mix(.185, .17, o);
   float wideOpen = mix(.122, .085, o) * smoothstep(0., .25, open);
   float gapTop = mix(top - .046 * sin(3.14159 * min(1., pow(ax / .158 * .84, .9))), top + .01 - .1 * ax, o);
-  float mid = gapTop - jaw * .5;
-  vec2 q = vec2(p.x / max(wideOpen, .001), (p.y - top + .012) / max(jaw, .001));
+  if (broad > 0. && o < .5) (gapTop = curve, jaw *= .8);
+  vec2 q = vec2(p.x / max(wideOpen, .001), (p.y - top + .012 + .008 * broad) / max(jaw, .001));
   float shell = o > .5 ? length(vec2(q.x, q.y * 2. + 1.)) - 1. : max(abs(q.x) - sqrt(max(0., 1. - pow(clamp(-q.y, 0., 1.), 2.2))), -q.y - 1.);
   float into = open > .02 ? smoothstep(wide / .1, -wide / .1, shell) * (o > .5 ? 1. : ink(p.y - gapTop)) : 0.;
   if (into > 0.) {
@@ -197,9 +200,6 @@ vec4 paint(vec2 p) {
     f = over(f, c, into);
     f = over(f, pen, into * smoothstep(-.13, -.04, shell) * .85);
   }
-  // a wide mouth is one long smile
-  float broad = step(1.5, mouthAt.y);
-  if (broad > 0.) curve = top + up * (.042 * u * u + .03 * smoothstep(.8, 1., u) - .02);
   float d = abs(p.y - curve) / 1.15 - .0082 / mix(1., mouthAt.y * .8, broad) * (1. - .55 * pow(min(u, 1.), 4.));
   float lines = ink(max(d, ax - w)) * (1. - o * smoothstep(.1, .3, open));
   if (more.x > 0.) {

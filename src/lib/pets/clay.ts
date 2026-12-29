@@ -19,10 +19,14 @@ export const egg = (x: number, y: number, z: number, c: V3, r: V3) => {
   const steep = span(a / r[0], b / r[1], d / r[2]);
   return steep < 1e-6 ? -Math.min(r[0], r[1], r[2]) : (far * (far - 1)) / steep;
 };
-/** A stick from a to b, thick as ra and rb at its ends. */
+/** A stick from a to b, thick as ra and rb at its ends: two balls and the smooth cone that touches both. */
 export const stick = (x: number, y: number, z: number, a: V3, b: V3, ra: number, rb: number) => {
   const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz));
+  const [px, py, pz, ll] = [x - a[0], y - a[1], z - a[2], dx * dx + dy * dy + dz * dz];
+  let t = (px * dx + py * dy + pz * dz) / ll;
+  const thin = ((ra - rb) * (ra - rb)) / ll;
+  if (thin > 1e-4) t -= ((ra - rb) / ll) * Math.sqrt(Math.max(0, px * px + py * py + pz * pz - t * t * ll) / Math.max(0.1, 1 - thin));
+  t = clamp(t);
   return Math.sqrt((x - a[0] - t * dx) ** 2 + (y - a[1] - t * dy) ** 2 + (z - a[2] - t * dz) ** 2) - (ra + (rb - ra) * t);
 };
 /** A brush stroke on a flat map, from a to b, thick as wa and wb: 1 inside, 0 outside. */
@@ -75,14 +79,15 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
   };
   // blocks that the skin does not pass through are left out, and so are parts too far from a block to matter
   const reach = (BLOCK * step * Math.sqrt(3)) / 2;
-  const blocks: [number, number, number, Part[]][] = [];
+  const blocks: [number, number, number, Part[], Part[]][] = [];
   for (let k = 0; k < nz - 1; k += BLOCK) for (let j = 0; j < ny - 1; j += BLOCK) for (let i = 0; i < nx - 1; i += BLOCK) {
     const [x, y, z] = [low[0] + (i + BLOCK / 2) * step, low[1] + (j + BLOCK / 2) * step, low[2] + (k + BLOCK / 2) * step];
     const far = parts.map((p) => p.at(x, y, z));
     const least = Math.min(...far);
     if (least > reach * 1.4 || join(parts, x, y, z) < -reach * 1.8) continue;
     const use = parts.filter((p, n) => far[n] < Math.max(least, 0) + reach * 2 + p.k);
-    blocks.push([i, j, k, use]);
+    // whatever may stand between the skin and the sky reaches further
+    blocks.push([i, j, k, use, parts.filter((_, n) => far[n] < reach + 0.27)]);
     if (blocks.length % 24 === 0) yield;
     for (let c = k; c <= k + BLOCK; c++) for (let b = j; b <= j + BLOCK; b++) for (let a = i; a <= i + BLOCK; a++) {
       const s = spot(a, b, c);
@@ -92,11 +97,11 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
   // one corner in every cell the skin passes through, drawn on to it
   const ids = new Map<number, number>();
   const places: number[] = [];
-  const owners: Part[][] = [];
+  const owners: [Part[], Part[]][] = [];
   const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   const v = new Float32Array(8);
   let turns = 0;
-  for (const [i0, j0, k0, use] of blocks) for (let k = k0; k < k0 + BLOCK; k++) for (let j = j0; j < j0 + BLOCK; j++) for (let i = i0; i < i0 + BLOCK; i++) {
+  for (const [i0, j0, k0, use, shade] of blocks) for (let k = k0; k < k0 + BLOCK; k++) for (let j = j0; j < j0 + BLOCK; j++) for (let i = i0; i < i0 + BLOCK; i++) {
     if (++turns % 8000 === 0) yield;
     let inside = 0;
     for (let c = 0; c < 8; c++) if ((v[c] = grid[spot(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))]) < 0) inside++;
@@ -109,7 +114,7 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
     }
     ids.set(spot(i, j, k), owners.length);
     places.push(low[0] + (i + x / n) * step, low[1] + (j + y / n) * step, low[2] + (k + z / n) * step);
-    owners.push(use);
+    owners.push([use, shade]);
   }
   const tris: number[] = [];
   const quad = (a: number | undefined, b: number | undefined, c: number | undefined, d: number | undefined, flip: boolean) => {
@@ -133,7 +138,7 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
   const e = step * 0.35;
   for (let n = 0; n < count; n++) {
     if (n % 96 === 95) yield;
-    const use = owners[n];
+    const [use, shade] = owners[n];
     let [x, y, z] = [places[n * 3], places[n * 3 + 1], places[n * 3 + 2]];
     let [gx, gy, gz] = [0, 0, 0];
     for (let turn = 0; turn < 2; turn++) {
@@ -164,7 +169,7 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
     });
     // how much sky it sees: the skin is darker in folds
     let open = 0;
-    for (const r of [0.06, 0.14, 0.26]) open += clamp(join(use, x + gx * r, y + gy * r, z + gz * r) / r);
+    for (const r of [0.06, 0.14, 0.26]) open += clamp(join(shade.length ? shade : use, x + gx * r, y + gy * r, z + gz * r) / r);
     const at = n * STRIDE;
     f32.set([x, y, z], at / 4);
     i8.set([gx * 127, gy * 127, gz * 127, clamp(skin[7] / paint, -1, 1) * 127], at + 12);

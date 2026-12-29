@@ -40,14 +40,14 @@ const FAR = 9;
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
 /** Bodies are the same for everyone, and so is the work to model them. `fine`: 1 large, 0.6 small, 0 of bricks. */
-interface Work { kind: Kind; fine: number; body: Body | null; steps: ReturnType<typeof model> | null; tell: Set<() => void> }
+interface Work { kind: Kind; fine: number; body: Body | null; steps: ReturnType<typeof model> | null; tell: Set<() => void>; wanted: number }
 const works = new Map<Kind, Map<number, Work>>();
 const queue: Work[] = [];
 const workOf = (kind: Kind, fine: number) => {
   let own = works.get(kind);
   if (!own) works.set(kind, (own = new Map()));
   let w = own.get(fine);
-  if (!w) own.set(fine, (w = { kind, fine, body: null, steps: null, tell: new Set() }));
+  if (!w) own.set(fine, (w = { kind, fine, body: null, steps: null, tell: new Set(), wanted: 0 }));
   return w;
 };
 /** Do a little of the modelling. True once it is done. */
@@ -62,22 +62,36 @@ export function knead(kind: Kind, fine: number, ms = 8): boolean {
   }
   return false;
 }
+type Rank = () => number;
+let help: ((kind: Kind, fine: number, rank: Rank) => Promise<Body>) | null = null;
+/** What goes first: whatever someone still waits for, asking again with every frame, and of that the small ones, which fill a page quickly. */
+const rank = (w: Work) => (performance.now() - w.wanted < 400 ? 0 : 10) + (w.fine || 0.6);
+/** Let someone else do the modelling, such as another thread. Without help it is done here, between frames. */
+export const helpers = (who: typeof help) => void (help = who);
+const finish = (w: Work) => {
+  for (const tell of w.tell) tell();
+  w.tell.clear();
+};
 let busy = false;
 /** Model it in the gaps between frames, and say when it is done. The one asked for last goes first: it is what someone looks at. */
 export function prepare(kind: Kind, fine: number, done: () => void) {
   const w = workOf(kind, fine);
   if (w.body) return done();
+  const asked = w.tell.size > 0;
+  w.wanted = performance.now();
   w.tell.add(done);
+  if (help) {
+    if (!asked) help(kind, fine, () => rank(w)).then((body) => ((w.body ??= body), finish(w)), () => ((help = null), prepare(kind, fine, done)));
+    return;
+  }
   if (!queue.includes(w)) queue.push(w);
   if (busy) return;
   busy = true;
   const more = () => {
-    // small ones first, so that a page fills up quickly
-    const next = queue.reduce((a, b) => ((b.fine || 0.8) < (a.fine || 0.8) ? b : a));
+    const next = queue.reduce((a, b) => (rank(b) < rank(a) ? b : a));
     if (knead(next.kind, next.fine, 14)) {
       queue.splice(queue.indexOf(next), 1);
-      for (const tell of next.tell) tell();
-      next.tell.clear();
+      finish(next);
     }
     if (queue.length) setTimeout(more);
     else busy = false;

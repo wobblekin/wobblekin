@@ -355,14 +355,18 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   const { frame, textures } = room(W, H);
   // it stands on the floor of the drawing and fills it
   const { size } = f.art;
-  const unit = (size * (0.87 + 0.05 * Math.min(1, Math.max(0, kind.tall - 2)))) / Math.max(kind.tall, 1.9);
+  const unit = (size * (0.87 + 0.05 * Math.min(1, Math.max(0, kind.tall - 2)))) / Math.max(kind.tall, kind.wide ?? 1.9);
   const [x0, x1, y1] = [size / 2 - unit * 0.72, size / 2 + unit * 0.72, size * 0.945];
   const y0 = y1 - unit * kind.tall;
   f.box = { x0, x1, y0, y1, z0: -unit * 0.6, z1: unit * 0.6 };
   const [vx, vy, vw, vh] = f.view;
   const grow = 1 + f.room * 2;
-  const half = Math.max(vh * grow, (vw * grow * H) / W) / 2 / unit;
   const { act, jump: j } = f;
+  // on its hind legs it is taller, so the picture takes a step back
+  const { play, t } = f.mood;
+  const up = !act && (play === 'dance' || play === 'twirl') ? Math.sin(Math.min(1, 4 * t, 4 - 4 * t) * (Math.PI / 2)) ** 2 : 0;
+  const back = 1 + 0.14 * up;
+  const half = (back * Math.max(vh * grow, (vw * grow * H) / W)) / 2 / unit;
   const leap = j > 0 ? Math.sin(Math.min(1, Math.max(0, (1 - j - 0.18) / 0.55)) * Math.PI) : 0;
   const press = j > 0 ? Math.sin((1 - j) * Math.PI * 4) * j * 0.12 : 0;
   // from the side you would not see its face: up to there it stays half turned to you
@@ -382,7 +386,7 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
     yaw, twist,
     pitch: act ? act.pitch : 0.07 + f.pitch * 0.5 + f.tip, lean: act?.lean ?? 0, dip: act ? act.dip - 0.7 * Math.sin(act.dip) : 0,
     lift: act ? act.lift * 2 : leap * 0.42, tall: (act?.tall ?? 1) * (1 - press), wide: (act?.wide ?? 1) * (1 + press * 0.7),
-    middle: [(vx + vw / 2 - (x0 + x1) / 2) / unit, (y1 - vy - vh / 2) / unit], half: [(half * W) / H, half], width: W, height: H,
+    middle: [(vx + vw / 2 - (x0 + x1) / 2) / unit, ((y1 - vy - vh / 2) * back) / unit], half: [(half * W) / H, half], width: W, height: H,
     sun: [-0.45 + f.yaw * 0.5, 0.85, 0.6],
     coat: dye(f, kind.coat),
     fluff: f.depth,
