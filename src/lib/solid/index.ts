@@ -18,6 +18,7 @@ export { chase } from './chase.ts';
 export type { ChaseOptions, Chaser } from './chase.ts';
 export { pack, unpack } from './pack.ts';
 export { petOf } from '../pets/index.ts';
+export { helpers } from '../pets/groom.ts';
 
 /** Drawings made from the side, by the way they look. All others face you. */
 const SIDES: [Side, string][] = [
@@ -37,5 +38,5 @@ export function solidArt(id: string, motion?: MotionId): Art {
   const marks = artOf(id);
   const c = characters.find((k) => k.id === id)!;
   const own = motion ?? bodyMotion(c);
-  return { size: c.size, tall: c.tall, marks, side: sideOf.get(id), limbs: limbsOf.get(id), pet: petOf(id), body: own && !c.tall ? bodyPart(own, bounds(marks.flatMap((k) => k.pts)), id) : undefined };
+  return { size: c.size, tall: c.tall, marks, side: petOf(id) ? undefined : sideOf.get(id), limbs: limbsOf.get(id), pet: petOf(id), body: own && !c.tall ? bodyPart(own, bounds(marks.flatMap((k) => k.pts)), id) : undefined };
 }

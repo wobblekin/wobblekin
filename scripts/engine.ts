@@ -6,7 +6,7 @@ const BEASTS: Record<string, string> = { phoenix: 'birds', quetzal: 'birds', dra
 const at = (path: string) => JSON.stringify(new URL(`../src/lib/${path}`, import.meta.url).pathname);
 
 /** What a drawing without fur needs of the furry animals: nothing. */
-const BARE = 'export const GROWS = false; export const GINGER = {}; export const knead = () => false; export const prepare = () => {}; export class Groomer {}';
+const BARE = 'export const GROWS = false; export const knead = () => false; export const prepare = () => {}; export class Groomer {}';
 
 /** `solid` for the drawings, `chase` for a drawing that follows the pointer, or a creature. With `-fluffy` behind it, the animals with a furry body are inside. The code leaves `Wobblekin` behind, with show(canvas, options) or chase(options). `from` lists the files it was made of. */
 export async function engine(id: string): Promise<{ code: string; from: string[] }> {

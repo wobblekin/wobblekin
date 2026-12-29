@@ -1,4 +1,4 @@
-import type { PetId } from '../pets/index.ts';
+import type { Kind } from '../pets/index.ts';
 import { flatten } from '../geometry.ts';
 import type { Mark, Part } from '../types.ts';
 import { heightAt, swell } from './swell.ts';
@@ -30,8 +30,8 @@ export interface Art {
   side?: Side;
   /** Model its arms and feet, instead of the hooks of ink that stand for them. */
   limbs?: LimbKind;
-  /** It has a furry body of its own, with a skeleton, for the look `fluffy`. */
-  pet?: PetId;
+  /** It has a detailed body of its own, with a skeleton. This says how to build it. */
+  pet?: Kind;
 }
 
 /** What a corner belongs to, for the shader. */

@@ -19,10 +19,14 @@ export const egg = (x: number, y: number, z: number, c: V3, r: V3) => {
   const steep = span(a / r[0], b / r[1], d / r[2]);
   return steep < 1e-6 ? -Math.min(r[0], r[1], r[2]) : (far * (far - 1)) / steep;
 };
-/** A stick from a to b, thick as ra and rb at its ends. */
+/** A stick from a to b, thick as ra and rb at its ends: two balls and the smooth cone that touches both. */
 export const stick = (x: number, y: number, z: number, a: V3, b: V3, ra: number, rb: number) => {
   const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz));
+  const [px, py, pz, ll] = [x - a[0], y - a[1], z - a[2], dx * dx + dy * dy + dz * dz];
+  let t = (px * dx + py * dy + pz * dz) / ll;
+  const thin = ((ra - rb) * (ra - rb)) / ll;
+  if (thin > 1e-4) t -= ((ra - rb) / ll) * Math.sqrt(Math.max(0, px * px + py * py + pz * pz - t * t * ll) / Math.max(0.1, 1 - thin));
+  t = clamp(t);
   return Math.sqrt((x - a[0] - t * dx) ** 2 + (y - a[1] - t * dy) ** 2 + (z - a[2] - t * dz) ** 2) - (ra + (rb - ra) * t);
 };
 /** A brush stroke on a flat map, from a to b, thick as wa and wb: 1 inside, 0 outside. */
@@ -36,6 +40,8 @@ export const stroke = (u: number, v: number, a: readonly [number, number], b: re
 export interface Skin {
   /** How much of each marking it wears here, from 0 to 1: stripes, light fur, bare skin. The rest is coat. */
   marks: [stripe: number, light: number, bare: number];
+  /** Horns, hooves, a scarf: 1. A wet nose: -1. */
+  extra?: number;
   /** Length of the fur, and the way it lies. */
   fur: number;
   way: V3;
@@ -54,7 +60,7 @@ export interface Body {
   tris: Uint32Array;
   count: number;
 }
-/** place 3×f32, normal 4×i8, markings and fur 4×u8, way of the fur and open sky 4×i8, bones 4×u8, shares 4×u8 */
+/** place 3×f32, normal and extra colour 4×i8, markings and fur 4×u8, way of the fur and open sky 4×i8, bones 4×u8, shares 4×u8 */
 export const STRIDE = 32;
 /** The longest fur, in units of the body. */
 export const LONGEST = 0.12;
@@ -73,14 +79,15 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
   };
   // blocks that the skin does not pass through are left out, and so are parts too far from a block to matter
   const reach = (BLOCK * step * Math.sqrt(3)) / 2;
-  const blocks: [number, number, number, Part[]][] = [];
+  const blocks: [number, number, number, Part[], Part[]][] = [];
   for (let k = 0; k < nz - 1; k += BLOCK) for (let j = 0; j < ny - 1; j += BLOCK) for (let i = 0; i < nx - 1; i += BLOCK) {
     const [x, y, z] = [low[0] + (i + BLOCK / 2) * step, low[1] + (j + BLOCK / 2) * step, low[2] + (k + BLOCK / 2) * step];
     const far = parts.map((p) => p.at(x, y, z));
     const least = Math.min(...far);
     if (least > reach * 1.4 || join(parts, x, y, z) < -reach * 1.8) continue;
     const use = parts.filter((p, n) => far[n] < Math.max(least, 0) + reach * 2 + p.k);
-    blocks.push([i, j, k, use]);
+    // whatever may stand between the skin and the sky reaches further
+    blocks.push([i, j, k, use, parts.filter((_, n) => far[n] < reach + 0.27)]);
     if (blocks.length % 24 === 0) yield;
     for (let c = k; c <= k + BLOCK; c++) for (let b = j; b <= j + BLOCK; b++) for (let a = i; a <= i + BLOCK; a++) {
       const s = spot(a, b, c);
@@ -90,11 +97,11 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
   // one corner in every cell the skin passes through, drawn on to it
   const ids = new Map<number, number>();
   const places: number[] = [];
-  const owners: Part[][] = [];
+  const owners: [Part[], Part[]][] = [];
   const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   const v = new Float32Array(8);
   let turns = 0;
-  for (const [i0, j0, k0, use] of blocks) for (let k = k0; k < k0 + BLOCK; k++) for (let j = j0; j < j0 + BLOCK; j++) for (let i = i0; i < i0 + BLOCK; i++) {
+  for (const [i0, j0, k0, use, shade] of blocks) for (let k = k0; k < k0 + BLOCK; k++) for (let j = j0; j < j0 + BLOCK; j++) for (let i = i0; i < i0 + BLOCK; i++) {
     if (++turns % 8000 === 0) yield;
     let inside = 0;
     for (let c = 0; c < 8; c++) if ((v[c] = grid[spot(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))]) < 0) inside++;
@@ -107,7 +114,7 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
     }
     ids.set(spot(i, j, k), owners.length);
     places.push(low[0] + (i + x / n) * step, low[1] + (j + y / n) * step, low[2] + (k + z / n) * step);
-    owners.push(use);
+    owners.push([use, shade]);
   }
   const tris: number[] = [];
   const quad = (a: number | undefined, b: number | undefined, c: number | undefined, d: number | undefined, flip: boolean) => {
@@ -131,7 +138,7 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
   const e = step * 0.35;
   for (let n = 0; n < count; n++) {
     if (n % 96 === 95) yield;
-    const use = owners[n];
+    const [use, shade] = owners[n];
     let [x, y, z] = [places[n * 3], places[n * 3 + 1], places[n * 3 + 2]];
     let [gx, gy, gz] = [0, 0, 0];
     for (let turn = 0; turn < 2; turn++) {
@@ -147,7 +154,7 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
     // markings and bones come from whatever part is nearest, and blend where two meet
     const far = use.map((p) => p.at(x, y, z));
     const least = Math.min(...far);
-    const skin = [0, 0, 0, 0, 0, 0, 0];
+    const skin = [0, 0, 0, 0, 0, 0, 0, 0];
     const pull = new Map<number, number>();
     let [paint, hold] = [0, 0];
     use.forEach((p, i) => {
@@ -155,17 +162,17 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
       if (tint > 0.004) {
         const s = p.skin(x, y, z);
         const way = span(...s.way) || 1;
-        [...s.marks, s.fur, ...s.way.map((w) => w / way)].forEach((c, m) => (skin[m] += c * tint));
+        [...s.marks, s.fur, ...s.way.map((w) => w / way), s.extra ?? 0].forEach((c, m) => (skin[m] += c * tint));
         paint += tint;
       }
       if (tie > 0.01) for (const [b, w] of p.bones(x, y, z)) (pull.set(b, (pull.get(b) ?? 0) + w * tie), (hold += w * tie));
     });
     // how much sky it sees: the skin is darker in folds
     let open = 0;
-    for (const r of [0.06, 0.14, 0.26]) open += clamp(join(parts, x + gx * r, y + gy * r, z + gz * r) / r);
+    for (const r of [0.06, 0.14, 0.26]) open += clamp(join(shade.length ? shade : use, x + gx * r, y + gy * r, z + gz * r) / r);
     const at = n * STRIDE;
     f32.set([x, y, z], at / 4);
-    i8.set([gx * 127, gy * 127, gz * 127, 0], at + 12);
+    i8.set([gx * 127, gy * 127, gz * 127, clamp(skin[7] / paint, -1, 1) * 127], at + 12);
     for (let m = 0; m < 3; m++) u8[at + 16 + m] = Math.round(clamp(skin[m] / paint) * 255);
     u8[at + 19] = Math.round(clamp(skin[3] / paint / LONGEST) * 255);
     const way = span(skin[4], skin[5], skin[6]) || 1;
@@ -190,6 +197,56 @@ export function mirror({ corners, tris, count }: Body, shift: number): Body {
     for (let m = 0; m < 4; m++) if (u8[at + 28 + m]) u8[at + 24 + m] += shift;
   }
   return { corners: out, tris: tris.map((_, i) => tris[i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i]), count };
+}
+/** How big the bricks are, in units. */
+export const CUBE = 0.058;
+/** The same body out of bricks. Each one keeps its shape and hangs on one bone. */
+export function* stack(parts: readonly Part[], low: V3, high: V3): Generator<void, Body> {
+  const from = low.map((v) => Math.floor(v / CUBE) - 1);
+  const size = high.map((v, i) => Math.ceil(v / CUBE) + 1 - from[i]);
+  const [nx, ny, nz] = size;
+  const full = new Uint8Array(nx * ny * nz);
+  const spot = (i: number, j: number, k: number) => i + nx * (j + ny * k);
+  const mid = (i: number, axis: number) => (from[axis] + i + 0.5) * CUBE;
+  for (let k = 0; k < nz; k++) {
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const [x, y, z] = [mid(i, 0), mid(j, 1), mid(k, 2)];
+      let d = parts[0].at(x, y, z);
+      for (let n = 1; n < parts.length; n++) d = Math.min(d, parts[n].at(x, y, z));
+      // thin things get at least one brick
+      if (d < CUBE * 0.12) full[spot(i, j, k)] = 1;
+    }
+    yield;
+  }
+  const [f32, bytes, tris]: [number[], number[][], number[]] = [[], [], []];
+  const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    if (!full[spot(i, j, k)]) continue;
+    const bare = SIDES.filter(([a, b, c]) => !full[spot(i + a, j + b, k + c)]);
+    if (!bare.length) continue;
+    const [x, y, z] = [mid(i, 0), mid(j, 1), mid(k, 2)];
+    let near = parts[0];
+    for (const p of parts) if (p.at(x, y, z) < near.at(x, y, z)) near = p;
+    const s = near.skin(x, y, z);
+    const [bone] = near.bones(x, y, z).reduce((a, b) => (b[1] > a[1] ? b : a));
+    for (const [a, b, c] of bare) {
+      const n = f32.length / 3;
+      const u = a ? [0, 1, 0] : [1, 0, 0];
+      const v = c ? [0, 1, 0] : [0, 0, 1];
+      for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        f32.push(...[x, y, z].map((m, e) => m + ([a, b, c][e] + u[e] * p + v[e] * q) * CUBE * 0.5));
+        bytes.push([a * 127, b * 127, c * 127, clamp(s.extra ?? 0, -1, 1) * 127, ...s.marks.map((m) => Math.round(clamp(m) * 255)), 0, 0, -127, 0, 127, bone, 0, 0, 0, 255, 0, 0, 0]);
+      }
+      // u × v points outwards, or the other way
+      const out = (u[1] * v[2] - u[2] * v[1]) * a + (u[2] * v[0] - u[0] * v[2]) * b + (u[0] * v[1] - u[1] * v[0]) * c > 0;
+      tris.push(...(out ? [n, n + 1, n + 2, n, n + 2, n + 3] : [n, n + 2, n + 1, n, n + 3, n + 2]));
+    }
+  }
+  const count = bytes.length;
+  const corners = new ArrayBuffer(count * STRIDE);
+  const [places, u8] = [new Float32Array(corners), new Uint8Array(corners)];
+  for (let n = 0; n < count; n++) (places.set(f32.slice(n * 3, n * 3 + 3), (n * STRIDE) / 4), u8.set(bytes[n].map((v) => v & 255), n * STRIDE + 12));
+  return { corners, tris: Uint32Array.from(tris), count };
 }
 /** Several pieces as one mesh. */
 export function gather(all: readonly Body[]): Body {
