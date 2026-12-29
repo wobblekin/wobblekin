@@ -10,10 +10,23 @@ export const PLAYS = {
   wave: [2.5, 'Wave'], groom: [3.4, 'Groom'], scratch: [2.1, 'Scratch'], yawn: [2.7, 'Yawn'],
   tilt: [2.3, 'Curious'], dance: [3.4, 'Dance'], twirl: [1.5, 'Twirl'], belly: [3.8, 'Belly up'],
   stretch: [2.6, 'Stretch'], surprise: [1.5, 'Surprised'], sad: [3.2, 'Sad'],
+  fly: [5.2, 'Fly'], hover: [4.2, 'Hover'], glide: [4.8, 'Glide'], flap: [2.4, 'Flap'], perch: [4.4, 'Perch'], star: [3.4, 'Hold a star'],
 } as const satisfies Record<string, readonly [number, string]>;
 export type Play = keyof typeof PLAYS;
 /** What it does by itself now and then, when nobody asks for anything. */
 export const MOMENTS: readonly Play[] = ['groom', 'tilt', 'wave', 'scratch', 'yawn', 'dance', 'twirl', 'kiss', 'belly', 'stretch'];
+
+/** How a bird gets about: on foot, through the air as well, or hardly ever landing. */
+export type Wings = 'walk' | 'fly' | 'hover';
+/** What only some can do: whoever flies, and whoever has wings. */
+const FLIGHT: readonly Play[] = ['fly', 'hover', 'glide'];
+const WINGS: readonly Play[] = ['flap', 'perch', 'star'];
+/** Whether that suits it. `wings` is how a bird gets about, and nothing for all others. */
+export const suits = (what: Play, wings?: Wings) => (FLIGHT.includes(what) ? wings === 'fly' || wings === 'hover' : !WINGS.includes(what) || !!wings);
+/** What it does when it is asked for that. */
+export const able = (what: Play, wings?: Wings): Play => (suits(what, wings) ? what : wings ? 'flap' : FLIGHT.includes(what) ? 'twirl' : 'wave');
+/** The same as MOMENTS for a bird. */
+export const momentsOf = (wings?: Wings): readonly Play[] => (wings ? [...MOMENTS.filter((p) => p !== 'belly'), 'flap', ...(wings === 'walk' ? [] : ['fly', 'glide', 'hover'] as const)] : MOMENTS);
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -38,6 +51,13 @@ export class Mood {
   look: [number, number] = [0, 0];
   /** Lies in wait. */
   crouch = 0;
+  /** In the air: whether it should be, how much of it is so far, and how fast that changes. */
+  aloft = false;
+  air = 0; climb = 0;
+  /** Beats of its wings so far, for a bird that beats them once a second. */
+  flap = 0;
+  /** Seconds since it left the ground or came back to it. */
+  dust = 9;
   #rubbed = 0;
   /** `hand` set to 0 uses the other one each time. */
   start(play: Play, hand: -1 | 0 | 1 = 0) {
@@ -56,6 +76,15 @@ export class Mood {
       this.t += dt / PLAYS[this.play][0];
       if (this.t >= 1) [this.play, this.t] = ['', 0];
     }
+    // it crouches, and then it is up; coming down takes longer
+    const { play, t } = this;
+    const up = FLIGHT.includes(play as Play) ? t > 0.09 && t < 0.86 : this.aloft;
+    const was = this.air;
+    this.air += clamp(Number(up) - this.air, -dt / 0.75, dt / 0.5);
+    this.climb += ((this.air - was) / dt - this.climb) * near(0.07);
+    if ((was === 0) !== (this.air === 0)) this.dust = 0;
+    this.dust += dt;
+    this.flap += dt * (1 + 0.35 * clamp(this.climb, -0.6, 1));
     this.#rubbed = Math.max(0, this.#rubbed - dt * 0.55);
     const asked = this.play ? hill(this.t, 0.16, 0.84) : 0;
     this.cuddle += (Math.max(Number(this.petted), this.play === 'cuddle' ? asked : 0) - this.cuddle) * near(0.18);

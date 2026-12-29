@@ -14,7 +14,7 @@ layout(location=4) in uvec4 bone;
 layout(location=5) in vec4 share;
 uniform highp sampler2D bones;
 uniform vec4 frame;   // middle of the picture, and half of it upside down: 1/half
-uniform vec4 fur;     // layers, length, distance of the eye, wind
+uniform vec4 fur;     // layers, length, distance of the eye, and 1 for a bird
 uniform vec4 balls[4];
 uniform vec4 floorAt; // the ground: a direction and how far
 uniform vec2 nap;     // fur for whoever has none, and how much larger all of it is
@@ -42,8 +42,8 @@ void main() {
   p += n * nap.y;
   // stiff at the root, laid over towards the tip
   p += (n * h * (1. - .28 * h) + w * h * h * .62 + vec3(0., -.12, 0.) * h * h) * length_;
-  // which piece it is: 1 the head, 2 an arm, 3 a leg, 0 the rest
-  float piece = bone.x >= 2u && bone.x <= 4u ? 1. : bone.x >= 5u && bone.x <= 10u ? 2. : bone.x >= 11u && bone.x <= 16u ? 3. : 0.;
+  // which piece it is: 1 the head, 2 an arm, 3 a leg, 5 a star, 6 a branch, 0 the rest; feathers next to each other differ a little
+  float piece = bone.x >= 27u ? float(bone.x % 3u) * .13 : fur.w > .5 && bone.x >= 24u && bone.x <= 25u ? float(bone.x) - 19. : bone.x >= 2u && bone.x <= 4u ? 1. : bone.x >= 5u && bone.x <= 10u ? 2. : bone.x >= 11u && bone.x <= 16u ? 3. : 0.;
   vRest = place;
   vN = n;
   vRestN = normal.xyz;
@@ -170,6 +170,7 @@ vec4 paint(vec2 p) {
     float d = length((vec2(abs(p.x), p.y) - nostrils.xy) / nostrils.zw), e = wide / nostrils.z;
     f = over(f, pen * .8 + vec3(.10, .02, .02), smoothstep(1. + e, 1. - e, d));
   }
+  if (mouthAt.y <= 0.) return f; // it has a beak
   // mouth: a line under the nose, two curves, and what is inside
   float reach = mouthAt.z;
   p = vec2(p.x, p.y - mouthAt.x) / mouthAt.y + vec2(0., -.302);
@@ -239,6 +240,7 @@ vec4 blocks(vec2 p) {
     if (lips.w > .3 && abs(e.x) < 1. && abs(e.y + half_.y + .5 + fall) < .5) f = vec4(.55, .8, 1., 1.);
   }
   if (nostrils.z > 0. && all(lessThan(abs(vec2(away, k.y) - floor(nostrils.xy / ${CUBE}) - .5), vec2(.4)))) f = vec4(pen * .8 + vec3(.1, .02, .02), 1.);
+  if (mouthAt.y <= 0.) return f;
   float row = k.y - floor(mouthAt.x / ${CUBE}) - .5, wide_ = mouthAt.y > 1.5 ? floor(.15 * mouthAt.y / ${CUBE}) : 2.;
   // the middle and the corners of a smile are up, those of a sad mouth down
   float up = mouthAt.y > 1.5 ? step(wide_, away) : step(abs(away - 1.5), .5) < .5 ? 1. : 0.;
@@ -275,6 +277,7 @@ const SPOT = (cubes = false) => `
 
   // markings have torn edges, because every hair has one colour
   float tear = (strand - .5) * .62 * grain.y + (lock_ - .5) * .22;
+  tear *= mix(1., smoothstep(.007, .016, vMarks.w), fur.w); // but not those of a feather
   float dark = smoothstep(.20, .58, vMarks.x + tear * smoothstep(0., .2, vMarks.x));
   float pale = smoothstep(.28, .66, vMarks.y + tear * smoothstep(0., .15, vMarks.y));
   float skin = smoothstep(.35, .65, vMarks.z), rim = 0., toes = 0.; // toes: three soft lines between them
@@ -289,12 +292,13 @@ const SPOT = (cubes = false) => `
   }
   vec3 c = mix(coat, stripe, dark);
   c = mix(c, light, pale);
-  c *= 1. + ((strand - .5) * .15 * grain.y + (lock_ - .5) * .05) * (1. - .55 * pale);
+  c *= 1. + ((strand - .5) * .15 * grain.y + (lock_ - .5) * .05) * (1. - .55 * pale) * (1. - .55 * fur.w);
   c = mix(c, c * vec3(.93, .80, .74), rim);
   c = mix(c, c * vec3(.84, .70, .61), toes * pale * .85);
   float gloss = 0.;
   c = mix(c, bare, skin);
   c = mix(c, extra, smoothstep(.35, .65, vMore.w));
+  if (vMore.z > 4.5) c = vMore.z > 5.5 ? vec3(.52, .33, .20) * (.8 + .4 * strand) : vec3(1., .79, .22);
   if (h > 0. && keep < .02) discard;
   vec4 face = vec4(0.);
   if (vMore.z > .5 && vMore.z < 1.5) {
@@ -315,7 +319,11 @@ const SPOT = (cubes = false) => `
       // warm cheeks
       c = mix(c, vec3(1., .50, .40), .0 + blushAt.z * smoothstep(.1, .55, dot(c, vec3(.3, .59, .11))) * exp(-pow(length((vec2(abs(r.x), r.y) - blushAt.xy) / vec2(.115, .07)), 2.)));
     }
-  } else gloss = max(skin, vMore.w) * .6;
+  } else {
+    float horny = step(vMore.w, -.5); // the legs of a bird are of what its beak is
+    c = mix(c, nose * mix(.72, 1.08, smoothstep(-.4, .7, n.y)), horny);
+    gloss = max(max(skin, vMore.w), horny) * .6;
+  }
   if (h > 0.) {
     keep *= 1. - smoothstep(.25, .6, face.a);
     if (keep < .04) discard;
@@ -330,9 +338,9 @@ void main() {${SPOT()}
   float thin = max(skin, pale) * step(.5, vMore.z) * step(vMore.z, 1.5) * step(vRest.z, .45);
   // light: a big soft one from above, colour in the shade, a bright edge
   float ao = mix(vMore.y, 1., thin * .75);
-  vec3 bent = normalize(n + vWay * .25 * h + (strand - .5) * mix(.45, .16, max(pale, smoothstep(.72, .93, dot(c, vec3(.3, .59, .11))))) * grain.y * normalize(vWay + 1e-4) * hairy);
+  vec3 bent = normalize(n + vWay * .25 * h + (strand - .5) * mix(.45 - .25 * fur.w, .16, max(pale, smoothstep(.72, .93, dot(c, vec3(.3, .59, .11))))) * grain.y * normalize(vWay + 1e-4) * hairy);
   float lit = smoothstep(-.80, .85, dot(bent, sun));
-  float deep = mix(1., mix(.86, 1.02, smoothstep(0., .8, h)), hairy * grain.y * .9) * mix(.66, 1., ao);
+  float deep = mix(1., mix(mix(.86, .97, fur.w), 1.02, smoothstep(0., .8, h)), hairy * grain.y * .9) * mix(.66, 1., ao);
   // shadows are warm on a warm coat, and plain on a grey one
   float warm = min(1., (1. - min(coat.r, min(coat.g, coat.b)) / max(.01, max(coat.r, max(coat.g, coat.b)))) * 1.5);
   vec3 shade = pow(c, mix(vec3(1.25), vec3(1.05, 1.42, 1.62), warm)) * mix(vec3(.91), vec3(.97, .89, .88), warm);
@@ -381,7 +389,7 @@ void main() {${SPOT(form === 'cube')}
   float tone = pale > .5 ? 2. : 0.;
   if (skin > .5) tone = 3.;
   if (abs(vMore.w) > .5) tone = 4.;
-  float id = 40. + vMore.z * 48. + (vRest.x < 0. ? 0. : 24.) * step(1.5, vMore.z) + tone * 4.;
+  float id = vMore.z > 4.5 ? 246. : 40. + vMore.z * 48. + (vRest.x < 0. ? 0. : 24.) * step(1.5, vMore.z) + tone * 4.;
   if (kind != 6) {
     vec3 vP = ${form === 'cube' ? `vRest / ${CUBE} * 4.5454545 + vec3(-24., 24., 2.2727273) + 2.2727273` : 'vRest * 62.'};
     ${look.grain ?? ''}

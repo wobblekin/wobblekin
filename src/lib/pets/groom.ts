@@ -1,4 +1,4 @@
-import { BONE, BONES, model, starts, whiskers } from './body.ts';
+import { BONE, MOST, model, starts, whiskers } from './body.ts';
 import type { Coat, Kind } from './body.ts';
 import { STRIDE, mix } from './clay.ts';
 import type { Body, V3 } from './clay.ts';
@@ -112,7 +112,7 @@ export class Groomer {
   #joints: WebGLTexture;
   #hair: WebGLTexture;
   #frame: { frame: WebGLFramebuffer; parts: WebGLRenderbuffer[]; w: number; h: number } | null = null;
-  #rows = new Float32Array(BONES * 12);
+  #rows = new Float32Array(MOST * 12);
 
   constructor(g: WebGL2RenderingContext) {
     this.#g = g;
@@ -253,7 +253,7 @@ export class Groomer {
     g.activeTexture(g.TEXTURE0);
     g.bindTexture(g.TEXTURE_2D, this.#joints);
     for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, 3, BONES, 0, g.RGBA, g.FLOAT, this.#rows);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, 3, MOST, 0, g.RGBA, g.FLOAT, this.#rows);
     g.activeTexture(g.TEXTURE1);
     g.bindTexture(g.TEXTURE_3D, this.#hair);
 
@@ -269,20 +269,21 @@ export class Groomer {
     const layers = long ? Math.round(Math.min(18, Math.max(6, (o.fine < 1 ? 3 : 6) + dots / 20))) : 1;
     const frame = [o.middle[0], o.middle[1], 1 / o.half[0], 1 / o.half[1]] as const;
     g.uniform4f(at('frame'), ...frame);
-    g.uniform4f(at('fur'), layers, plain && !plain.nap ? 0 : o.fluff, FAR, 0);
+    g.uniform4f(at('fur'), layers, plain && !plain.nap ? 0 : o.fluff, FAR, kind.bird ? 1 : 0);
     g.uniform2f(at('nap'), plain?.nap ?? 0, plain?.puff ?? 0);
     // hairs as fine as the picture can show
     const fine = Math.min(2.4, Math.max(0.8, dots / 130));
     g.uniform2f(at('grain'), fine, Math.min(1, dots / 130));
     const ballOf = (b: number, x: number, y: number, z: number, r: number) => [...reach(seen[b], x, y, z), r];
-    g.uniform4fv(at('balls'), [...ballOf(BONE.head, 0, -0.05, 0, 0.62), ...ballOf(0, 0, 0, 0, 0.33), ...ballOf(1, 0, 0.1, 0, 0.26), ...ballOf(0, 0, 0.1, 0, 0.3)]);
+    const [ball, trunk] = kind.bird?.ball ?? [0.62, 0.33];
+    g.uniform4fv(at('balls'), [...ballOf(BONE.head, 0, kind.bird ? 0 : -0.05, 0, ball), ...ballOf(0, 0, 0, 0, trunk), ...ballOf(1, 0, 0.1, 0, trunk * 0.79), ...ballOf(0, 0, 0.1, 0, trunk * 0.91)]);
     // straight up, as the camera sees it
     const upwards = [lean[3], lean[4], lean[5]];
     g.uniform4f(at('floorAt'), upwards[0], upwards[1], upwards[2], 0);
     for (const k of Object.keys(o.coat) as (keyof Coat)[]) g.uniform3fv(at(k), rgb(o.coat[k]));
     const { eye, mouth, nostrils = [0, 0, 0, 0], brow, blush } = kind.face;
     g.uniform4f(at('eyes'), ...eye);
-    g.uniform4f(at('mouthAt'), ...mouth, (kind.feet ?? 'paw') === 'paw' ? 1 : 0);
+    g.uniform4f(at('mouthAt'), ...mouth, !kind.bird && (kind.feet ?? 'paw') === 'paw' ? 1 : 0);
     g.uniform4f(at('nostrils'), ...nostrils);
     g.uniform3f(at('browAt'), ...brow);
     g.uniform3f(at('blushAt'), ...blush);
