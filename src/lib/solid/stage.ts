@@ -1,3 +1,4 @@
+import { playsOf } from '../pets/can.ts';
 import { GROWS, Groomer, knead, prepare } from '../pets/groom.ts';
 import type { Plain } from '../pets/groom.ts';
 import type { Coat } from '../pets/body.ts';
@@ -76,6 +77,8 @@ interface Figure extends Required<Pick<SolidOptions, 'art' | 'look' | 'weight' |
   colors: Record<string, string>;
   ink?: string;
   shadow: boolean;
+  /** Where it shines, see Groomer.draw. */
+  halo?: ReturnType<Groomer['draw']>;
   driver?: Driver;
   act: Act | null;
   loaded: Loaded | null;
@@ -366,7 +369,7 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   const { play, t } = f.mood;
   const up = !act && (play === 'dance' || play === 'twirl') ? Math.sin(Math.min(1, 4 * t, 4 - 4 * t) * (Math.PI / 2)) ** 2 : 0;
   const air = act ? 0 : f.mood.air;
-  const spread = !act && kind.bird && play && !['tilt', 'sad', 'cuddle', 'star'].includes(play) ? Math.min(1, 5 * t, 5 - 5 * t) : 0;
+  const spread = !act && (kind.bird || kind.critter) && play && !['tilt', 'sad', 'cuddle', 'star', 'wink'].includes(play) ? Math.min(1, 5 * t, 5 - 5 * t) : 0;
   const back = 1 + Math.max(0.14 * up, 0.42 * air, 0.22 * spread);
   const half = (back * Math.max(vh * grow, (vw * grow * H) / W)) / 2 / unit;
   const leap = j > 0 ? Math.sin(Math.min(1, Math.max(0, (1 - j - 0.18) / 0.55)) * Math.PI) : 0;
@@ -378,7 +381,7 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   const twist = act ? shown(act.yaw + act.twist + act.mood.look[0], 0.62) - yaw - act.mood.look[0] : f.yaw * 0.55 + (kind.turn ?? 0) * 0.62;
   const look = lookOf(f);
   const form = FORMS[f.look] ?? { form: 'round' as const };
-  groomer.draw({
+  f.halo = groomer.draw({
     kind, fine,
     plain: f.look === 'fluffy' ? undefined : { ...form, name: f.look, frame, grain: look.grain },
     // one that stands still has its eyes open
@@ -446,6 +449,7 @@ function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, f:
   if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
   else c.clearRect(0, 0, w, h);
   if (f.shadow) ground(c, f, w, h);
+  if (f.halo && furry(f)) glow(c, f, f.halo, w, h);
   c.imageSmoothingQuality = 'high';
   const [W, H] = [Math.round(w * sharp), Math.round(h * sharp)];
   c.drawImage(board, 0, board.height - H, W, H, 0, 0, w, h);
@@ -500,7 +504,7 @@ function snore(c: CanvasRenderingContext2D, f: Figure, w: number, h: number) {
 }
 /** What you would read in a comic: a question, or a fright. */
 function remark(c: CanvasRenderingContext2D, f: Figure, { play, t }: Mood, w: number, h: number) {
-  const text = play === 'tilt' ? '?' : play === 'surprise' ? '!' : '';
+  const text = play === 'tilt' ? '?' : play === 'surprise' ? '!' : play === 'fury' || play === 'wink' ? play : '';
   if (!text || !f.box) return;
   const k = unitOf(f, w, h);
   const wide = f.box.x1 - f.box.x0;
@@ -509,6 +513,10 @@ function remark(c: CanvasRenderingContext2D, f: Figure, { play, t }: Mood, w: nu
   c.translate(w / 2 + ((f.box.x0 + f.box.x1) / 2 - f.view[0] - f.view[2] / 2 + wide * 0.5) * k, h / 2 + (f.box.y0 - f.view[1] - f.view[3] / 2 + 14) * k);
   c.rotate(0.2 + 0.08 * Math.sin(t * 14));
   c.scale(grow, grow);
+  if (text === 'fury' || text === 'wink') {
+    sign(c, text, 1 + 0.08 * Math.sin(t * 40), k);
+    return c.restore();
+  }
   c.font = `900 ${46 * k}px ui-rounded, system-ui, sans-serif`;
   c.textAlign = 'center';
   c.lineJoin = 'round';
@@ -518,6 +526,35 @@ function remark(c: CanvasRenderingContext2D, f: Figure, { play, t }: Mood, w: nu
   c.strokeText(text, 0, 0);
   c.fillText(text, 0, 0);
   c.restore();
+}
+/** The four corners of a vein that swells when someone is cross, or a heart. */
+function sign(c: CanvasRenderingContext2D, what: 'fury' | 'wink', beat: number, k: number) {
+  const r = 13 * k * beat;
+  c.translate(0, -12 * k);
+  c.lineCap = c.lineJoin = 'round';
+  c.beginPath();
+  if (what === 'wink') {
+    c.moveTo(0, r);
+    c.bezierCurveTo(-r * 1.7, -r * 0.1, -r * 0.85, -r * 1.35, 0, -r * 0.4);
+    c.bezierCurveTo(r * 0.85, -r * 1.35, r * 1.7, -r * 0.1, 0, r);
+  } else for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    c.moveTo(x * r * 0.32, y * r * 1.15);
+    c.quadraticCurveTo(x * r * 0.32, y * r * 0.32, x * r * 1.15, y * r * 0.32);
+  }
+  for (const [color, wide] of [['#fff', what === 'wink' ? 5 : 11], ['#ef3b45', what === 'wink' ? 0 : 5.5]] as const) if (wide) {
+    c.strokeStyle = color;
+    c.lineWidth = wide * k;
+    c.stroke();
+  }
+  if (what === 'wink') (c.fillStyle = '#f2587e', c.fill());
+}
+/** The light round whatever shines. */
+function glow(c: CanvasRenderingContext2D, f: Figure, [x, y, wide, high]: readonly number[], w: number, h: number) {
+  const [px, py, r] = [(0.5 + x / 2) * w, (0.5 - y / 2) * h, Math.max(1, ((wide * w + high * h) / 4) * (1 + 0.05 * Math.sin(f.mood.clock * 2.2)))];
+  const light = c.createRadialGradient(px, py, 0, px, py, r);
+  for (const [at, a] of [[0, 0.85], [0.45, 0.42], [0.75, 0.12], [1, 0]]) light.addColorStop(at, `rgba(255,222,84,${a})`);
+  c.fillStyle = light;
+  c.fillRect(px - r, py - r, r * 2, r * 2);
 }
 /** Where it leaves the ground, and where it comes down. */
 function dust(c: CanvasRenderingContext2D, f: Figure, t: number, w: number, h: number) {
@@ -673,7 +710,7 @@ function step(f: Figure, now: number, dt: number) {
     mood.look[1] += (pitch * 0.45 * Math.min(1, f.follow) - mood.look[1]) * near;
     if (now > f.next) {
       if (f.next && !mood.play && !mood.petted && !f.held) {
-        const moments = momentsOf(f.art.pet?.bird?.gait);
+        const moments = momentsOf(playsOf(f.art.pet));
         mood.start(moments[Math.floor(Math.random() * moments.length)]);
       }
       f.next = now + 7000 + Math.random() * 16000;
@@ -877,7 +914,7 @@ export function mount(canvas: HTMLCanvasElement, options: SolidOptions, driver?:
   };
   const play = (what: Play) => {
     if (quiet() || f.art.tall) return;
-    f.mood.start(able(what, f.art.pet?.bird?.gait));
+    f.mood.start(able(what, playsOf(f.art.pet)));
     wake();
   };
   let last = -1e9;

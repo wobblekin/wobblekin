@@ -1,3 +1,4 @@
+import { gaitOf, playsOf } from '../pets/can.ts';
 import { bounds } from '../geometry.ts';
 import type { Play } from './acts.ts';
 import { Instinct } from './instinct.ts';
@@ -44,7 +45,7 @@ export function chase({ size = 96, speed = 1, ring = true, ...options }: ChaseOp
   document.body.append(canvas);
   canvas.showPopover?.();
 
-  const mind = new Instinct(innerWidth - size, innerHeight - size * 0.8, { size, speed, gait: art.pet?.bird ? 'walk' : gait, wings: art.pet?.bird?.gait });
+  const mind = new Instinct(innerWidth - size, innerHeight - size * 0.8, { size, speed, gait: gaitOf(art.pet) ? 'walk' : gait, wings: gaitOf(art.pet), own: playsOf(art.pet) });
   const sense = { x: NaN, y: NaN, scroll: 0, press: false, down: false, hand: undefined as -1 | 1 | undefined, wide: innerWidth, high: innerHeight };
   const off = new AbortController();
   const on = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void) => addEventListener(type, fn, { signal: off.signal, passive: true, capture: true });

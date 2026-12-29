@@ -2,6 +2,7 @@ import { STYLES } from '../lib/index.ts';
 import type { StyleId } from '../lib/index.ts';
 import { MOVING, moving, roaming } from '../lib/moving.ts';
 import type { MovingFormat } from '../lib/moving.ts';
+import { playsOf as ownOf } from '../lib/pets/can.ts';
 import { PLAYS, SOLIDS, chase, helpers, hold, mount, pack, petOf, solidArt, suits } from '../lib/solid/index.ts';
 import type { Chaser, Play, Solid, SolidId, SolidOptions } from '../lib/solid/index.ts';
 import type { Kind } from '../lib/pets/body.ts';
@@ -53,7 +54,7 @@ export function solid(host: Element, id: string, look: SolidId, options: SolidCh
 }
 
 /** What a drawing can be asked for: only birds fly. */
-export const playsOf = (id: string) => Object.entries(PLAYS).filter(([play]) => suits(play as Play, petOf(id)?.bird?.gait)).map(([play, [, label]]) => [play as Play, label] as const);
+export const playsOf = (id: string) => Object.entries(PLAYS).filter(([play]) => suits(play as Play, ownOf(petOf(id)))).map(([play, [, label]]) => [play as Play, label] as const);
 
 /** How a drawing that follows the pointer is made: its height, and whatever was changed about it. */
 export type ChaseChoice = Omit<SolidChoice, 'follow'> & { size: number };
