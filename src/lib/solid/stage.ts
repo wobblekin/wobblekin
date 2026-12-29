@@ -1,4 +1,4 @@
-import { playsOf } from '../pets/can.ts';
+import { gaitOf, playsOf } from '../pets/can.ts';
 import { GROWS, Groomer, knead, prepare } from '../pets/groom.ts';
 import type { Plain } from '../pets/groom.ts';
 import type { Coat } from '../pets/body.ts';
@@ -378,7 +378,7 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   const shown = (a: number, most: number) => { const b = Math.abs(a); return Math.sign(a) * (b < most ? b : b < 2 ? most + (b - most) * 0.3 : most + (2 - most) * 0.3 + ((b - 2) / (Math.PI - 2)) * (Math.PI - most - (2 - most) * 0.3)); };
   const yaw = act ? shown(act.yaw, 0.72) : f.yaw * 0.5 + f.spin - (kind.turn ?? 0);
   // the head goes first, and never further than its neck
-  const twist = act ? shown(act.yaw + act.twist + act.mood.look[0], 0.62) - yaw - act.mood.look[0] : f.yaw * 0.55 + (kind.turn ?? 0) * 0.62;
+  const twist = act ? shown(act.yaw + act.twist + act.mood.look[0], 0.62) - yaw - act.mood.look[0] : f.yaw * 0.55 + (kind.turn ?? 0) * (kind.critter && !kind.critter.head ? 0.12 : 0.62); // one that is all head shows its side
   const look = lookOf(f);
   const form = FORMS[f.look] ?? { form: 'round' as const };
   f.halo = groomer.draw({
@@ -460,7 +460,9 @@ function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, f:
   const mood = f.act?.mood ?? f.mood;
   if (mood.love > 0.02) hearts(c, f, mood, w, h);
   if (furry(f)) remark(c, f, mood, w, h);
-  if (mood.dust < 0.7) dust(c, f, mood.dust / 0.7, w, h);
+  const wet = furry(f) && gaitOf(f.art.pet) === 'swim';
+  if (wet && mood.clock) bubbles(c, f, mood, w, h);
+  if (mood.dust < 0.7 && !wet) dust(c, f, mood.dust / 0.7, w, h);
   if (f.act?.hit) impact(c, f, f.act.hit, w, h);
 }
 /** Pixels to a unit of the drawing, on the visible canvas. */
@@ -554,8 +556,9 @@ function sign(c: CanvasRenderingContext2D, what: 'fury' | 'wink', beat: number, 
 /** The light round whatever shines. */
 function glow(c: CanvasRenderingContext2D, f: Figure, [x, y, wide, high]: readonly number[], w: number, h: number) {
   const [px, py, r] = [(0.5 + x / 2) * w, (0.5 - y / 2) * h, Math.max(1, ((wide * w + high * h) / 4) * (1 + 0.05 * Math.sin(f.mood.clock * 2.2)))];
+  const color = rgb(dye(f, f.art.pet!.coat).extra).map((v) => Math.round(v * 255)).join();
   const light = c.createRadialGradient(px, py, 0, px, py, r);
-  for (const [at, a] of [[0, 0.85], [0.45, 0.42], [0.75, 0.12], [1, 0]]) light.addColorStop(at, `rgba(255,222,84,${a})`);
+  for (const [at, a] of [[0, 0.85], [0.45, 0.42], [0.75, 0.12], [1, 0]]) light.addColorStop(at, `rgba(${color},${a})`);
   c.fillStyle = light;
   c.fillRect(px - r, py - r, r * 2, r * 2);
 }
@@ -574,6 +577,41 @@ function dust(c: CanvasRenderingContext2D, f: Figure, t: number, w: number, h: n
     c.globalAlpha = 0.75 * (1 - t) * (1 - i * 0.07);
     c.beginPath();
     c.arc(side * far * k, -(4 + ((i * 5) % 7) * 2 * out) * k, (4 + ((i * 3) % 5) + 7 * out) * k, 0, 7);
+    c.fill();
+  }
+  c.restore();
+}
+/** Whoever lives in the sea brings a little of it along: a bubble now and then, more when it swims, and many when it blows them. */
+function bubbles(c: CanvasRenderingContext2D, f: Figure, mood: Mood, w: number, h: number) {
+  const { box } = f;
+  if (!box) return;
+  const k = unitOf(f, w, h);
+  const blow = mood.play === 'bubbles' ? Math.min(1, Math.max(0, (mood.t - 0.2) * 9)) * Math.min(1, (1 - mood.t) * 5) : 0;
+  const [mx, my] = [w / 2 + ((box.x0 + box.x1) / 2 - f.view[0] - f.view[2] / 2) * k, h / 2 + ((box.y0 + box.y1) / 2 - f.view[1] - f.view[3] / 2) * k];
+  const [wide, high] = [(box.x1 - box.x0) * k, (box.y1 - box.y0) * k];
+  const many = blow ? 11 : 4;
+  c.save();
+  for (let i = 0; i < many; i++) {
+    const beat = mood.clock / (blow ? 1.7 : 3.4) + i / many;
+    const [t, nth] = [beat % 1, Math.floor(beat) * many + i];
+    const some = (n: number) => (nth * n) % 1;
+    const show = Math.max(blow, (i < 2 ? 0.7 : 0) * (1 - mood.sleep), mood.air) * Math.min(1, t * 6, (1 - t) * 4);
+    if (show < 0.02) continue;
+    const side = nth % 2 ? 1 : -1;
+    const x = mx + (blow ? (some(0.618) - 0.5) * wide * (0.2 + 0.9 * t) : side * wide * (0.5 + 0.12 * some(0.618))) + Math.sin(t * 9 + nth) * 4 * k;
+    const y = my + high * (blow ? 0.02 - 0.62 * t : 0.3 - 0.75 * t);
+    const r = (3.2 + 5 * some(0.377)) * k * (0.5 + 0.5 * Math.min(1, t * 4)) * (blow ? 1.35 : 1);
+    c.globalAlpha = show;
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fillStyle = 'rgba(190,228,255,.45)';
+    c.fill();
+    c.lineWidth = 1.3 * k;
+    c.strokeStyle = 'rgba(110,180,235,.95)';
+    c.stroke();
+    c.beginPath();
+    c.arc(x - r * 0.35, y - r * 0.35, r * 0.26, 0, 7);
+    c.fillStyle = '#fff';
     c.fill();
   }
   c.restore();

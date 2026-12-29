@@ -1,3 +1,4 @@
+import { SEAS } from './sea.ts';
 import { BIRDS } from './birds.ts';
 import { BUGS } from './bugs.ts';
 import type { Blob, Coat, Ear, Kind, Looks, Paint, Piece, Tint } from './body.ts';
@@ -402,5 +403,5 @@ const snail: Kind = {
 export const KINDS: Record<string, Kind> = {
   cat, 'sleepy-cat': sleepyCat, dog, bunny, bear, panda, fox, frog, pig, elephant, mouse, lion, hedgehog, sloth, turtle, snail, koala, cow, monkey, giraffe, tiger, hippo,
   crocodile, raccoon, deer, squirrel, hamster, sheep, llama, otter, capybara, dinosaur, horse, husky, kangaroo, bat, 'red-panda': redPanda, goat, 'runner-dog': runner,
-  ...BIRDS, ...BUGS,
+  ...BIRDS, ...BUGS, ...SEAS,
 };

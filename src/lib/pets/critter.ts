@@ -9,10 +9,12 @@ import type { Blob, Mould, Paint } from './shapes.ts';
 // chain of bones with a role, and the role is what makes it move: see crawl.ts.
 
 export interface Limb {
-  /** arm: reaches and holds. leg: stands on the ground. wing: beats. shell: lies over the wings and opens. feeler: listens. tail, tentacle: sway. fin: steers. */
-  role: 'arm' | 'leg' | 'wing' | 'shell' | 'feeler' | 'tail' | 'tentacle' | 'fin';
+  /** arm: reaches and holds. leg: stands on the ground. wing: beats. shell: lies over the wings and opens. feeler: listens. tail, tentacle: sway. fin: steers. claw: a finger that snaps. spout: water. */
+  role: 'arm' | 'leg' | 'wing' | 'shell' | 'feeler' | 'tail' | 'tentacle' | 'fin' | 'claw' | 'spout';
   /** It leaves the head, and not the body. */
   up?: 1;
+  /** It leaves the end of another limb: which one. That has to come before it. */
+  on?: number;
   /** Only one, in the middle. All others come in pairs, given as the right one. */
   one?: 1;
   /** The pair it uses as hands. */
@@ -39,6 +41,8 @@ export interface Limb {
   hidden?: 1;
   /** How far it swings, and how late after the others. */
   swing?: number; late?: number;
+  /** Which way a wave along it goes: up and down, and from side to side. */
+  sway?: readonly [number, number];
 }
 export interface Critter {
   gait: Wings;
@@ -57,6 +61,10 @@ export interface Critter {
   waddle?: number;
   /** Its extra colour shines by itself, round this spot of its body, or of one of its limbs. */
   glow?: { limb?: number; at: V3; size: number };
+  /** It has grown on to something, so it only leans back where others roll over. */
+  rooted?: 1;
+  /** How much larger it is when it blows itself up. */
+  puff?: number;
   /** What it can do besides the usual. */
   plays?: readonly Play[];
 }
@@ -92,7 +100,7 @@ export function piecesOf(c: Critter, into: Float32Array) {
 
 /** The least a stick or a wing needs to leave no gaps when it is made of bricks. */
 const [THICK, FLAT] = [CUBE * 0.78, CUBE * 0.62];
-const stout = (list: readonly Blob[]): Blob[] => list.map(([kind, ...n]): Blob => {
+export const stout = (list: readonly Blob[]): Blob[] => list.map(([kind, ...n]): Blob => {
   if (/s/i.test(kind)) (n[6] = Math.max(n[6], THICK), n[7] = Math.max(n[7], THICK));
   else if (/e/i.test(kind)) for (const i of [3, 4, 5]) n[i] = Math.max(n[i], FLAT);
   return [kind, ...n];

@@ -78,7 +78,7 @@ uniform vec4 eyes;     // where they are and how big
 uniform vec4 mouthAt;  // height, size, the line up to the nose, and the feet: 1 paws, 0 others
 uniform vec4 nostrils; // where they are and how big
 uniform vec3 browAt, blushAt;
-uniform vec2 more;     // two small teeth, a light ring round the eyes
+uniform vec2 more;     // 1 two small teeth, 2 a row of them; a light ring round the eyes
 uniform vec4 lids;  // open left, open right, arch, dizzy
 uniform vec4 look;  // gaze, pupil, time
 uniform vec4 lips;  // open, round, smile, tears
@@ -188,6 +188,7 @@ vec4 paint(vec2 p) {
   float wideOpen = mix(.122, .085, o) * smoothstep(0., .25, open);
   float gapTop = mix(top - .046 * sin(3.14159 * min(1., pow(ax / .158 * .84, .9))), top + .01 - .1 * ax, o);
   if (broad > 0. && o < .5) (gapTop = curve, jaw *= .8);
+  if (more.x > 1.5) wideOpen *= mix(1.2, 1., o);
   vec2 q = vec2(p.x / max(wideOpen, .001), (p.y - top + .012 + .008 * broad) / max(jaw, .001));
   float shell = o > .5 ? length(vec2(q.x, q.y * 2. + 1.)) - 1. : max(abs(q.x) - sqrt(max(0., 1. - pow(clamp(-q.y, 0., 1.), 2.2))), -q.y - 1.);
   float into = open > .02 ? smoothstep(wide / .1, -wide / .1, shell) * (o > .5 ? 1. : ink(p.y - gapTop)) : 0.;
@@ -203,7 +204,10 @@ vec4 paint(vec2 p) {
   }
   float d = abs(p.y - curve) / 1.15 - .0082 / mix(1., mouthAt.y * .8, broad) * (1. - .55 * pow(min(u, 1.), 4.));
   float lines = ink(max(d, ax - w)) * (1. - o * smoothstep(.1, .3, open));
-  if (more.x > 0.) {
+  if (more.x > 1.5) {
+    float y = p.y - curve, t = 1. - abs(2. * fract(ax / .042) - 1.);
+    f = over(f, vec3(1., .99, .96), ink(max(max((-y - .046 * t) * .62, y), ax - w * .9)) * (1. - smoothstep(.2, .6, o)));
+  } else if (more.x > 0.) {
     float t = abs(ax - .075), y = p.y - curve;
     f = over(f, vec3(1., .99, .96), ink(max(t - .024 * (1. + y / .055), y)) * step(-.055, y));
   }
@@ -250,7 +254,8 @@ vec4 blocks(vec2 p) {
     if (away < (lips.y > .5 ? 1. : 2.) && row < .5 && row > -deep) f = vec4(row < 1. - deep ? vec3(1., .5, .54) : vec3(.5, .1, .12), 1.);
   }
   if (away < wide_ + 1. && abs(row - up) < .4 && lips.y < .5) (f = vec4(pen, 1.), drawn = 1.);
-  if (more.x > 0. && abs(away - 1.5) < .4 && abs(row + 1.) < .4) f = vec4(1., .99, .96, 1.);
+  if (more.x > 1.5 && away < wide_ && mod(floor(away), 2.) < .5 && abs(row + 1.) < .4 && lips.y < .5) f = vec4(1., .99, .96, 1.);
+  else if (more.x > 0. && more.x < 1.5 && abs(away - 1.5) < .4 && abs(row + 1.) < .4) f = vec4(1., .99, .96, 1.);
   return f;
 }
 `;
@@ -376,7 +381,7 @@ void main() {${SPOT()}
   o += (c * .5 + .5) * sleek * (pow(max(0., dot(n, hv)), 22.) * .20 + .10 * smoothstep(.2, 1., n.y) * edge * 3. + .05 * smoothstep(.3, 1., n.y));
   o += vec3(1., .95, .95) * gloss * (pow(max(0., dot(n, hv)), 46.) * .75 + .10 * smoothstep(.4, 1., n.y));
   if (vMore.z > 6.5 && vMore.z < 8.5) o = mix(o, c * 1.05 + .04, .45) + pow(max(0., dot(n, hv)), 30.) * .25; // light goes through a wing
-  if (glow > 0.) o = mix(o, c * mix(1., 1.12, n.z) + vec3(.10, .08, .0) * n.z, glow * smoothstep(.35, .65, vMore.w) * step(vMore.z, .9));
+  if (glow > 0.) o = mix(o, c * mix(1., 1.12, n.z) + extra * vec3(.10, .09, .02) * n.z, glow * smoothstep(.35, .65, vMore.w) * step(vMore.z, .9));
   if (face.a > 0. && h <= 0.) o = mix(o, face.rgb * mix(.80, 1.02, lit), face.a);
   // a says how many of the samples in this pixel it takes; each of them is then filled, see SOLID
   color = vec4(clamp(o, 0., 1.), keep > 0. && h > 0. ? keep : veil);
@@ -420,7 +425,7 @@ void main() {${SPOT(form === 'cube')}
   n = normalize(n);` : 'if (n.z < 0.) n.z *= .2; n = normalize(n);'}
   color = vec4(c, float(kind) / 8.);
   lean = vec4(n * .5 + .5, 1.);
-  about = vec4(id / 255., h, rim, 1.);
+  about = vec4(id / 255., mix(.72, h, hairy), rim, 1.); // bare skin is not the bottom of a fur
 }`;
 
 /** Doubles whatever is there, over the whole picture. */

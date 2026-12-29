@@ -5,6 +5,7 @@ import { Mood, PLAYS, able, suits } from '../src/lib/solid/acts.ts';
 import { Instinct } from '../src/lib/solid/instinct.ts';
 import { PLUME, PRIMARIES } from '../src/lib/pets/bird.ts';
 import { BUGS } from '../src/lib/pets/bugs.ts';
+import { SEAS } from '../src/lib/pets/sea.ts';
 import { FLOWER, layout } from '../src/lib/pets/critter.ts';
 import type { Play } from '../src/lib/solid/acts.ts';
 import { BONE, LONG, starts } from '../src/lib/pets/body.ts';
@@ -106,12 +107,12 @@ test('penguins and ostriches stay on the ground, and nobody without wings is ask
   for (let i = 0; i < 60 * 6; i++) fly.step(1 / 60, { x: 1200, y: 600, scroll: 0, press: false, wide: 1400, high: 800 });
   assert.equal(fly.at.mood.air, 0);
 });
-test('no limb of a bug jumps, and those on the ground stay out of it', () => {
-  for (const [id, kind] of Object.entries(BUGS)) for (const play of Object.keys(PLAYS) as Play[]) {
+test('no limb of a bug or a sea creature jumps, and those on the ground stay out of it', () => {
+  for (const [id, kind] of Object.entries({ ...BUGS, ...SEAS })) for (const play of Object.keys(PLAYS) as Play[]) {
     const mood = Object.assign(new Mood(), { clock: 2 });
     mood.start(play, 1);
     const c = kind.critter!;
-    const places = layout(c).flatMap(({ left, right }, i) => (['arm', 'leg', 'shell', 'tail'].includes(c.limbs[i].role) ? [left, right].map((b) => [b + c.limbs[i].joints - 1, c.limbs[i]] as const) : []));
+    const places = layout(c).flatMap(({ left, right }, i) => (['arm', 'leg', 'shell', 'tail', 'fin', 'tentacle', 'claw'].includes(c.limbs[i].role) ? [left, right].map((b) => [b + c.limbs[i].joints - 1, c.limbs[i]] as const) : []));
     let last: Frame[] | null = null;
     for (let i = 0; i < PLAYS[play][0] * 60 + 40; i++) {
       mood.step(1 / 60);
@@ -119,7 +120,7 @@ test('no limb of a bug jumps, and those on the ground stay out of it', () => {
       const now = bones(stance, kind, starts(kind));
       for (const [b, limb] of places) {
         const at = [...now[b]].slice(9);
-        if (last) assert.ok(far(at, [...last[b]].slice(9)) < 0.1 + 0.5 * limb.long, `${id} ${play} at ${mood.t.toFixed(2)}: a ${limb.role} jumps by ${far(at, [...last[b]].slice(9)).toFixed(2)}`);
+        if (last) assert.ok(far(at, [...last[b]].slice(9)) < 0.1 + 0.5 * (limb.long + (limb.on === undefined ? 0 : c.limbs[limb.on].long)), `${id} ${play} at ${mood.t.toFixed(2)}: a ${limb.role} jumps by ${far(at, [...last[b]].slice(9)).toFixed(2)}`);
         if (limb.role === 'leg' && !mood.air) assert.ok(reach(now[b], 0, -limb.long / limb.joints, 0)[1] > 0.02, `${id} ${play}: a foot in the ground`);
       }
       last = now;
@@ -139,6 +140,41 @@ test('a ladybug opens its shell to fly, and only then shows its wings', () => {
   for (let i = 0; i < 60; i++) mood.step(1 / 60);
   assert.ok(now()[wing.right][10] > 0 && wide(now()) > 0.8);
 });
+test('whoever swims is always afloat, until it sleeps on the sand', () => {
+  for (const [id, kind] of Object.entries(SEAS)) {
+    const mood = Object.assign(new Mood(), { clock: 3 });
+    const lift = () => posed(mood, kind).whole.lift;
+    const swims = kind.critter!.gait === 'swim';
+    assert.equal(lift() > 0.05, swims, id);
+    assert.ok(!swims || playsOf(kind).includes('swim'), id);
+    assert.equal(able('fly', playsOf(kind)), swims ? 'swim' : 'twirl');
+    mood.sleep = 1;
+    assert.ok(Math.abs(lift()) < 0.01, `${id} sleeps in mid-water`);
+  }
+  // it follows a pointer that is far away with more than a paddle, and calms down beside it
+  const it = new Instinct(100, 100, { wings: 'swim', own: playsOf(SEAS.dolphin), seed: 0.3 });
+  const now = { x: 1200, y: 600, scroll: 0, press: false, wide: 1400, high: 800 };
+  let most = 0;
+  for (let i = 0; i < 90; i++) most = Math.max(most, it.step(1 / 60, now).mood.air);
+  assert.equal(most, 1);
+  for (let i = 0; i < 180; i++) it.step(1 / 60, now);
+  assert.equal(it.at.mood.air, 0);
+});
+test('claws hang on their arms, a pufferfish grows, and a whale holds its water back first', () => {
+  const at = (kind: Kind, play: Play | '', t: number, more: Partial<Mood> = {}) => bones(posed(Object.assign(new Mood(), { play, t, hand: 1, clock: 2 }, more), kind).stance, kind, starts(kind));
+  const size = (m: Frame) => Math.hypot(m[0], m[1], m[2]);
+  const crab = SEAS.crab.critter!;
+  const [arm, claw] = [layout(crab)[0], layout(crab)[1]];
+  for (const t of [0.1, 0.3, 0.55, 0.8]) for (const side of ['left', 'right'] as const) {
+    const all = at(SEAS.crab, 'snap', t);
+    const [x, y, z] = crab.limbs[1].at;
+    assert.ok(far(reach(all[arm[side] + 1], side === 'left' ? -x : x, y, z), [...all[claw[side]]].slice(9)) < 1e-3, `${side} claw came off`);
+  }
+  assert.ok(size(at(SEAS.pufferfish, 'puff', 0.5)[BONE.head]) > 1.2 && Math.abs(size(at(SEAS.pufferfish, '', 0)[BONE.head]) - 1) < 1e-3);
+  const water = layout(SEAS.whale.critter!)[SEAS.whale.critter!.limbs.findIndex((l) => l.role === 'spout')].right;
+  const jet = (t: number) => size(at(SEAS.whale, 'spout', t)[water]);
+  assert.ok(jet(0.22) < 0.3 && jet(0.5) > 1.4);
+});
 test('a flower is only there while it is held, in the hand that holds it', () => {
   for (const kind of [BUGS.bee, BUGS.spider]) for (const hand of [-1, 1] as const) {
     const at = (play: Play | '', t: number) => bones(posed(Object.assign(new Mood(), { play, t, hand, clock: 2 }), kind).stance, kind, starts(kind))[FLOWER];
@@ -154,6 +190,6 @@ test(`copied code carries the animals' bodies only for an animal, and never all 
   const furry = (from: string[]) => from.some((f) => f.endsWith('pets/groom.ts'));
   assert.equal(furry(plain.from), false);
   assert.equal(furry(fluffy.from), true);
-  assert.ok(!fluffy.from.some((f) => /pets\/(kinds|birds|bugs)\.ts$/.test(f)));
+  assert.ok(!fluffy.from.some((f) => /pets\/(kinds|birds|bugs|sea)\.ts$/.test(f)));
   assert.ok(plain.code.length < fluffy.code.length * 0.75, `${plain.code.length} of ${fluffy.code.length}`);
 });
