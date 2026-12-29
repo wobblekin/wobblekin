@@ -425,10 +425,13 @@ function dye(f: Figure, own: Coat): Coat {
     const c = rgb(from);
     const far = (v: readonly number[]) => Math.hypot(...v.map((n, i) => n - c[i]));
     let [part, v] = parts.reduce((a, b) => (far(b[1]) < far(a[1]) ? b : a));
-    if (from === mainOf(f.art) && part !== 'stripe') [part, v] = ['coat', c];
+    // the wings of a bug may well be larger than the bug
+    if (!f.art.pet?.critter && from === mainOf(f.art) && part !== 'stripe') [part, v] = ['coat', c];
     if (far(v) > 0.45 || far(v) >= (taken.get(part) ?? 9)) continue;
     taken.set(part, far(v));
     out[part] = to;
+    // a shell is of the same colour as the head
+    if (f.art.pet?.critter) for (const [k, c2] of parts) if (Math.hypot(...c2.map((n, i) => n - v[i])) < 0.08) out[k] = to;
   }
   // stripes are a deeper tone of the coat, unless they are a colour of their own
   if (taken.has('coat') && !taken.has('stripe') && Math.min(...rgb(own.coat).map((v, i) => v - rgb(own.stripe)[i])) > -0.02 && Math.max(...rgb(own.stripe)) > 0.4) out.stripe = shade(out.coat, 0.66);
