@@ -396,6 +396,20 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   if (f.look !== 'fluffy') shine(g, f, look, textures, [0, -deep, deep, 1], W, H, H / (half * 2 * unit), Math.max(0.9 * sharp, (1.9 * f.weight * H) / (half * 2 * unit)));
   return true;
 }
+/** The colour that covers most of a drawing: its body, unless that is under a mane or quills. */
+const mains = new WeakMap<object, string>();
+function mainOf(art: Art): string {
+  let main = mains.get(art);
+  if (main !== undefined) return main;
+  const sizes = new Map<string, number>();
+  for (const { kind, fill, pts } of art.marks) if (kind !== 'line' && fill.startsWith('#')) {
+    const area = pts.reduce((sum, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return sum + x * v - u * y; }, 0);
+    sizes.set(fill, (sizes.get(fill) ?? 0) + Math.abs(area));
+  }
+  main = [...sizes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  mains.set(art, main);
+  return main;
+}
 /** Its coat with the colours that were asked for. Each one belongs to whatever part of the coat is most like it. */
 function dye(f: Figure, own: Coat): Coat {
   const out = { ...own };
@@ -405,7 +419,8 @@ function dye(f: Figure, own: Coat): Coat {
   for (const [from, to] of asked) {
     const c = rgb(from);
     const far = (v: readonly number[]) => Math.hypot(...v.map((n, i) => n - c[i]));
-    const [part, v] = parts.reduce((a, b) => (far(b[1]) < far(a[1]) ? b : a));
+    let [part, v] = parts.reduce((a, b) => (far(b[1]) < far(a[1]) ? b : a));
+    if (from === mainOf(f.art) && part !== 'stripe') [part, v] = ['coat', c];
     if (far(v) > 0.45 || far(v) >= (taken.get(part) ?? 9)) continue;
     taken.set(part, far(v));
     out[part] = to;
