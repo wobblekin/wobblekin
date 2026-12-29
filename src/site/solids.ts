@@ -2,8 +2,10 @@ import { STYLES } from '../lib/index.ts';
 import type { StyleId } from '../lib/index.ts';
 import { MOVING, moving, roaming } from '../lib/moving.ts';
 import type { MovingFormat } from '../lib/moving.ts';
-import { PLAYS, SOLIDS, chase, hold, mount, pack, petOf, solidArt } from '../lib/solid/index.ts';
+import { PLAYS, SOLIDS, chase, helpers, hold, mount, pack, petOf, solidArt } from '../lib/solid/index.ts';
 import type { Chaser, Play, Solid, SolidId, SolidOptions } from '../lib/solid/index.ts';
+import type { Kind } from '../lib/pets/body.ts';
+import type { Body } from '../lib/pets/clay.ts';
 import type { MotionId } from '../lib/types.ts';
 import { nameOf, onStill } from './life.ts';
 import { copy } from './ui.ts';
@@ -18,6 +20,23 @@ export const labelOf = (s: AnyStyle) => (isSolid(s) ? `${SOLIDS[s].label} 3D` : 
 export const lookFor = (id: string, look: SolidId): SolidId => (look === 'fluffy' && !petOf(id) ? 'toy' : look);
 export const looksFor = (id: string) => solidList.filter(([s]) => lookFor(id, s) === s);
 onStill(hold);
+
+/** Threads that model the animals, started when the first one is asked for. Each takes the next job as soon as it is free. */
+type Job = { ask: [Kind, number]; rank: () => number; done: (b: Body) => void; fail: (e: unknown) => void };
+const [idle, jobs]: [Worker[], Job[]] = [[], []];
+let threads = 0;
+function next() {
+  if (!jobs.length) return;
+  if (!idle.length && threads < Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 2))) (threads++, idle.push(new Worker(new URL('./modeller.ts', import.meta.url), { type: 'module' })));
+  const worker = idle.pop();
+  if (!worker) return;
+  const { ask, done, fail } = jobs.splice(jobs.reduce((a, j, i) => (j.rank() < jobs[a].rank() ? i : a), 0), 1)[0];
+  worker.onmessage = ({ data }) => (idle.push(worker), next(), done(data));
+  worker.onerror = (e) => (e.preventDefault(), next(), fail(e));
+  worker.postMessage(ask);
+  next();
+}
+if (typeof Worker === 'function') helpers((kind, fine, rank) => new Promise((done, fail) => (jobs.push({ ask: [kind, fine], rank, done, fail }), next())));
 
 /** What can be changed about a drawing in 3D. `move` is how all of it moves. */
 export type SolidChoice = Partial<Omit<SolidOptions, 'art' | 'look'>> & { move?: MotionId };
