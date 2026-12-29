@@ -4,9 +4,12 @@ import { engine } from '../scripts/engine.ts';
 import { Mood, PLAYS, able, suits } from '../src/lib/solid/acts.ts';
 import { Instinct } from '../src/lib/solid/instinct.ts';
 import { PLUME, PRIMARIES } from '../src/lib/pets/bird.ts';
+import { BUGS } from '../src/lib/pets/bugs.ts';
+import { FLOWER, layout } from '../src/lib/pets/critter.ts';
 import type { Play } from '../src/lib/solid/acts.ts';
 import { BONE, LONG, starts } from '../src/lib/pets/body.ts';
 import type { Kind } from '../src/lib/pets/body.ts';
+import { playsOf } from '../src/lib/pets/can.ts';
 import { KINDS } from '../src/lib/pets/kinds.ts';
 import { STANCES, bones, hold, reach } from '../src/lib/pets/pose.ts';
 import type { Extra, Frame } from '../src/lib/pets/pose.ts';
@@ -28,6 +31,8 @@ test('every animal holds together in every act, at every moment, on every side',
         assert.ok(far(reach(all[shin], 0, -kind.bird.leg[1], 0), [...all[foot]].slice(9)) < 1e-3, `${when}: a foot came off`);
         assert.ok(stance.paws[i][1] > 0.03, `${when}: a foot in the ground`);
       }
+    } else if (kind.critter) {
+      for (const m of all) if (m[10] > -50) assert.ok(Math.hypot(m[0], m[1], m[2]) > 0.01, `${when}: a bone without size`);
     } else if (kind.rest !== 'SLUG') {
       for (const [arm, paw, long] of [[BONE.foreL, BONE.pawL, LONG.fore], [BONE.foreR, BONE.handR, LONG.fore], [BONE.shinL, BONE.footL, LONG.shin], [BONE.shinR, BONE.footR, LONG.shin]] as const) assert.ok(far(reach(all[arm], 0, -long, 0), [...all[paw]].slice(9)) < 1e-3, `${when}: a paw came off`);
       for (const p of stance.paws) assert.ok(p[1] > 0.03, `${when}: a paw in the ground`);
@@ -84,8 +89,8 @@ test('feathers lie along the body when a wing is folded, and fan out when it ope
 });
 test('penguins and ostriches stay on the ground, and nobody without wings is asked to fly', () => {
   for (const id of ['penguin', 'ostrich', 'chick', 'rooster']) assert.equal(KINDS[id].bird!.gait, 'walk');
-  assert.equal(able('fly', 'walk'), 'flap');
-  assert.equal(able('fly', 'fly'), 'fly');
+  assert.equal(able('fly', playsOf(KINDS.penguin)), 'flap');
+  assert.equal(able('fly', playsOf(KINDS.duck)), 'fly');
   assert.ok(suits(able('fly')) && suits(able('perch')));
   const walk = new Instinct(100, 100, { wings: 'walk', seed: 0.3 });
   const fly = new Instinct(100, 100, { wings: 'fly', seed: 0.3 });
@@ -101,6 +106,46 @@ test('penguins and ostriches stay on the ground, and nobody without wings is ask
   for (let i = 0; i < 60 * 6; i++) fly.step(1 / 60, { x: 1200, y: 600, scroll: 0, press: false, wide: 1400, high: 800 });
   assert.equal(fly.at.mood.air, 0);
 });
+test('no limb of a bug jumps, and those on the ground stay out of it', () => {
+  for (const [id, kind] of Object.entries(BUGS)) for (const play of Object.keys(PLAYS) as Play[]) {
+    const mood = Object.assign(new Mood(), { clock: 2 });
+    mood.start(play, 1);
+    const c = kind.critter!;
+    const places = layout(c).flatMap(({ left, right }, i) => (['arm', 'leg', 'shell', 'tail'].includes(c.limbs[i].role) ? [left, right].map((b) => [b + c.limbs[i].joints - 1, c.limbs[i]] as const) : []));
+    let last: Frame[] | null = null;
+    for (let i = 0; i < PLAYS[play][0] * 60 + 40; i++) {
+      mood.step(1 / 60);
+      const { stance } = posed(mood, kind);
+      const now = bones(stance, kind, starts(kind));
+      for (const [b, limb] of places) {
+        const at = [...now[b]].slice(9);
+        if (last) assert.ok(far(at, [...last[b]].slice(9)) < 0.1 + 0.5 * limb.long, `${id} ${play} at ${mood.t.toFixed(2)}: a ${limb.role} jumps by ${far(at, [...last[b]].slice(9)).toFixed(2)}`);
+        if (limb.role === 'leg' && !mood.air) assert.ok(reach(now[b], 0, -limb.long / limb.joints, 0)[1] > 0.02, `${id} ${play}: a foot in the ground`);
+      }
+      last = now;
+    }
+  }
+});
+test('a ladybug opens its shell to fly, and only then shows its wings', () => {
+  const kind = BUGS.ladybug;
+  const c = kind.critter!;
+  const [shell, wing] = ['shell', 'wing'].map((role) => layout(c)[c.limbs.findIndex((l) => l.role === role)]);
+  const mood = new Mood();
+  const now = () => bones(posed(mood, kind).stance, kind, starts(kind));
+  const wide = (all: Frame[]) => reach(all[shell.right], 0, -0.6, 0)[0] - reach(all[shell.left], 0, -0.6, 0)[0];
+  const shut = now();
+  assert.ok(shut[wing.right][10] < -50 && wide(shut) < 0.3);
+  mood.aloft = true;
+  for (let i = 0; i < 60; i++) mood.step(1 / 60);
+  assert.ok(now()[wing.right][10] > 0 && wide(now()) > 0.8);
+});
+test('a flower is only there while it is held, in the hand that holds it', () => {
+  for (const kind of [BUGS.bee, BUGS.spider]) for (const hand of [-1, 1] as const) {
+    const at = (play: Play | '', t: number) => bones(posed(Object.assign(new Mood(), { play, t, hand, clock: 2 }), kind).stance, kind, starts(kind))[FLOWER];
+    assert.ok(at('', 0)[10] < -50);
+    assert.ok(at('flower', 0.4)[9] * hand > 0 && at('flower', 0.4)[10] > 0.2);
+  }
+});
 test('on the ground when it sits, stands and sleeps', () => {
   for (const name of ['SIT', 'STAND', 'CURL'] as const) for (const [, y] of STANCES[name].paws) assert.ok(y > 0.05 && y < 0.12, `${name}: a paw at ${y}`);
 });
@@ -109,6 +154,6 @@ test(`copied code carries the animals' bodies only for an animal, and never all 
   const furry = (from: string[]) => from.some((f) => f.endsWith('pets/groom.ts'));
   assert.equal(furry(plain.from), false);
   assert.equal(furry(fluffy.from), true);
-  assert.ok(!fluffy.from.some((f) => /pets\/(kinds|birds)\.ts$/.test(f)));
+  assert.ok(!fluffy.from.some((f) => /pets\/(kinds|birds|bugs)\.ts$/.test(f)));
   assert.ok(plain.code.length < fluffy.code.length * 0.75, `${plain.code.length} of ${fluffy.code.length}`);
 });

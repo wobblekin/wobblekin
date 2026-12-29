@@ -67,6 +67,8 @@ export class Instinct {
   gait: Gait;
   /** How it gets about if it is a bird. */
   wings?: Wings;
+  /** What it can do besides what everyone can. */
+  own: readonly Play[];
   /** How eager it is: 1 is normal. */
   speed: number;
   at: Stand;
@@ -98,9 +100,9 @@ export class Instinct {
   #edge = 0;
   /** Seconds since it had a reason to be in the air. */
   #near = 9;
-  constructor(x: number, y: number, { size = 96, gait = 'walk' as Gait, speed = 1, seed = Math.random(), wings = undefined as Wings | undefined } = {}) {
+  constructor(x: number, y: number, { size = 96, gait = 'walk' as Gait, speed = 1, seed = Math.random(), wings = undefined as Wings | undefined, own = [] as readonly Play[] } = {}) {
     this.#seed = Math.floor(seed * 2147483646) + 1;
-    [this.size, this.gait, this.speed, this.wings] = [size, gait, speed, wings];
+    [this.size, this.gait, this.speed, this.wings, this.own] = [size, gait, speed, wings, own];
     this.at = { x, y, heading: 0, twist: 0, mood: new Mood(), hit: 1, dip: 0, lean: 0, lift: 0, tall: 1, wide: 1, shut: 0, asleep: 0, doing: 'wait' };
   }
 
@@ -109,7 +111,7 @@ export class Instinct {
   }
   /** Ask it for something. It leaves whatever it was at. */
   play(what: Play, hand: -1 | 0 | 1 = 0) {
-    this.at.mood.start(able(what, this.wings), hand);
+    this.at.mood.start(able(what, this.own), hand);
     this.#own = false;
     this.#leap = null;
     this.#still = Math.min(this.#still, SIT - 1);
@@ -219,7 +221,7 @@ export class Instinct {
     at.twist += (clamp(turn - at.heading, -0.9, 0.9) * 0.45 - at.twist) * near(0.07);
 
     // rest: sit, then sleep
-    const moments = momentsOf(this.wings);
+    const moments = momentsOf(this.own);
     const fond = mood.cuddle > 0.1 || mood.hug > 0.1;
     const idle = this.#busy || this.#dizzy < DIZZY || fond || mood.play === 'swat' || mood.play === 'fury' || pouncing ? 0 : this.#still;
     if (!idle) this.#next = 2.2 + this.#any() * 1.5;

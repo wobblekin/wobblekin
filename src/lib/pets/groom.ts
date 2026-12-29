@@ -3,6 +3,8 @@ import type { Coat, Kind } from './body.ts';
 import { STRIDE, mix } from './clay.ts';
 import type { Body, V3 } from './clay.ts';
 import { FUR_F, FUR_V, LINE_F, LINE_V, PLAIN_F, SOLID_F, SOLID_V } from './glsl.ts';
+import { layout, piecesOf } from './critter.ts';
+import { ROW } from './frames.ts';
 import { bones, hold, reach, rows, times, turned } from './pose.ts';
 import type { Extra, Frame } from './pose.ts';
 import type { Mood } from '../solid/acts.ts';
@@ -34,6 +36,14 @@ export interface Shot {
   fluff: number;
 }
 interface Program { use: WebGLProgram; at(name: string): WebGLUniformLocation | null }
+
+/** What each bone moves: 1 the head, 2 an arm, 3 a leg, 5 a star, 6 a branch, 7 and up are in critter.ts, 0 the rest. Fractions tell neighbours apart. */
+function pieceOf(kind: Kind): Float32Array {
+  const out = new Float32Array(MOST);
+  if (kind.critter) return piecesOf(kind.critter, out), out;
+  for (let i = 0; i < MOST; i++) out[i] = i >= 27 ? (i % 3) * 0.13 : kind.bird && (i === 24 || i === 25) ? i - 19 : i >= 2 && i <= 4 ? 1 : i >= 5 && i <= 10 ? 2 : i >= 11 && i <= 16 ? 3 : 0;
+  return out;
+}
 
 const HAIR = 64;
 const FAR = 9;
@@ -112,7 +122,8 @@ export class Groomer {
   #joints: WebGLTexture;
   #hair: WebGLTexture;
   #frame: { frame: WebGLFramebuffer; parts: WebGLRenderbuffer[]; w: number; h: number } | null = null;
-  #rows = new Float32Array(MOST * 12);
+  #rows = new Float32Array(MOST * ROW);
+  #pieces = new Map<Kind, Float32Array>();
 
   constructor(g: WebGL2RenderingContext) {
     this.#g = g;
@@ -216,8 +227,8 @@ export class Groomer {
     return frame;
   }
 
-  /** Draw it in the lower left corner of the canvas. */
-  draw(o: Shot) {
+  /** Draw it in the lower left corner of the canvas. Gives where it shines, from -1 to 1 on the picture, and how far, if it does. */
+  draw(o: Shot): [x: number, y: number, wide: number, high: number] | null {
     const g = this.#g;
     const { kind, plain } = o;
     const { stance, face, whole } = hold(o.mood, o.extra ?? { shut: 0, dizzy: false }, kind);
@@ -235,6 +246,12 @@ export class Groomer {
     const root = times(lean, times(body, Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -mid, 0)));
     const seen = all.map((b): Frame => times(root, b));
     rows(seen, start, this.#rows);
+    let pieces = this.#pieces.get(kind);
+    if (!pieces) this.#pieces.set(kind, (pieces = pieceOf(kind)));
+    pieces.forEach((v, i) => (this.#rows[i * ROW + 12] = v));
+    const shines = kind.critter?.glow;
+    const spot = shines && reach(seen[shines.limb === undefined ? 0 : layout(kind.critter!)[shines.limb].left + kind.critter!.limbs[shines.limb].joints - 1], ...shines.at);
+    const halo: ReturnType<Groomer['draw']> = spot ? [(spot[0] - o.middle[0]) / o.half[0], (spot[1] - o.middle[1]) / o.half[1], shines!.size / o.half[0], shines!.size / o.half[1]] : null;
     const { body: skin, count, lines, hairs } = this.#load(kind, workOf(kind, o.fine).body!);
 
     g.bindFramebuffer(g.FRAMEBUFFER, plain ? plain.frame : this.#room(o.width, o.height));
@@ -253,7 +270,7 @@ export class Groomer {
     g.activeTexture(g.TEXTURE0);
     g.bindTexture(g.TEXTURE_2D, this.#joints);
     for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, 3, MOST, 0, g.RGBA, g.FLOAT, this.#rows);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, ROW / 4, MOST, 0, g.RGBA, g.FLOAT, this.#rows);
     g.activeTexture(g.TEXTURE1);
     g.bindTexture(g.TEXTURE_3D, this.#hair);
 
@@ -269,21 +286,22 @@ export class Groomer {
     const layers = long ? Math.round(Math.min(18, Math.max(6, (o.fine < 1 ? 3 : 6) + dots / 20))) : 1;
     const frame = [o.middle[0], o.middle[1], 1 / o.half[0], 1 / o.half[1]] as const;
     g.uniform4f(at('frame'), ...frame);
-    g.uniform4f(at('fur'), layers, plain && !plain.nap ? 0 : o.fluff, FAR, kind.bird ? 1 : 0);
+    g.uniform4f(at('fur'), layers, plain && !plain.nap ? 0 : o.fluff, FAR, kind.bird || kind.critter ? 1 : 0);
+    g.uniform1f(at('glow'), kind.critter?.glow ? 0.8 + 0.2 * Math.sin(clock * 2.2) : 0);
     g.uniform2f(at('nap'), plain?.nap ?? 0, plain?.puff ?? 0);
     // hairs as fine as the picture can show
     const fine = Math.min(2.4, Math.max(0.8, dots / 130));
     g.uniform2f(at('grain'), fine, Math.min(1, dots / 130));
     const ballOf = (b: number, x: number, y: number, z: number, r: number) => [...reach(seen[b], x, y, z), r];
-    const [ball, trunk] = kind.bird?.ball ?? [0.62, 0.33];
-    g.uniform4fv(at('balls'), [...ballOf(BONE.head, 0, kind.bird ? 0 : -0.05, 0, ball), ...ballOf(0, 0, 0, 0, trunk), ...ballOf(1, 0, 0.1, 0, trunk * 0.79), ...ballOf(0, 0, 0.1, 0, trunk * 0.91)]);
+    const [ball, trunk] = kind.bird?.ball ?? kind.critter?.ball ?? [0.62, 0.33];
+    g.uniform4fv(at('balls'), [...ballOf(BONE.head, 0, kind.bird || kind.critter ? 0 : -0.05, 0, ball), ...ballOf(0, 0, 0, 0, trunk), ...ballOf(1, 0, 0.1, 0, trunk * 0.79), ...ballOf(0, 0, 0.1, 0, trunk * 0.91)]);
     // straight up, as the camera sees it
     const upwards = [lean[3], lean[4], lean[5]];
     g.uniform4f(at('floorAt'), upwards[0], upwards[1], upwards[2], 0);
     for (const k of Object.keys(o.coat) as (keyof Coat)[]) g.uniform3fv(at(k), rgb(o.coat[k]));
     const { eye, mouth, nostrils = [0, 0, 0, 0], brow, blush } = kind.face;
     g.uniform4f(at('eyes'), ...eye);
-    g.uniform4f(at('mouthAt'), ...mouth, !kind.bird && (kind.feet ?? 'paw') === 'paw' ? 1 : 0);
+    g.uniform4f(at('mouthAt'), ...mouth, !kind.bird && !kind.critter && (kind.feet ?? 'paw') === 'paw' ? 1 : 0);
     g.uniform4f(at('nostrils'), ...nostrils);
     g.uniform3f(at('browAt'), ...brow);
     g.uniform3f(at('blushAt'), ...blush);
@@ -302,7 +320,7 @@ export class Groomer {
     if (plain) {
       g.bindVertexArray(null);
       g.activeTexture(g.TEXTURE0);
-      return;
+      return halo;
     }
     g.depthMask(false);
     // The strength of a hair chose its samples, and is still written in them. Doubled four times, it is full.
@@ -336,5 +354,6 @@ export class Groomer {
     g.blitFramebuffer(0, 0, o.width, o.height, 0, 0, o.width, o.height, g.COLOR_BUFFER_BIT, g.NEAREST);
     g.bindFramebuffer(g.FRAMEBUFFER, null);
     g.activeTexture(g.TEXTURE0);
+    return halo;
   }
 }

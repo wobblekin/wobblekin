@@ -1,5 +1,7 @@
 import type { Bird } from './bird.ts';
 import { PLUME, plumage } from './bird.ts';
+import { layout, limbsOf } from './critter.ts';
+import type { Critter } from './critter.ts';
 import { both, clamp, egg, gather, melt, mirror, mix, sculpt, smooth, span, stack, stick } from './clay.ts';
 import type { Body, Field, Part, V3 } from './clay.ts';
 import { amount, box, chain, mould, put, shape } from './shapes.ts';
@@ -67,6 +69,8 @@ export interface Kind {
   neck?: number;
   /** Wings, a beak and thin legs, in place of arms and paws. Its `tail` is then the bones of its neck. */
   bird?: Bird;
+  /** Any number of limbs, in place of arms and paws. */
+  critter?: Critter;
   /** Turned a little when it stands in its place, so that its body shows. */
   turn?: number;
 }
@@ -104,6 +108,15 @@ export const starts = (kind: Kind): V3[] => {
     all[BONE.chest] = [0, LONG.spine, 0];
     all[PLUME.jaw] = kind.bird.beak.hinge;
     for (let i = 0; i < TAIL; i++) all[BONE.tail + i] = [0, i * (kind.tail?.long ?? 0.05), 0];
+    return all;
+  }
+  if (kind.critter) {
+    const all = Array.from({ length: MOST }, (): V3 => [0, 0, 0]);
+    all[BONE.chest] = [0, LONG.spine, 0];
+    layout(kind.critter).forEach(({ left, right }, i) => {
+      const { joints, long } = kind.critter!.limbs[i];
+      for (const first of [left, right]) for (let j = 0; j < joints; j++) all[first + j] = [0, (-j * long) / joints, 0];
+    });
     return all;
   }
   return [
@@ -272,7 +285,7 @@ export function* model(kind: Kind, fine = 1): Generator<void, Body> {
   if (nose) yield* cast(mould(noseOf(nose, front(skull, 0, nose[0]) - (nose[2] ? 0.012 : -0.004)), [], 0.0125, () => [[BONE.head, 1]], () => 0, down));
 
   // the hips are zero, the chest is above
-  yield* cast(mould(kind.torso ?? [['s', 0, 0.355 * max(0, fat - 1), 0, 0, 0.4, 0.01, 0.355 * fat, 0.258 * mix(1, fat, 0.6)], ['e', 0, -0.02, 0.02, 0.375 * fat, 0.335, 0.36 * fat, 0.1]], paint.torso ?? [], 0.03,
+  if (kind.torso?.length !== 0) yield* cast(mould(kind.torso ?? [['s', 0, 0.355 * max(0, fat - 1), 0, 0, 0.4, 0.01, 0.355 * fat, 0.258 * mix(1, fat, 0.6)], ['e', 0, -0.02, 0.02, 0.375 * fat, 0.335, 0.36 * fat, 0.1]], paint.torso ?? [], 0.03,
     (_, y) => chain(BONE.hips, y / LONG.spine, 2, 0.85), (_, y, z, m) => fur[1] && fur[1] + 0.03 * m[1] * smooth(0.1, 0.45, y) * smooth(0, 0.1, z), (x) => [x * 0.2, -1, 0.1]));
 
   if (tail) {
@@ -319,7 +332,7 @@ export function* model(kind: Kind, fine = 1): Generator<void, Body> {
         : (_, y) => chain(BONE.thighL, y > -full + 0.03 ? clamp((-y - 0.02) / up, 0, 3) : 2.2, 3, 0.35),
     }], arm ? [-0.24, -0.64, -0.24] : [-0.32, -0.58, -0.38], arm ? [0.24, 0.2, 0.3] : [0.32, 0.3, 0.38], arm ? 0.02 : 0.022);
   };
-  if (kind.bird) for (const { twin, ...m } of plumage(kind, !fine)) {
+  if (kind.bird || kind.critter) for (const { twin, ...m } of kind.critter ? limbsOf(kind, !fine) : plumage(kind, !fine)) {
     if (!twin) yield* cast(m);
     else {
       const one = yield* make(m.parts, m.low, m.high, m.step);

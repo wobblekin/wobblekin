@@ -39,13 +39,13 @@ function sound(made: Body, what: string, bones = BONES) {
 
 for (const [id, kind] of Object.entries(KINDS)) test(`${id} has a sound body, smooth and out of bricks`, () => {
   const smooth = make(kind, 0.6);
-  assert.ok(smooth.count > 3000 && smooth.count < (kind.bird ? 42_000 : 20_000), `${smooth.count} corners`);
-  const bytes = sound(smooth, id, kind.bird ? MOST : BONES);
+  assert.ok(smooth.count > 2500 && smooth.count < (kind.bird ? 42_000 : 20_000), `${smooth.count} corners`);
+  const bytes = sound(smooth, id, kind.bird || kind.critter ? MOST : BONES);
   // left mirrors right
   const count = (b: number) => { let c = 0; for (let n = 0; n < smooth.count; n++) if (bytes[n * STRIDE + 24] === b) c++; return c; };
   assert.equal(count(BONE.pawL), count(BONE.handR));
   assert.equal(count(BONE.footL), count(BONE.footR));
-  sound(make(kind, 0), `${id} out of bricks`, kind.bird ? MOST : BONES);
+  sound(make(kind, 0), `${id} out of bricks`, kind.bird || kind.critter ? MOST : BONES);
 });
 test('a large body has more corners than a small one', () => {
   const large = make(KINDS.cat, 1);
