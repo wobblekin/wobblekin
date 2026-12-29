@@ -26,7 +26,9 @@ void main() {
   mat4x3 m = joint(bone.x) * share.x;
   if (share.y > 0.) m += joint(bone.y) * share.y;
   if (share.z > 0.) m += joint(bone.z) * share.z;
-  float h = fur.x > 1. ? float(gl_InstanceID) / (fur.x - 1.) : 0.;
+  // the tips come first: what they hide need not be painted
+  int left = int(fur.x) - 1 - gl_InstanceID;
+  float h = left > 0 ? float(left) / (fur.x - 1.) : 0.;
   vec3 p = m * vec4(place, 1.);
   vec3 n = normalize(mat3(m) * normal.xyz);
   vec3 w = mat3(m) * way.xyz;
@@ -259,9 +261,17 @@ void main() {
   o += vec3(1., .86, .66) * pow(max(0., 1. - along_ * along_), 14.) * .03 * lit * hairy * (.4 + strand) * (1. - pale);
   o += vec3(1., .95, .95) * gloss * (pow(max(0., dot(n, hv)), 46.) * .75 + .10 * smoothstep(.4, 1., n.y));
   if (face.a > 0. && h <= 0.) o = mix(o, face.rgb * mix(.80, 1.02, lit), face.a);
-  float a = h <= 0. ? 1. : sqrt(keep);
-  color = vec4(clamp(o, 0., 1.) * a, a);
+  // a says how many of the samples in this pixel it takes; each of them is then filled, see SOLID
+  color = vec4(clamp(o, 0., 1.), keep > 0. && h > 0. ? keep : 1.);
 }`;
+
+/** Doubles whatever is there, over the whole picture. */
+export const SOLID_V = `#version 300 es
+void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }`;
+export const SOLID_F = `#version 300 es
+precision highp float;
+out vec4 color;
+void main() { color = vec4(0., 0., 0., 1.); }`;
 
 export const LINE_V = `#version 300 es
 precision highp float;

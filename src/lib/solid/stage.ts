@@ -1,5 +1,5 @@
 import { bounds } from '../geometry.ts';
-import { GINGER, Groomer, knead, prepare } from '../pets/groom.ts';
+import { GINGER, GROWS, Groomer, knead, prepare } from '../pets/groom.ts';
 import { MOMENTS, Mood, posture } from './acts.ts';
 import type { Play } from './acts.ts';
 import { SOLIDS } from './looks.ts';
@@ -186,7 +186,7 @@ function room(w: number, h: number) {
 
 const lookOf = (f: Figure): Look => SOLIDS[f.look];
 /** It is shown with its own furry body, not as a drawing with depth. */
-const furry = (f: Figure) => f.look === 'fluffy' && !!f.art.pet;
+const furry = (f: Figure) => GROWS && f.look === 'fluffy' && !!f.art.pet;
 function load(f: Figure) {
   const g = gl!;
   unload(f);

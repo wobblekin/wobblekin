@@ -1,7 +1,7 @@
 import { START, WHISKERS, cat } from './cat.ts';
 import { STRIDE, mix } from './clay.ts';
 import type { Body } from './clay.ts';
-import { FUR_F, FUR_V, LINE_F, LINE_V } from './glsl.ts';
+import { FUR_F, FUR_V, LINE_F, LINE_V, SOLID_F, SOLID_V } from './glsl.ts';
 import { bones, hold, reach, rows, times, turned } from './pose.ts';
 import type { Extra, Frame } from './pose.ts';
 import type { Mood } from '../solid/acts.ts';
@@ -10,6 +10,8 @@ import type { Mood } from '../solid/acts.ts';
 
 /** The colours of a coat, as hex. */
 export interface Coat { coat: string; stripe: string; light: string; bare: string; nose: string; line: string }
+/** Whether the furry animals are here at all: copied code for other looks leaves them out, see scripts/engine.ts. */
+export const GROWS: boolean = true;
 export const GINGER: Coat = { coat: '#fb992f', stripe: '#c55a17', light: '#fff0d8', bare: '#ff9c98', nose: '#e0525f', line: '#2a1512' };
 /** How the whole animal is held in front of the camera. */
 export interface Shot {
@@ -55,7 +57,7 @@ export function prepare(done: () => void) {
   if (asked) return void (asked.includes(done) || asked.push(done));
   asked = [done];
   const more = () => {
-    if (!knead(18)) return void setTimeout(more);
+    if (!knead(40)) return void setTimeout(more);
     for (const tell of asked!) tell();
     asked = null;
   };
@@ -66,6 +68,8 @@ export class Groomer {
   #g: WebGL2RenderingContext;
   #fur: Program;
   #line: Program;
+  #solid: Program;
+  #blank: WebGLVertexArrayObject;
   #body: WebGLVertexArrayObject;
   #count = 0;
   #whiskers: WebGLVertexArrayObject;
@@ -79,6 +83,8 @@ export class Groomer {
     this.#g = g;
     this.#fur = this.#program(FUR_V, FUR_F);
     this.#line = this.#program(LINE_V, LINE_F);
+    this.#solid = this.#program(SOLID_V, SOLID_F);
+    this.#blank = g.createVertexArray()!;
     const { corners, tris } = model!;
     this.#count = tris.length;
     this.#body = g.createVertexArray()!;
@@ -194,8 +200,7 @@ export class Groomer {
     g.depthFunc(g.LEQUAL);
     g.depthMask(true);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
-    g.enable(g.BLEND);
-    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+    g.disable(g.BLEND);
     g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
     g.enable(g.CULL_FACE);
 
@@ -211,7 +216,7 @@ export class Groomer {
     g.uniform1i(at('bones'), 0);
     g.uniform1i(at('hair'), 1);
     const dots = o.height / (2 * o.half[1]); // pixels to a unit
-    const layers = Math.round(Math.min(26, Math.max(9, 5 + dots / 13)));
+    const layers = Math.round(Math.min(18, Math.max(9, 6 + dots / 20)));
     const frame = [o.middle[0], o.middle[1], 1 / o.half[0], 1 / o.half[1]] as const;
     g.uniform4f(at('frame'), ...frame);
     g.uniform4f(at('fur'), layers, o.fluff, FAR, 0);
@@ -236,6 +241,15 @@ export class Groomer {
     g.disable(g.SAMPLE_ALPHA_TO_COVERAGE);
     g.disable(g.CULL_FACE);
     g.depthMask(false);
+    // The strength of a hair chose its samples, and is still written in them. Doubled four times, it is full.
+    g.enable(g.BLEND);
+    g.blendFuncSeparate(g.ZERO, g.ONE, g.DST_ALPHA, g.ONE);
+    g.disable(g.DEPTH_TEST);
+    g.useProgram(this.#solid.use);
+    g.bindVertexArray(this.#blank);
+    for (let i = 0; i < 4; i++) g.drawArrays(g.TRIANGLES, 0, 3);
+    g.enable(g.DEPTH_TEST);
+    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     g.useProgram(this.#line.use);
     const { at: on } = this.#line;
     g.uniform1i(on('bones'), 0);
