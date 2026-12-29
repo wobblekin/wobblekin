@@ -4,7 +4,7 @@ import { BODY_MOTIONS, INK, STYLES, TYPES, bodyMotion, characters, colorsOf, dra
 import type { CharacterInfo, DrawOptions, MotionId, StyleId } from '../lib/index.ts';
 import { MOVING } from '../lib/moving.ts';
 import type { MovingFormat } from '../lib/moving.ts';
-import { SOLIDS } from '../lib/solid/index.ts';
+import { SOLIDS, petOf } from '../lib/solid/index.ts';
 import type { Solid, SolidId } from '../lib/solid/index.ts';
 import { toHtml, toReact } from '../sections/index.ts';
 import { alive, art as picture, play, poke, quiet } from './life.ts';
@@ -117,7 +117,7 @@ function filter() {
   for (const [type, shelf] of shelves) shelf.hidden = state.group !== 'All' && state.group !== type;
 }
 
-/** The row of styles: ten drawn ones, eight crafted ones, or eight in 3D. */
+/** The row of styles: ten drawn ones, eight crafted ones, or nine in 3D. */
 let shownKind = '';
 function styleRow(kind: Kind) {
   if (kind === shownKind) return;
@@ -178,7 +178,7 @@ const follow = $<HTMLInputElement>('follow');
 const size = $<HTMLInputElement>('size');
 
 export function show(id: string) {
-  open = { id, seed: 1, colors: {}, ink: null, weight: 1, wiggle: false, motion: 'own', depth: 1, follow: 1, size: 96 };
+  open = { id, seed: 1, colors: {}, ink: null, weight: 1, wiggle: false, motion: 'own', depth: 1, follow: 1, size: petOf(id) ? 128 : 96 };
   $('sheet-name').textContent = nameOf(open);
   $('sheet-art').style.background = tiles.get(id)!.c.tall ? tint(tiles.get(id)!.c.group) : '';
   $('sheet-art').classList.toggle('wide', !!tiles.get(id)!.c.tall);

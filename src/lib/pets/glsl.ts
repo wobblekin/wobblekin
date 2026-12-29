@@ -186,7 +186,7 @@ void main() {
     // on the head it all lies away from the nose
     vec3 d = vRest - vec3(0., -.22, .75);
     float l = length(d);
-    q = d / l * 1.25 + l * .15 * vec3(.62, .5, .6);
+    q = d / l * 1.75 + l * .17 * vec3(.62, .5, .6);
   }
   float strand = texture(hair, q * grain.x).r;
   float lock_ = texture(hair, q * grain.x * .42 + .37).r;
@@ -198,18 +198,21 @@ void main() {
   float tear = (strand - .5) * .62 * grain.y + (lock_ - .5) * .22;
   float dark = smoothstep(.20, .58, vMarks.x + tear * smoothstep(0., .2, vMarks.x));
   float pale = smoothstep(.28, .66, vMarks.y + tear * smoothstep(0., .15, vMarks.y));
-  float skin = smoothstep(.35, .65, vMarks.z), rim = 0.;
+  float skin = smoothstep(.35, .65, vMarks.z), rim = 0., toes = 0.; // toes: three soft lines between them
   if (vMore.z > 1.5) {
     vec3 r = vMore.z < 2.5 ? (vRest - vec3(0., -.46, .01)) / vec3(.13, 1., .15) : (vRest - vec3(0., -.40, .055)) / vec3(.122, 1., .165);
     float d = pads(r.xz), e = fwidth(d) + .02;
     skin = smoothstep(1. + e, 1. - e, d) * smoothstep(-.064, -.074, r.y);
+    toes = min(abs(r.x), abs(abs(r.x) - .47)) * .13;
+    toes = smoothstep(.0075, .001, toes) * smoothstep(.55, .85, r.z) * smoothstep(.04, .0, r.y) * smoothstep(-.08, -.05, r.y);
     rim = smoothstep(1.35, 1., d) * smoothstep(-.058, -.07, r.y);
     if (h > 0.) keep *= 1. - smoothstep(.2, .5, skin);
   }
   vec3 c = mix(coat, stripe, dark);
   c = mix(c, light, pale);
-  c *= 1. + ((strand - .5) * .20 * grain.y + (lock_ - .5) * .05) * (1. - .55 * pale);
+  c *= 1. + ((strand - .5) * .15 * grain.y + (lock_ - .5) * .05) * (1. - .55 * pale);
   c = mix(c, c * vec3(.93, .80, .74), rim);
+  c = mix(c, c * vec3(.84, .70, .61), toes * pale * .85);
   float gloss = 0.;
   c = mix(c, bare, skin);
   if (h > 0. && keep < .02) discard;
@@ -237,11 +240,13 @@ void main() {
     if (keep < .04) discard;
   }
 
+  // an ear lets some light through
+  float thin = skin * step(.5, vMore.z) * step(vMore.z, 1.5) * step(vRest.z, .45);
   // light: a big soft one from above, colour in the shade, a bright edge
-  float ao = vMore.y;
+  float ao = mix(vMore.y, 1., thin * .75);
   vec3 bent = normalize(n + vWay * .25 * h + (strand - .5) * mix(.45, .18, pale) * grain.y * normalize(vWay + 1e-4) * hairy);
   float lit = smoothstep(-.80, .85, dot(bent, sun));
-  float deep = mix(1., mix(.80, 1.02, smoothstep(0., .8, h)), hairy * grain.y * .9) * mix(.66, 1., ao);
+  float deep = mix(1., mix(.86, 1.02, smoothstep(0., .8, h)), hairy * grain.y * .9) * mix(.66, 1., ao);
   vec3 shade = pow(c, vec3(1.05, 1.42, 1.62)) * vec3(.97, .89, .88);
   vec3 lightOn = c * 1.01 + vec3(.012, .008, .004);
   vec3 o = mix(shade, lightOn, lit * mix(.7, 1., ao)) * deep;

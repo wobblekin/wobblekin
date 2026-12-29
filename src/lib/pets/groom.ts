@@ -10,7 +10,7 @@ import type { Mood } from '../solid/acts.ts';
 
 /** The colours of a coat, as hex. */
 export interface Coat { coat: string; stripe: string; light: string; bare: string; nose: string; line: string }
-export const GINGER: Coat = { coat: '#fb992f', stripe: '#c55a17', light: '#fff0d8', bare: '#ff9391', nose: '#e0525f', line: '#2a1512' };
+export const GINGER: Coat = { coat: '#fb992f', stripe: '#c55a17', light: '#fff0d8', bare: '#ff9c98', nose: '#e0525f', line: '#2a1512' };
 /** How the whole animal is held in front of the camera. */
 export interface Shot {
   mood: Mood;
@@ -55,7 +55,7 @@ export function prepare(done: () => void) {
   if (asked) return void (asked.includes(done) || asked.push(done));
   asked = [done];
   const more = () => {
-    if (!knead(12)) return void setTimeout(more, 4);
+    if (!knead(18)) return void setTimeout(more);
     for (const tell of asked!) tell();
     asked = null;
   };

@@ -116,13 +116,15 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
   let s = blend(blend(SIT, CURL, sleep * (1 - go)), STAND, smooth(0.05, 0.6, go));
   const crouch = m.crouch * (1 - go * 0.5);
   s = blend(s, BOW, crouch);
-  const leap = play === 'pounce' ? smooth(0.38, 0.48, t) * (1 - smooth(0.76, 0.9, t)) : 0;
+  const leap = play === 'pounce' ? smooth(0.36, 0.56, t) * (1 - smooth(0.72, 0.92, t)) : 0;
   s = blend(s, LEAP, leap);
   const over = play === 'belly' ? hill(t, 0.2, 0.82) : 0;
   s = blend(s, BACK, over);
   const up = play === 'dance' ? env : play === 'twirl' ? env : hug > cuddle ? hug * 0.55 : 0;
   s = blend(s, UP, up * (1 - go));
   const stretch = play === 'yawn' ? hill(t, 0.3, 0.75) : 0;
+  const bow = play === 'stretch' ? hill(t, 0.3, 0.76) : 0;
+  s = blend(s, BOW, bow);
   s = structuredClone(s);
   const { hips, bend, head, paws, tail, ears } = s;
   const f: Face = { open: [1, 1], arch: 1, gaze: [clamp(look[0] * 1.9, -1, 1), clamp(look[1] * 2.4, -1, 1)], pupil: 1, mouth: 0, round: 0, smile: 1, cross: 0, brow: 0, dizzy: Number(more.dizzy), tears: 0 };
@@ -303,6 +305,48 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
     for (const e of ears) (e[1] += 0.28 * stretch, e[0] -= 0.3 * stretch);
     for (const i of [0, 1]) (paws[i][2] += 0.24 * stretch, paws[i][0] *= 1 + 0.3 * stretch);
     bend[0] += 0.12 * stretch;
+  }
+  if (bow) {
+    // bottom up, arms out, and a long shiver
+    hips[1] += 0.06 * bow;
+    head[1] += 0.12 * bow;
+    head[3] -= 0.16 * bow;
+    w.turn += way * 0.75 * bow;
+    head[4] -= way * 0.35 * bow;
+    for (const i of [0, 1]) (paws[i][2] += 0.16 * bow, paws[i][0] *= 0.8);
+    w.tall += 0.004 * Math.sin(c * 30) * bow;
+    shut = Math.max(shut, bow);
+    f.mouth = Math.max(f.mouth, 0.4 * hill(t, 0.5, 0.6));
+    for (const e of ears) e[0] -= 0.3 * bow;
+  }
+  if (play === 'surprise') {
+    const jolt = hump(t / 0.3);
+    w.lift += 0.3 * jolt;
+    w.tall += 0.05 * jolt;
+    head[1] += 0.05 * env;
+    head[2] -= 0.07 * env;
+    head[3] -= 0.06 * env;
+    f.pupil -= 0.22 * env;
+    f.brow = 1.3 * env;
+    f.mouth = Math.max(f.mouth, 0.85 * env);
+    f.round = env;
+    for (const e of ears) (e[0] += 0.12 * env, e[1] -= 0.08 * env);
+    for (const i of [0, 1] as const) put(i, jolt, (i ? 1 : -1) * 0.42, 0.7, 0.55, -1.1, 0, (i ? 1 : -1) * -0.2);
+    tail[3] += 0.5 * env;
+    shut = Math.min(shut, 1 - env);
+  }
+  if (play === 'sad') {
+    head[1] -= 0.05 * env;
+    head[3] += 0.17 * env;
+    head[5] += 0.05 * Math.sin(c * 1.6) * env;
+    f.cross = -0.85 * env;
+    f.brow = 0.5 * env;
+    f.smile = mix(1, -1, env);
+    f.pupil += 0.12 * env;
+    f.tears = smooth(0.15, 0.4, t) * (1 - smooth(0.85, 1, t));
+    for (const e of ears) (e[1] += 0.42 * env, e[0] -= 0.25 * env);
+    wag *= 1 - 0.85 * env;
+    tail[3] -= 1.1 * env;
   }
   if (play === 'tilt') {
     const over = (smooth(0.1, 0.25, t) - 2 * smooth(0.45, 0.6, t) + smooth(0.82, 0.96, t)) * way;

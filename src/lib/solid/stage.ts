@@ -383,6 +383,7 @@ function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, f:
   if (f.act && f.act.asleep > 0.6) snore(c, f, w, h);
   const mood = f.act?.mood ?? f.mood;
   if (mood.love > 0.02) hearts(c, f, mood, w, h);
+  if (furry(f)) remark(c, f, mood, w, h);
   if (f.act?.hit) impact(c, f, f.act.hit, w, h);
 }
 /** Pixels to a unit of the drawing, on the visible canvas. */
@@ -425,6 +426,27 @@ function snore(c: CanvasRenderingContext2D, f: Figure, w: number, h: number) {
     c.strokeText('z', x, y);
     c.fillText('z', x, y);
   }
+  c.restore();
+}
+/** What you would read in a comic: a question, or a fright. */
+function remark(c: CanvasRenderingContext2D, f: Figure, { play, t }: Mood, w: number, h: number) {
+  const text = play === 'tilt' ? '?' : play === 'surprise' ? '!' : '';
+  if (!text || !f.box) return;
+  const k = unitOf(f, w, h);
+  const wide = f.box.x1 - f.box.x0;
+  const grow = Math.min(1, t * 9) * Math.min(1, (1 - t) * 8);
+  c.save();
+  c.translate(w / 2 + ((f.box.x0 + f.box.x1) / 2 - f.view[0] - f.view[2] / 2 + wide * 0.5) * k, h / 2 + (f.box.y0 - f.view[1] - f.view[3] / 2 + 14) * k);
+  c.rotate(0.2 + 0.08 * Math.sin(t * 14));
+  c.scale(grow, grow);
+  c.font = `900 ${46 * k}px ui-rounded, system-ui, sans-serif`;
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  c.lineWidth = 7 * k;
+  c.strokeStyle = '#fff';
+  c.fillStyle = text === '?' ? '#5b45c9' : '#ff5f93';
+  c.strokeText(text, 0, 0);
+  c.fillText(text, 0, 0);
   c.restore();
 }
 /** Hearts for whoever is kind to it. */
@@ -710,6 +732,7 @@ export function mount(canvas: HTMLCanvasElement, options: SolidOptions, driver?:
   const win = canvas.ownerDocument.defaultView as Window & typeof globalThis;
   const [seen, sized] = observers(win);
   figures.add(f);
+  if (furry(f)) prepare(wake);
   byCanvas.set(canvas, f);
   seen.observe(canvas);
   sized.observe(canvas);
