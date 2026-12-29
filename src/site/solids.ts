@@ -50,7 +50,7 @@ export function recall() {
   runner = null;
 }
 export async function chaseCode(format: MovingFormat, id: string, look: SolidId, { move, ...options }: ChaseChoice, short = false) {
-  const { default: text } = await import('virtual:engine/chase');
+  const { default: text } = await (look === 'fluffy' ? import('virtual:engine/chase-fluffy') : import('virtual:engine/chase'));
   const list = Object.entries({ look, ...options }).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
   return roaming(format, {
     id: `${id}-follows`, engine: short ? `/* the 3D engine, ${Math.round(text.length / 1024)} KB, is in the copy */` : text,
@@ -60,12 +60,13 @@ export async function chaseCode(format: MovingFormat, id: string, look: SolidId,
 export const copyChase = async (id: string, look: SolidId, format: MovingFormat, options: ChaseChoice) =>
   copy(await chaseCode(format, id, look, options), `Copied ${nameOf(id)}, following the pointer, as ${MOVING[format]}`);
 
-let engine: Promise<string> | null = null;
+const engines: { plain?: Promise<string>; fluffy?: Promise<string> } = {};
 /** Fetched when someone shows interest, so that the click itself can copy. */
-export const solidEngine = () => (engine ??= import('virtual:engine/solid').then((m) => m.default));
+export const solidEngine = (look?: SolidId) =>
+  look === 'fluffy' ? (engines.fluffy ??= import('virtual:engine/solid-fluffy').then((m) => m.default)) : (engines.plain ??= import('virtual:engine/solid').then((m) => m.default));
 export async function solidCode(format: MovingFormat, id: string, look: SolidId, { move, ...options }: SolidChoice = {}, short = false) {
   const art = solidArt(id, move);
-  const text = await solidEngine();
+  const text = await solidEngine(look);
   const list = Object.entries({ look, ...options }).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
   return moving(format, {
     id: `${id}-${look}`, name: nameOf(id), ratio: (art.tall ?? art.size) / art.size, width: art.tall ? '100%' : '24rem',

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { engine } from '../scripts/engine.ts';
 import { solidArt } from '../src/lib/solid/index.ts';
 import { Mood, PLAYS } from '../src/lib/solid/acts.ts';
 import type { Play } from '../src/lib/solid/acts.ts';
@@ -80,4 +81,11 @@ test('on the ground when it sits, stands and sleeps', () => {
 test('whoever is listed has a drawing too', () => {
   for (const id of PETS) assert.equal(solidArt(id).pet, id);
   assert.equal(solidArt('duck').pet, undefined);
+});
+test('copied code carries the fur only for who asked for it', async () => {
+  const [plain, fluffy] = await Promise.all([engine('chase'), engine('chase-fluffy')]);
+  const furry = (from: string[]) => from.some((f) => f.endsWith('pets/cat.ts'));
+  assert.equal(furry(plain.from), false);
+  assert.equal(furry(fluffy.from), true);
+  assert.ok(plain.code.length < fluffy.code.length * 0.75, `${plain.code.length} of ${fluffy.code.length}`);
 });
