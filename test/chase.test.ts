@@ -81,7 +81,7 @@ test('nothing it is told can break it', () => {
     const it = new Instinct(0, 0, { size: SIZE, gait });
     for (let i = 0; i < 20_000; i++) {
       const s = it.step(any() < 0.02 ? 3 : any() * 0.05, { x: any() * 1400, y: any() * 900, scroll: any() < 0.1 ? (any() - 0.5) * 4000 : 0, press: any() < 0.03, down: any() < 0.5, ...room });
-      assert.ok(Object.values(s).every((v) => typeof v !== 'number' || Number.isFinite(v)) && Object.values(s.mood).flat().every((v) => typeof v === 'string' || Number.isFinite(v)));
+      assert.ok(Object.values(s).every((v) => typeof v !== 'number' || Number.isFinite(v)) && Object.values(s.mood).flat().every((v) => typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v)));
       assert.ok(s.x > -SIZE && s.x < 1400 + SIZE && s.y > -SIZE && s.y < 900 + SIZE && s.tall > 0.5 && s.tall < 1.4 && Math.abs(s.heading) < 7);
     }
   }

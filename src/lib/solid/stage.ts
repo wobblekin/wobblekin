@@ -1,7 +1,7 @@
 import { GROWS, Groomer, knead, prepare } from '../pets/groom.ts';
 import type { Plain } from '../pets/groom.ts';
 import type { Coat } from '../pets/body.ts';
-import { MOMENTS, Mood, posture } from './acts.ts';
+import { Mood, able, momentsOf, posture } from './acts.ts';
 import type { Play } from './acts.ts';
 import { SOLIDS } from './looks.ts';
 import type { Look, SolidId } from './looks.ts';
@@ -365,7 +365,9 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   // on its hind legs it is taller, so the picture takes a step back
   const { play, t } = f.mood;
   const up = !act && (play === 'dance' || play === 'twirl') ? Math.sin(Math.min(1, 4 * t, 4 - 4 * t) * (Math.PI / 2)) ** 2 : 0;
-  const back = 1 + 0.14 * up;
+  const air = act ? 0 : f.mood.air;
+  const spread = !act && kind.bird && play && !['tilt', 'sad', 'cuddle', 'star'].includes(play) ? Math.min(1, 5 * t, 5 - 5 * t) : 0;
+  const back = 1 + Math.max(0.14 * up, 0.42 * air, 0.22 * spread);
   const half = (back * Math.max(vh * grow, (vw * grow * H) / W)) / 2 / unit;
   const leap = j > 0 ? Math.sin(Math.min(1, Math.max(0, (1 - j - 0.18) / 0.55)) * Math.PI) : 0;
   const press = j > 0 ? Math.sin((1 - j) * Math.PI * 4) * j * 0.12 : 0;
@@ -451,6 +453,7 @@ function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, f:
   const mood = f.act?.mood ?? f.mood;
   if (mood.love > 0.02) hearts(c, f, mood, w, h);
   if (furry(f)) remark(c, f, mood, w, h);
+  if (mood.dust < 0.7) dust(c, f, mood.dust / 0.7, w, h);
   if (f.act?.hit) impact(c, f, f.act.hit, w, h);
 }
 /** Pixels to a unit of the drawing, on the visible canvas. */
@@ -462,7 +465,7 @@ function ground(c: CanvasRenderingContext2D, f: Figure, w: number, h: number) {
   const k = unitOf(f, w, h);
   const yaw = f.act ? f.act.yaw : f.yaw + f.spin;
   const [wide, deep, tall] = [box.x1 - box.x0, box.z1 - box.z0, box.y1 - box.y0];
-  const up = f.act ? Math.max(0, f.act.lift) : f.jump > 0 ? 0.16 * Math.sin(Math.min(1, Math.max(0, (0.82 - f.jump) / 0.55)) * Math.PI) : 0;
+  const up = f.act ? Math.max(0, f.act.lift) : f.mood.air ? f.mood.air * 0.22 : f.jump > 0 ? 0.16 * Math.sin(Math.min(1, Math.max(0, (0.82 - f.jump) / 0.55)) * Math.PI) : 0;
   const r = Math.max(1, Math.hypot(wide * Math.cos(yaw), deep * Math.sin(yaw)) * 0.44 * k * (1 - up * 0.6));
   const squash = 0.2 + 0.25 * Math.abs(f.act?.pitch ?? f.pitch);
   c.save();
@@ -514,6 +517,25 @@ function remark(c: CanvasRenderingContext2D, f: Figure, { play, t }: Mood, w: nu
   c.fillStyle = text === '?' ? '#5b45c9' : '#ff5f93';
   c.strokeText(text, 0, 0);
   c.fillText(text, 0, 0);
+  c.restore();
+}
+/** Where it leaves the ground, and where it comes down. */
+function dust(c: CanvasRenderingContext2D, f: Figure, t: number, w: number, h: number) {
+  if (!f.box) return;
+  const k = unitOf(f, w, h);
+  const { x0, x1, y1 } = f.box;
+  c.save();
+  c.translate(w / 2 + ((x0 + x1) / 2 - f.view[0] - f.view[2] / 2) * k, h / 2 + (y1 - f.view[1] - f.view[3] / 2) * k);
+  c.fillStyle = '#e9d3b4';
+  for (let i = 0; i < 8; i++) {
+    const side = i % 2 ? 1 : -1;
+    const out = 1 - (1 - t) ** 3;
+    const far = (x1 - x0) * (0.12 + 0.055 * i + 0.24 * out);
+    c.globalAlpha = 0.75 * (1 - t) * (1 - i * 0.07);
+    c.beginPath();
+    c.arc(side * far * k, -(4 + ((i * 5) % 7) * 2 * out) * k, (4 + ((i * 3) % 5) + 7 * out) * k, 0, 7);
+    c.fill();
+  }
   c.restore();
 }
 /** Hearts for whoever is kind to it. */
@@ -650,7 +672,10 @@ function step(f: Figure, now: number, dt: number) {
     mood.look[0] += (yaw * 0.5 * Math.min(1, f.follow) - mood.look[0]) * near;
     mood.look[1] += (pitch * 0.45 * Math.min(1, f.follow) - mood.look[1]) * near;
     if (now > f.next) {
-      if (f.next && !mood.play && !mood.petted && !f.held) mood.start(MOMENTS[Math.floor(Math.random() * MOMENTS.length)]);
+      if (f.next && !mood.play && !mood.petted && !f.held) {
+        const moments = momentsOf(f.art.pet?.bird?.gait);
+        mood.start(moments[Math.floor(Math.random() * moments.length)]);
+      }
       f.next = now + 7000 + Math.random() * 16000;
     }
   }
@@ -852,7 +877,7 @@ export function mount(canvas: HTMLCanvasElement, options: SolidOptions, driver?:
   };
   const play = (what: Play) => {
     if (quiet() || f.art.tall) return;
-    f.mood.start(what);
+    f.mood.start(able(what, f.art.pet?.bird?.gait));
     wake();
   };
   let last = -1e9;
