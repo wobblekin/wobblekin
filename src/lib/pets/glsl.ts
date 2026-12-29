@@ -249,7 +249,9 @@ void main() {
   vec3 bent = normalize(n + vWay * .25 * h + (strand - .5) * mix(.45, .18, pale) * grain.y * normalize(vWay + 1e-4) * hairy);
   float lit = smoothstep(-.80, .85, dot(bent, sun));
   float deep = mix(1., mix(.86, 1.02, smoothstep(0., .8, h)), hairy * grain.y * .9) * mix(.66, 1., ao);
-  vec3 shade = pow(c, vec3(1.05, 1.42, 1.62)) * vec3(.97, .89, .88);
+  // shadows are warm on a warm coat, and plain on a grey one
+  float warm = min(1., (1. - min(coat.r, min(coat.g, coat.b)) / max(.01, max(coat.r, max(coat.g, coat.b)))) * 1.5);
+  vec3 shade = pow(c, mix(vec3(1.25), vec3(1.05, 1.42, 1.62), warm)) * mix(vec3(.91), vec3(.97, .89, .88), warm);
   vec3 lightOn = c * 1.01 + vec3(.012, .008, .004);
   vec3 o = mix(shade, lightOn, lit * mix(.7, 1., ao)) * deep;
   float edge = pow(1. - clamp(n.z, 0., 1.), 2.6);

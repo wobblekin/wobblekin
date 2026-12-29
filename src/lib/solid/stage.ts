@@ -369,7 +369,12 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   return true;
 }
 /** A deeper tone of a colour. */
-const shade = (hex: string, k: number) => `#${rgb(hex).map((v, i) => Math.round(255 * v * k ** (1 + i * 0.35)).toString(16).padStart(2, '0')).join('')}`;
+const shade = (hex: string, k: number) => {
+  // darker is also warmer, as far as there is any colour: grey stays grey
+  const c = rgb(hex);
+  const warm = Math.min(1, (1 - Math.min(...c) / Math.max(0.01, ...c)) * 1.5) * 0.35;
+  return `#${c.map((v, i) => Math.round(255 * v * k ** (1 + i * warm)).toString(16).padStart(2, '0')).join('')}`;
+};
 /** Copy the hidden canvas onto a visible one. */
 function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, f: Figure) {
   const c = canvas.getContext('2d');
