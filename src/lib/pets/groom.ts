@@ -1,0 +1,244 @@
+import { START, WHISKERS, cat } from './cat.ts';
+import { STRIDE, mix } from './clay.ts';
+import type { Body } from './clay.ts';
+import { FUR_F, FUR_V, LINE_F, LINE_V } from './glsl.ts';
+import { bones, hold, reach, rows, times, turned } from './pose.ts';
+import type { Extra, Frame } from './pose.ts';
+import type { Mood } from '../solid/acts.ts';
+
+// Draws a furry animal with a WebGL context it is lent. The body is modelled once, in small steps between frames.
+
+/** The colours of a coat, as hex. */
+export interface Coat { coat: string; stripe: string; light: string; bare: string; nose: string; line: string }
+export const GINGER: Coat = { coat: '#f99a2e', stripe: '#c8641c', light: '#fff0d8', bare: '#ff9391', nose: '#e0525f', line: '#2a1512' };
+/** How the whole animal is held in front of the camera. */
+export interface Shot {
+  mood: Mood;
+  extra?: Extra;
+  /** Turn, nod and roll of the whole, how much further the head goes, somersaults, steps off the ground in units, and squash. */
+  yaw: number; pitch: number; lean: number; twist: number; dip: number; lift: number; tall: number; wide: number;
+  /** The middle of the picture in units of the body, measured from the ground between its feet, and half of its size. */
+  middle: readonly [number, number];
+  half: readonly [number, number];
+  /** Pixels. */
+  width: number; height: number;
+  sun: readonly [number, number, number];
+  coat: Coat;
+  /** Length of the fur, 1 is normal. */
+  fluff: number;
+}
+interface Program { use: WebGLProgram; at(name: string): WebGLUniformLocation | null }
+
+const HAIR = 64;
+const FAR = 9;
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+/** The body is the same for everyone, and so is the work to model it. */
+let model: Body | null = null;
+let work: ReturnType<typeof cat> | null = null;
+/** Do a little of the modelling. True once it is done. */
+export function knead(ms = 8): boolean {
+  if (model) return true;
+  work ??= cat();
+  const until = performance.now() + ms;
+  do {
+    const { done, value } = work.next();
+    if (done) return (model = value), (work = null), true;
+  } while (performance.now() < until);
+  return false;
+}
+
+export class Groomer {
+  #g: WebGL2RenderingContext;
+  #fur: Program;
+  #line: Program;
+  #body: WebGLVertexArrayObject;
+  #count = 0;
+  #whiskers: WebGLVertexArrayObject;
+  #hairs = 0;
+  #joints: WebGLTexture;
+  #hair: WebGLTexture;
+  #frame: { frame: WebGLFramebuffer; parts: WebGLRenderbuffer[]; w: number; h: number } | null = null;
+  #rows = new Float32Array(START.length * 12);
+
+  constructor(g: WebGL2RenderingContext) {
+    this.#g = g;
+    this.#fur = this.#program(FUR_V, FUR_F);
+    this.#line = this.#program(LINE_V, LINE_F);
+    const { corners, tris } = model!;
+    this.#count = tris.length;
+    this.#body = g.createVertexArray()!;
+    g.bindVertexArray(this.#body);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, corners, g.STATIC_DRAW);
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ELEMENT_ARRAY_BUFFER, tris, g.STATIC_DRAW);
+    ([[3, g.FLOAT, false, 0], [4, g.BYTE, true, 12], [4, g.UNSIGNED_BYTE, true, 16], [4, g.BYTE, true, 20], [4, g.UNSIGNED_BYTE, false, 24], [4, g.UNSIGNED_BYTE, true, 28]] as const).forEach(([n, type, norm, at], i) => {
+      g.enableVertexAttribArray(i);
+      if (i === 4) g.vertexAttribIPointer(i, n, type, STRIDE, at);
+      else g.vertexAttribPointer(i, n, type, norm, STRIDE, at);
+    });
+    this.#whiskers = this.#threads();
+    g.bindVertexArray(null);
+    this.#joints = g.createTexture()!;
+    this.#hair = this.#noise();
+  }
+  #program(vertex: string, fragment: string): Program {
+    const g = this.#g;
+    const use = g.createProgram();
+    for (const [type, text] of [[g.VERTEX_SHADER, vertex], [g.FRAGMENT_SHADER, fragment]] as const) {
+      const s = g.createShader(type)!;
+      g.shaderSource(s, text);
+      g.compileShader(s);
+      if (!g.getShaderParameter(s, g.COMPILE_STATUS) && !g.isContextLost()) console.error(g.getShaderInfoLog(s));
+      g.attachShader(use, s);
+    }
+    g.linkProgram(use);
+    const known = new Map<string, WebGLUniformLocation | null>();
+    return { use, at: (name) => (known.has(name) ? known.get(name)! : (known.set(name, g.getUniformLocation(use, name)), known.get(name)!)) };
+  }
+  /** Where hair grows and how long it is: random spots that repeat every so often. */
+  #noise() {
+    const g = this.#g;
+    const data = new Uint8Array(HAIR ** 3);
+    let seed = 7;
+    for (let i = 0; i < data.length; i++) data[i] = ((seed = (seed * 16807) % 2147483647) >> 8) & 255;
+    const t = g.createTexture()!;
+    g.activeTexture(g.TEXTURE1);
+    g.bindTexture(g.TEXTURE_3D, t);
+    g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
+    g.texImage3D(g.TEXTURE_3D, 0, g.R8, HAIR, HAIR, HAIR, 0, g.RED, g.UNSIGNED_BYTE, data);
+    g.pixelStorei(g.UNPACK_ALIGNMENT, 4);
+    g.generateMipmap(g.TEXTURE_3D);
+    g.texParameteri(g.TEXTURE_3D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+    g.texParameteri(g.TEXTURE_3D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    return t;
+  }
+  #threads() {
+    const g = this.#g;
+    const STEPS = 14;
+    const data: number[] = [];
+    for (const [a, b, sag] of WHISKERS) {
+      const spot = (t: number) => [mix(a[0], b[0], t), mix(a[1], b[1], t) + sag * Math.sin(t * Math.PI) * 0.9, mix(a[2], b[2], t) + 0.05 * Math.sin(t * Math.PI)];
+      const put = (i: number, side: number) => {
+        const [p, q] = [spot(i / STEPS), spot((i + 1) / STEPS)];
+        data.push(...p, side, ...q.map((v, k) => (v - p[k]) * STEPS), i / STEPS);
+      };
+      for (let i = 0; i < STEPS; i++) for (const [k, side] of [[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]]) put(i + k, side);
+    }
+    const vao = g.createVertexArray()!;
+    g.bindVertexArray(vao);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array(data), g.STATIC_DRAW);
+    for (const i of [0, 1]) (g.enableVertexAttribArray(i), g.vertexAttribPointer(i, 4, g.FLOAT, false, 32, i * 16));
+    this.#hairs = data.length / 8;
+    return vao;
+  }
+  /** Where it is drawn, with four samples to a pixel. */
+  #room(w: number, h: number) {
+    const g = this.#g;
+    const old = this.#frame;
+    if (old && old.w >= w && old.h >= h) return old.frame;
+    if (old) (g.deleteFramebuffer(old.frame), old.parts.forEach((p) => g.deleteRenderbuffer(p)));
+    const [W, H] = [Math.max(old?.w ?? 0, Math.ceil(w / 128) * 128), Math.max(old?.h ?? 0, Math.ceil(h / 128) * 128)];
+    const frame = g.createFramebuffer()!;
+    g.bindFramebuffer(g.FRAMEBUFFER, frame);
+    const parts = ([[g.RGBA8, g.COLOR_ATTACHMENT0], [g.DEPTH_COMPONENT24, g.DEPTH_ATTACHMENT]] as const).map(([format, at]) => {
+      const r = g.createRenderbuffer()!;
+      g.bindRenderbuffer(g.RENDERBUFFER, r);
+      g.renderbufferStorageMultisample(g.RENDERBUFFER, 4, format, W, H);
+      g.framebufferRenderbuffer(g.FRAMEBUFFER, at, g.RENDERBUFFER, r);
+      return r;
+    });
+    this.#frame = { frame, parts, w: W, h: H };
+    return frame;
+  }
+
+  /** Draw it in the lower left corner of the canvas. */
+  draw(o: Shot) {
+    const g = this.#g;
+    const { stance, face, whole } = hold(o.mood, o.extra);
+    stance.head[4] += o.twist;
+    const all = bones(stance);
+    // the whole of it, round the middle of the body, and then the camera, a little above
+    const mid = 0.75;
+    const tall = o.tall + whole.tall;
+    const body = turned([0, o.lift + whole.lift + mid * tall, 0, o.dip + whole.dip, o.yaw + whole.turn, 0]);
+    for (const c of [0, 1, 2]) (body[c] *= o.wide, body[3 + c] *= tall, body[6 + c] *= o.wide);
+    const lean = turned([0, 0, 0, o.pitch, 0, o.lean + whole.lean]);
+    const root = times(lean, times(body, Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -mid, 0)));
+    const seen = all.map((b): Frame => times(root, b));
+    rows(seen, this.#rows);
+
+    g.bindFramebuffer(g.FRAMEBUFFER, this.#room(o.width, o.height));
+    g.viewport(0, 0, o.width, o.height);
+    g.enable(g.SCISSOR_TEST);
+    g.scissor(0, 0, o.width, o.height);
+    g.clearColor(0, 0, 0, 0);
+    g.clearDepth(1);
+    g.enable(g.DEPTH_TEST);
+    g.depthFunc(g.LEQUAL);
+    g.depthMask(true);
+    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    g.enable(g.BLEND);
+    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+    g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
+
+    g.activeTexture(g.TEXTURE0);
+    g.bindTexture(g.TEXTURE_2D, this.#joints);
+    for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, 3, START.length, 0, g.RGBA, g.FLOAT, this.#rows);
+    g.activeTexture(g.TEXTURE1);
+    g.bindTexture(g.TEXTURE_3D, this.#hair);
+
+    const { at } = this.#fur;
+    g.useProgram(this.#fur.use);
+    g.uniform1i(at('bones'), 0);
+    g.uniform1i(at('hair'), 1);
+    const dots = o.height / (2 * o.half[1]); // pixels to a unit
+    const layers = Math.round(Math.min(26, Math.max(9, 5 + dots / 13)));
+    const frame = [o.middle[0], o.middle[1], 1 / o.half[0], 1 / o.half[1]] as const;
+    g.uniform4f(at('frame'), ...frame);
+    g.uniform4f(at('fur'), layers, o.fluff, FAR, 0);
+    // hairs as fine as the picture can show
+    const fine = Math.min(1.7, Math.max(0.5, dots / 215));
+    g.uniform2f(at('grain'), fine, Math.min(1, dots / 130));
+    const ballOf = (b: number, x: number, y: number, z: number, r: number) => [...reach(seen[b], x, y, z), r];
+    g.uniform4fv(at('balls'), [...ballOf(2, 0, -0.05, 0, 0.62), ...ballOf(0, 0, 0, 0, 0.33), ...ballOf(1, 0, 0.1, 0, 0.26), ...ballOf(0, 0, 0.1, 0, 0.3)]);
+    // straight up, as the camera sees it
+    const upwards = [lean[3], lean[4], lean[5]];
+    g.uniform4f(at('floorAt'), upwards[0], upwards[1], upwards[2], 0);
+    for (const k of Object.keys(o.coat) as (keyof Coat)[]) g.uniform3fv(at(k), rgb(o.coat[k]));
+    g.uniform4f(at('lids'), face.open[0], face.open[1], face.arch, face.dizzy);
+    g.uniform4f(at('look'), face.gaze[0], face.gaze[1], face.pupil, o.mood.clock % 100);
+    g.uniform4f(at('lips'), Math.min(1.2, face.mouth), face.round, face.smile, face.tears);
+    g.uniform2f(at('brows'), face.cross, face.brow);
+    const l = Math.hypot(...o.sun);
+    g.uniform3f(at('sun'), o.sun[0] / l, o.sun[1] / l, o.sun[2] / l);
+    g.bindVertexArray(this.#body);
+    g.drawElementsInstanced(g.TRIANGLES, this.#count, g.UNSIGNED_INT, 0, layers);
+
+    g.disable(g.SAMPLE_ALPHA_TO_COVERAGE);
+    g.depthMask(false);
+    g.useProgram(this.#line.use);
+    const { at: on } = this.#line;
+    g.uniform1i(on('bones'), 0);
+    g.uniform4f(on('frame'), ...frame);
+    g.uniform4f(on('size'), o.width, o.height, 0.0115 * dots, FAR);
+    g.uniform1f(on('sway'), 0.02 * Math.sin(o.mood.clock * 2.3) + 0.03 * face.mouth);
+    g.uniform3fv(on('line'), rgb(o.coat.line));
+    g.bindVertexArray(this.#whiskers);
+    g.drawArrays(g.TRIANGLES, 0, this.#hairs);
+    g.depthMask(true);
+    g.disable(g.BLEND);
+    g.bindVertexArray(null);
+
+    // on to the canvas
+    g.bindFramebuffer(g.READ_FRAMEBUFFER, this.#frame!.frame);
+    g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null);
+    g.clear(g.COLOR_BUFFER_BIT);
+    g.blitFramebuffer(0, 0, o.width, o.height, 0, 0, o.width, o.height, g.COLOR_BUFFER_BIT, g.NEAREST);
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    g.activeTexture(g.TEXTURE0);
+  }
+}
