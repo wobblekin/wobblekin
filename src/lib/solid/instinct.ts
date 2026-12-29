@@ -3,8 +3,8 @@
 // stop beside it, tap where you click, doze off) come from Meow Cursor by Angus, MIT licence:
 // https://github.com/ang09356684/meow-cursor
 
-import { MOMENTS, Mood, PLAYS } from './acts.ts';
-import type { Play } from './acts.ts';
+import { Mood, PLAYS, able, momentsOf } from './acts.ts';
+import type { Play, Wings } from './acts.ts';
 
 export type Gait = 'walk' | 'hop' | 'fly' | 'drive';
 export type Doing = 'chase' | 'wait' | 'sit' | 'sleep' | 'wake' | 'roll' | 'dizzy' | Play;
@@ -65,6 +65,8 @@ function ease(from: number, speed: number, to: number, stiff: number, dt: number
 export class Instinct {
   size: number;
   gait: Gait;
+  /** How it gets about if it is a bird. */
+  wings?: Wings;
   /** How eager it is: 1 is normal. */
   speed: number;
   at: Stand;
@@ -94,9 +96,11 @@ export class Instinct {
   #swings: { t: number; far: number }[] = [];
   #way = 0;
   #edge = 0;
-  constructor(x: number, y: number, { size = 96, gait = 'walk' as Gait, speed = 1, seed = Math.random() } = {}) {
+  /** Seconds since it had a reason to be in the air. */
+  #near = 9;
+  constructor(x: number, y: number, { size = 96, gait = 'walk' as Gait, speed = 1, seed = Math.random(), wings = undefined as Wings | undefined } = {}) {
     this.#seed = Math.floor(seed * 2147483646) + 1;
-    [this.size, this.gait, this.speed] = [size, gait, speed];
+    [this.size, this.gait, this.speed, this.wings] = [size, gait, speed, wings];
     this.at = { x, y, heading: 0, twist: 0, mood: new Mood(), hit: 1, dip: 0, lean: 0, lift: 0, tall: 1, wide: 1, shut: 0, asleep: 0, doing: 'wait' };
   }
 
@@ -105,7 +109,7 @@ export class Instinct {
   }
   /** Ask it for something. It leaves whatever it was at. */
   play(what: Play, hand: -1 | 0 | 1 = 0) {
-    this.at.mood.start(what, hand);
+    this.at.mood.start(able(what, this.wings), hand);
     this.#own = false;
     this.#leap = null;
     this.#still = Math.min(this.#still, SIT - 1);
@@ -188,6 +192,12 @@ export class Instinct {
     this.#stride += (smooth(0.12, 0.7, this.#pace) - this.#stride) * near(0.06);
     const stride = this.#stride;
     [mood.stride, mood.run] = [this.gait === 'walk' || this.gait === 'hop' ? stride : 0, run];
+    // whoever has wings takes a few steps on foot, and flies when it is further; it hovers beside you for a while before it lands
+    if (this.wings === 'fly' || this.wings === 'hover') {
+      this.#near = this.#busy && (off > 2.1 || (mood.aloft && this.#pace > 0.5)) && !pouncing ? 0 : this.#near + dt;
+      mood.aloft = this.#dizzy > DIZZY && (this.wings === 'hover' ? this.#still < SLEEP - 1 : this.#near < 1.5);
+      mood.stride = stride;
+    }
     // steps are as long as the way they cover, up to a rate that legs can still be seen at
     const step = this.gait === 'hop' ? 1.1 : 0.62 + 0.5 * run;
     mood.phase = (mood.phase + Math.min(gone / step, dt * 3.4) * TAU) % (TAU * 2);
@@ -209,11 +219,12 @@ export class Instinct {
     at.twist += (clamp(turn - at.heading, -0.9, 0.9) * 0.45 - at.twist) * near(0.07);
 
     // rest: sit, then sleep
+    const moments = momentsOf(this.wings);
     const fond = mood.cuddle > 0.1 || mood.hug > 0.1;
     const idle = this.#busy || this.#dizzy < DIZZY || fond || mood.play === 'swat' || mood.play === 'fury' || pouncing ? 0 : this.#still;
     if (!idle) this.#next = 2.2 + this.#any() * 1.5;
     else if (idle > this.#next && idle < SLEEP - 1.5) {
-      if (!mood.play) (mood.start(MOMENTS[Math.floor(this.#any() * MOMENTS.length)]), (this.#own = true));
+      if (!mood.play) (mood.start(moments[Math.floor(this.#any() * moments.length)]), (this.#own = true));
       this.#next = idle + 3.6 + this.#any() * 2.5;
     } else if (this.#busy && mood.play && this.#own) mood.play = ''; // no time for that now
     const awake = 1 - this.#sleep;
@@ -244,6 +255,12 @@ export class Instinct {
     at.tall = 1 + breath * (0.012 + 0.012 * this.#sleep) - 0.03 * this.#sit - 0.09 * this.#sleep + leap * 0.08;
     at.dip = stride * (this.gait === 'drive' ? 0.03 : 0.05 + 0.13 * run);
     at.lean = this.gait === 'walk' ? Math.cos(mood.phase) * 0.05 * stride : 0;
+    if (mood.air) {
+      // up, and into the bend
+      at.lift = at.lift * (1 - mood.air) + mood.air * 0.16;
+      at.dip *= 1 - mood.air;
+      at.lean = at.lean * (1 - mood.air) - clamp(this.#v[0] / size / 9, -0.3, 0.3) * mood.air;
+    }
     if (this.gait === 'hop') at.tall += stride * (beat - 0.55) * 0.14;
     if (this.gait === 'fly') {
       at.lift += (0.09 + 0.035 * Math.sin(this.#clock * 3.1)) * awake;

@@ -2,8 +2,14 @@ import { MOMENTS, PLAYS } from '../solid/acts.ts';
 import type { Mood } from '../solid/acts.ts';
 import { BONE, BONES, LONG, TAIL } from './body.ts';
 import type { Kind } from './body.ts';
-import { clamp, mix, smooth, span } from './clay.ts';
+import { clamp, mix, smooth } from './clay.ts';
 import type { V3 } from './clay.ts';
+import { along, cross, frame, knee, reach, times, turned, unit } from './frames.ts';
+import type { Frame } from './frames.ts';
+import { feathered, soar } from './soar.ts';
+import type { Perch } from './soar.ts';
+export { reach, rows, times, turned } from './frames.ts';
+export type { Frame };
 
 // How a small animal with four legs holds itself. A stance says where the body, the head and the four paws are;
 // the legs in between work themselves out. Stances blend, so it gets up, walks, sits and curls up without a jump.
@@ -24,6 +30,8 @@ export interface Stance {
   /** The tail: the way it leaves the body and how much that changes to its tip. `round` 0 is straight back, a quarter turn is to your right. */
   tail: [round: number, up: number, roundMore: number, upMore: number];
   ears: [[back: number, out: number], [back: number, out: number]];
+  /** Wings and all that, see soar.ts. */
+  bird?: Perch;
 }
 export interface Face {
   /** Eyes, left and right on the picture: 1 open, 0 closed. */
@@ -122,6 +130,7 @@ export interface Extra {
 
 /** From a mood to a stance and a face. */
 export function hold(m: Mood, more: Extra, kind: Kind): { stance: Stance; face: Face; whole: Whole } {
+  if (kind.bird) return soar(m, more, kind);
   const { clock: c, cuddle, hug, t, play, sleep, look, run } = m;
   const w: Whole = { turn: 0, dip: 0, lean: 0, lift: 0, tall: 0 };
   const go = clamp(m.stride);
@@ -456,52 +465,11 @@ export function hold(m: Mood, more: Extra, kind: Kind): { stance: Stance; face: 
 
 /* ── From a stance to bones ── */
 
-/** Three columns and a place: how a bone lies in the body. */
-export type Frame = Float32Array;
-const frame = (x: V3, y: V3, z: V3, at: V3): Frame => Float32Array.of(...x, ...y, ...z, ...at);
-/** Turned by a roll, then a nod, then a turn. */
-export function turned([x, y, z, nod, turn, roll]: readonly number[]): Frame {
-  const [a, b, c, d, e, f] = [Math.cos(nod), Math.sin(nod), Math.cos(turn), Math.sin(turn), Math.cos(roll), Math.sin(roll)];
-  return frame([c * e + d * b * f, a * f, -d * e + c * b * f], [-c * f + d * b * e, a * e, d * f + c * b * e], [d * a, -b, c * a], [x, y, z]);
-}
-export const times = (m: Frame, n: Frame): Frame => {
-  const o = new Float32Array(12);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) o[c * 3 + r] = m[r] * n[c * 3] + m[3 + r] * n[c * 3 + 1] + m[6 + r] * n[c * 3 + 2] + (c === 3 ? m[9 + r] : 0);
-  return o;
-};
-export const reach = (m: Frame, x: number, y: number, z: number): V3 => [m[0] * x + m[3] * y + m[6] * z + m[9], m[1] * x + m[4] * y + m[7] * z + m[10], m[2] * x + m[5] * y + m[8] * z + m[11]];
-const unit = (v: V3): V3 => { const l = span(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const less = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-/** A bone from a to b, modelled along minus y, that keeps its front towards `front`. */
-const along = (a: V3, b: V3, front: V3, long: number): Frame => {
-  const way = less(a, b);
-  const far = span(...way);
-  const y = unit(way);
-  const x = unit(cross(y, front));
-  const s = far / long;
-  // longer makes it a little thinner
-  const w = 1 / Math.sqrt(clamp(s, 0.8, 1.25));
-  const z = cross(x, y);
-  return frame([x[0] * w, x[1] * w, x[2] * w], [y[0] * s, y[1] * s, y[2] * s], [z[0] * w, z[1] * w, z[2] * w], a);
-};
-/** Where the joint in the middle goes when a leg reaches from a to b. */
-const knee = (a: V3, b: V3, one: number, two: number, side: V3): V3 => {
-  const way = less(b, a);
-  const far = span(...way);
-  const y = unit(way);
-  const most = one + two;
-  const near = far >= most ? 0 : Math.sqrt(Math.max(0, one * one - ((far * far + one * one - two * two) / (2 * far)) ** 2));
-  const on = far >= most ? (far * one) / most : (far * far + one * one - two * two) / (2 * far);
-  const off = side[0] * y[0] + side[1] * y[1] + side[2] * y[2];
-  const out = unit([side[0] - y[0] * off, side[1] - y[1] * off, side[2] - y[2] * off]);
-  return [a[0] + y[0] * on + out[0] * near, a[1] + y[1] * on + out[1] * near, a[2] + y[2] * on + out[2] * near];
-};
-
 const HIP: V3 = [0.2, -0.05, 0.02];
 const SHOULDER: V3 = [0.185, 0.17, 0.13];
 /** Every bone, in the body. */
 export function bones(s: Stance, kind: Kind, start: readonly V3[], clock = 0, lively = 0): Frame[] {
+  if (s.bird) return feathered(s, kind);
   const out: Frame[] = Array.from({ length: BONES });
   const hips = turned(s.hips);
   out[BONE.hips] = hips;
@@ -560,12 +528,5 @@ export function bones(s: Stance, kind: Kind, start: readonly V3[], clock = 0, li
     }
   }
   return out;
-}
-/** The bones as rows for the graphics card, from the piece they were modelled in to the body. */
-export function rows(all: readonly Frame[], start: readonly V3[], into: Float32Array) {
-  all.forEach((m, b) => {
-    const [x, y, z] = start[b];
-    for (let r = 0; r < 3; r++) into.set([m[r], m[3 + r], m[6 + r], m[9 + r] - m[r] * x - m[3 + r] * y - m[6 + r] * z], b * 12 + r * 4);
-  });
 }
 export { MOMENTS, PLAYS };

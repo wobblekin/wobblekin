@@ -60,7 +60,7 @@ const BY_GROUP: Record<string, MotionId | null> = {
   Scenes: null, 'Hero scenes': null, 'Section scenes': null, 'Footer scenes': null,
 };
 const lists: [MotionId, string][] = [
-  ['hop', 'bunny frog kangaroo runner-dog hamster robin chick grin giggle party football'],
+  ['hop', 'bunny frog kangaroo runner-dog hamster robin sparrow chick grin giggle party football'],
   ['waddle', 'penguin panda otter pig crab robot dinosaur turtle pigeon ostrich zombie mummy'],
   ['sway', 'sloth spider coral seahorse skeleton garland umbrella tornado flamingo sailboat clock yogi'],
   ['float', 'bee butterfly dragonfly firefly bat hummingbird ghost fairy witch astronaut super-kid stargazer jellyfish balloon plane ufo submarine rocket planet paper-plane angel moon'],

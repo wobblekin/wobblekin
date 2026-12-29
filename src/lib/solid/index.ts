@@ -7,7 +7,7 @@ import type { Art } from './model.ts';
 import type { LimbKind } from './rig.ts';
 import type { Side } from './stance.ts';
 
-export { PLAYS } from './acts.ts';
+export { PLAYS, suits } from './acts.ts';
 export type { Play } from './acts.ts';
 export { SOLIDS } from './looks.ts';
 export type { SolidId } from './looks.ts';
