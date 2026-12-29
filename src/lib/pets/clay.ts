@@ -134,14 +134,14 @@ export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number)
     const use = owners[n];
     let [x, y, z] = [places[n * 3], places[n * 3 + 1], places[n * 3 + 2]];
     let [gx, gy, gz] = [0, 0, 0];
-    for (let turn = 0; turn < 3; turn++) {
-      gx = join(use, x + e, y, z) - join(use, x - e, y, z);
-      gy = join(use, x, y + e, z) - join(use, x, y - e, z);
-      gz = join(use, x, y, z + e) - join(use, x, y, z - e);
+    for (let turn = 0; turn < 2; turn++) {
+      // the slope, from the four corners of a tetrahedron
+      const [p, q, r, t] = [join(use, x + e, y - e, z - e), join(use, x - e, y - e, z + e), join(use, x - e, y + e, z - e), join(use, x + e, y + e, z + e)];
+      [gx, gy, gz] = [p - q - r + t, r - p - q + t, q - p - r + t];
       const steep = span(gx, gy, gz) || 1;
       [gx, gy, gz] = [gx / steep, gy / steep, gz / steep];
-      if (turn === 2) break;
-      const d = clamp(join(use, x, y, z) / Math.max(steep / (2 * e), 0.4), -step * 0.5, step * 0.5);
+      if (turn) break;
+      const d = clamp((p + q + r + t) / 4 / Math.max(steep / (4 * e), 0.4), -step * 0.5, step * 0.5);
       [x, y, z] = [x - gx * d, y - gy * d, z - gz * d];
     }
     // markings and bones come from whatever part is nearest, and blend where two meet

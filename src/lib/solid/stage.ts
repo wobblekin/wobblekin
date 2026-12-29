@@ -346,6 +346,11 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
   const { act, jump: j } = f;
   const leap = j > 0 ? Math.sin(Math.min(1, Math.max(0, (1 - j - 0.18) / 0.55)) * Math.PI) : 0;
   const press = j > 0 ? Math.sin((1 - j) * Math.PI * 4) * j * 0.12 : 0;
+  // from the side you would not see its face: up to there it stays half turned to you
+  const shown = (a: number, most: number) => { const b = Math.abs(a); return Math.sign(a) * (b < most ? b : b < 2 ? most + (b - most) * 0.3 : most + (2 - most) * 0.3 + ((b - 2) / (Math.PI - 2)) * (Math.PI - most - (2 - most) * 0.3)); };
+  const yaw = act ? shown(act.yaw, 0.72) : f.yaw * 0.5 + f.spin;
+  // the head goes first, and never further than its neck
+  const twist = act ? shown(act.yaw + act.twist + act.mood.look[0], 0.62) - yaw - act.mood.look[0] : f.yaw * 0.55;
   const asked = (from: string) => Object.entries(f.colors).find(([k]) => k.toLowerCase() === from)?.[1];
   const coat = asked('#ff9a45');
   groomer.draw({
@@ -353,8 +358,8 @@ function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp
     mood: act?.mood ?? (quiet() || !f.motion ? Object.assign(new Mood(), { clock: 2.2 }) : f.mood),
     extra: { shut: act?.shut ?? 0, dizzy: !!act?.dizzy },
     // in its place it turns its head more than its body
-    yaw: act ? act.yaw : f.yaw * 0.5 + f.spin, twist: act ? act.twist : f.yaw * 0.55,
-    pitch: act ? act.pitch : 0.07 + f.pitch * 0.5 + f.tip, lean: act?.lean ?? 0, dip: act?.dip ?? 0,
+    yaw, twist,
+    pitch: act ? act.pitch : 0.07 + f.pitch * 0.5 + f.tip, lean: act?.lean ?? 0, dip: act ? act.dip - 0.7 * Math.sin(act.dip) : 0,
     lift: act ? act.lift * 2 : leap * 0.42, tall: (act?.tall ?? 1) * (1 - press), wide: (act?.wide ?? 1) * (1 + press * 0.7),
     middle: [(vx + vw / 2 - (x0 + x1) / 2) / unit, (y1 - vy - vh / 2) / unit], half: [(half * W) / H, half], width: W, height: H,
     sun: [-0.45 + f.yaw * 0.5, 0.85, 0.6],
