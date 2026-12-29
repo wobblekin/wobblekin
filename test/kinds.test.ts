@@ -56,6 +56,7 @@ test('every animal has a body, and it travels with copied code', () => {
   for (const id of PETS) {
     const art = solidArt(id);
     assert.equal(art.pet, KINDS[id]);
+    assert.equal(art.side, undefined, `${id} faces you, whichever way its drawing looks`);
     assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(art)))).pet, JSON.parse(JSON.stringify(KINDS[id])));
   }
   assert.equal(solidArt('duck').pet, undefined);
