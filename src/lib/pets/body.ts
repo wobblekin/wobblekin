@@ -1,6 +1,6 @@
 import type { Bird } from './bird.ts';
 import { PLUME, plumage } from './bird.ts';
-import { layout, limbsOf } from './critter.ts';
+import { layout, limbsOf, stout } from './critter.ts';
 import type { Critter } from './critter.ts';
 import { both, clamp, egg, gather, melt, mirror, mix, sculpt, smooth, span, stack, stick } from './clay.ts';
 import type { Body, Field, Part, V3 } from './clay.ts';
@@ -90,8 +90,8 @@ export interface Looks {
   whiskers?: number;
   /** How far its mouth is open when it is happy. */
   grin?: number;
-  /** Two small teeth. */
-  fangs?: 1;
+  /** Two small teeth, or a whole row. */
+  fangs?: 1 | 2;
   /** A light ring round the eyes. */
   ring?: 1;
   /** Eyes are shut unless something happens. */
@@ -269,7 +269,7 @@ export function* model(kind: Kind, fine = 1): Generator<void, Body> {
 
   // the head: fur is short round the eyes and the mouth, and lies away from the nose
   const mouth = face.mouth[0];
-  const head = mould([...(kind.skull ?? HEAD), ...kind.head], paint.head ?? [], 0.0235, () => [[BONE.head, 1]], (x, y, z) => {
+  const head = mould([...(kind.skull ?? HEAD), ...(kind.critter && !fine ? stout(kind.head) : kind.head)], paint.head ?? [], 0.0235, () => [[BONE.head, 1]], (x, y, z) => {
     if (sleek) return 0;
     const a = Math.abs(x);
     const near = span((a - eye[0]) / eye[2], (y - eye[1]) / eye[3]);

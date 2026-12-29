@@ -12,19 +12,25 @@ export const PLAYS = {
   stretch: [2.6, 'Stretch'], surprise: [1.5, 'Surprised'], sad: [3.2, 'Sad'],
   fly: [5.2, 'Fly'], hover: [4.2, 'Hover'], glide: [4.8, 'Glide'], flap: [2.4, 'Flap'], perch: [4.4, 'Perch'], star: [3.4, 'Hold a star'],
   flower: [4.2, 'Hold a flower'], wink: [1.6, 'Wink'],
+  swim: [5.2, 'Swim'], bubbles: [3.4, 'Blow bubbles'], spout: [3.2, 'Spout water'], puff: [3, 'Puff up'], snap: [2.2, 'Snap claws'],
 } as const satisfies Record<string, readonly [number, string]>;
 export type Play = keyof typeof PLAYS;
 /** What it does by itself now and then, when nobody asks for anything. */
 export const MOMENTS: readonly Play[] = ['groom', 'tilt', 'wave', 'scratch', 'yawn', 'dance', 'twirl', 'kiss', 'belly', 'stretch'];
 
-/** How a bird gets about: on foot, through the air as well, or hardly ever landing. */
-export type Wings = 'walk' | 'fly' | 'hover';
+/** How whoever has no four legs gets about: on foot, through the air as well, hardly ever landing, or afloat. */
+export type Wings = 'walk' | 'fly' | 'hover' | 'swim';
 /** What only some can do. */
-const SPECIAL: readonly Play[] = ['fly', 'hover', 'glide', 'flap', 'perch', 'star', 'flower', 'wink'];
+const SPECIAL: readonly Play[] = ['fly', 'hover', 'glide', 'flap', 'perch', 'star', 'flower', 'wink', 'swim', 'bubbles', 'spout', 'puff', 'snap'];
 /** Whether that suits it. `own` is what it can do besides what everyone can, see ../pets/can.ts. */
 export const suits = (what: Play, own: readonly Play[] = []) => !SPECIAL.includes(what) || own.includes(what);
 /** What it does when it is asked for that. */
-export const able = (what: Play, own: readonly Play[] = []): Play => (suits(what, own) ? what : own.includes('flap') ? 'flap' : ['fly', 'hover', 'glide'].includes(what) ? 'twirl' : 'wave');
+export const able = (what: Play, own: readonly Play[] = []): Play => {
+  if (suits(what, own)) return what;
+  if (own.includes('flap')) return 'flap';
+  const away = ['fly', 'hover', 'glide', 'swim'].includes(what);
+  return away ? (own.includes('swim') ? 'swim' : own.includes('fly') ? 'fly' : 'twirl') : 'wave';
+};
 /** The same as MOMENTS, with what it can do besides. Whoever has feathers does not roll on its back for no reason. */
 export const momentsOf = (own: readonly Play[] = []): readonly Play[] => [...MOMENTS.filter((p) => p !== 'belly' || !own.includes('flap')), ...own.filter((p) => p !== 'perch' && p !== 'star')];
 
@@ -78,7 +84,7 @@ export class Mood {
     }
     // it crouches, and then it is up; coming down takes longer
     const { play, t } = this;
-    const up = play === 'fly' || play === 'hover' || play === 'glide' ? t > 0.09 && t < 0.86 : this.aloft;
+    const up = play === 'fly' || play === 'hover' || play === 'glide' || play === 'swim' ? t > 0.09 && t < 0.86 : this.aloft;
     const was = this.air;
     this.air += clamp(Number(up) - this.air, -dt / 0.75, dt / 0.5);
     this.climb += ((this.air - was) / dt - this.climb) * near(0.07);

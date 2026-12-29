@@ -65,7 +65,7 @@ function ease(from: number, speed: number, to: number, stiff: number, dt: number
 export class Instinct {
   size: number;
   gait: Gait;
-  /** How it gets about if it is a bird. */
+  /** How it gets about if it is a bird, a bug or lives in the sea. */
   wings?: Wings;
   /** What it can do besides what everyone can. */
   own: readonly Play[];
@@ -198,6 +198,12 @@ export class Instinct {
     if (this.wings === 'fly' || this.wings === 'hover') {
       this.#near = this.#busy && (off > 2.1 || (mood.aloft && this.#pace > 0.5)) && !pouncing ? 0 : this.#near + dt;
       mood.aloft = this.#dizzy > DIZZY && (this.wings === 'hover' ? this.#still < SLEEP - 1 : this.#near < 1.5);
+      mood.stride = stride;
+    }
+    // in the water it always floats, and `air` says how fast it swims
+    if (this.wings === 'swim') {
+      this.#near = this.#busy && this.#pace > 0.7 && !pouncing ? 0 : this.#near + dt;
+      mood.aloft = this.#dizzy > DIZZY && this.#near < 0.5;
       mood.stride = stride;
     }
     // steps are as long as the way they cover, up to a rate that legs can still be seen at

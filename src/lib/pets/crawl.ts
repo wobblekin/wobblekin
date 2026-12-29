@@ -14,7 +14,7 @@ import type { Extra, Face, Stance, Whole } from './pose.ts';
 
 /** How one limb is held: out, to the front, round itself, how that changes at each joint, its size, a wave that runs along it, and 1 for a leg that leaves the ground. */
 interface Hold { out: number; fore: number; round: number; curl: number; sweep: number; size: number; wave: number; phase: number; free: number }
-export interface Crawl { limbs: [Hold, Hold][]; /** Where legs stand, for the two sides. */ feet: ([V3, V3] | null)[]; aloft: number; flower: number; mine: 0 | 1; hand: number }
+export interface Crawl { limbs: [Hold, Hold][]; /** Where legs stand, for the two sides. */ feet: ([V3, V3] | null)[]; aloft: number; /** How far it has blown itself up. */ puff: number; flower: number; mine: 0 | 1; hand: number }
 
 const TAU = Math.PI * 2;
 const SOLE = 0.045;
@@ -34,11 +34,17 @@ export function crawl(m: Mood, more: Extra, kind: Kind): { stance: Stance; face:
   let shut = 0;
   const aloft = smooth(0, 1, air);
   const gliding = play === 'glide' ? hill(clamp((t - 0.2) / 0.62), 0.16, 0.86) : 0;
-  const flying = play === 'fly' ? hill(clamp((t - 0.14) / 0.6), 0.2, 0.8) : 0;
+  const swims = b.gait === 'swim';
+  const flying = play === 'fly' || play === 'swim' ? hill(clamp((t - 0.14) / 0.6), 0.2, 0.8) : 0;
   const leap = play === 'pounce' ? smooth(0.34, 0.52, t) * (1 - smooth(0.74, 0.94, t)) : 0;
-  const over = play === 'belly' ? hill(t, 0.2, 0.82) : 0;
+  const over = play === 'belly' ? hill(t, 0.2, 0.82) * (b.rooted ? 0.28 : 1) : 0;
   const dash = Math.max(fast, flying, gliding);
   const down = sleep * (1 - go) * (1 - aloft);
+  /** Whoever swims floats, until it lies down on the sand. */
+  const float = swims ? 1 - down : 0;
+  const puff = b.puff ? b.puff * Math.max(play === 'puff' ? smooth(0.08, 0.2, t) * (1 - smooth(0.8, 0.96, t)) * (1 + 0.05 * Math.sin(c * 9)) : 0, play === 'surprise' ? 0.8 * env : play === 'fury' ? 0.35 * env : 0) : 0;
+  /** Something rising and falling in the middle of an act. */
+  const jet = play === 'spout' ? smooth(0.26, 0.36, t) * (1 - smooth(0.78, 0.94, t)) : 0;
 
   // the body
   const lean = b.lean ?? [0, 0, 0];
@@ -74,9 +80,14 @@ export function crawl(m: Mood, more: Extra, kind: Kind): { stance: Stance; face:
     else if (l.role === 'feeler') {
       h.wave = 0.07 * (1 - down);
       h.phase = c * 2.1 + s * 0.6 + n;
-      h.fore += 0.12 * Math.sin(c * 1.3 + s) - 0.55 * dash - 0.4 * run * go;
+      if (l.one) (h.out += 0.06 * Math.sin(c * 1.3) + 0.3 * dash, h.wave = 0.05);
+      else h.fore += 0.12 * Math.sin(c * 1.3 + s) - 0.55 * dash - 0.4 * run * go;
       h.curl += -0.12 * down * Math.sign(l.way[0] - 1.5);
       h.sweep += 0.3 * down;
+    } else if (l.role === 'tail' && swims) {
+      // it is what drives a swimmer
+      h.wave = (0.09 + 0.17 * Math.max(aloft, dash)) * (l.swing ?? 1) * (1 - 0.85 * down);
+      h.phase = beat;
     } else if (l.role === 'tail') {
       h.fore += 0.12 * Math.sin(c * 1.6) * (1 - down);
       h.wave = 0.05 + 0.09 * aloft;
@@ -84,9 +95,22 @@ export function crawl(m: Mood, more: Extra, kind: Kind): { stance: Stance; face:
     } else if (l.role === 'tentacle') {
       h.wave = (0.1 + 0.1 * aloft) * (1 - 0.6 * down);
       h.phase = c * 2 + n * 1.9 + side * 0.8;
+      // arms close behind it with each push
+      const push = Math.sin(beat) * (l.swing ?? 0) * (0.35 + 0.65 * aloft) * (1 - down);
+      h.out += push * Math.sign(1.6 - h.out);
+      h.curl -= 0.35 * push;
     } else if (l.role === 'fin') {
-      h.out += 0.16 * Math.sin(c * 2.4 + n) * (1 - down);
-      h.fore += 0.12 * Math.cos(c * 2.4 + n) * (1 - down);
+      const much = (l.swing ?? 1) * (1 - down);
+      h.out += 0.16 * Math.sin(c * 2.4 + n) * much;
+      h.fore += 0.12 * Math.cos(c * 2.4 + n) * much;
+      if (l.hand) (h.fore -= 0.75 * dash, h.out -= 0.2 * dash);
+    } else if (l.role === 'claw') {
+      // now and then it snaps, and much more when it is excited
+      const eager = Math.max(play === 'snap' || play === 'fury' || play === 'dance' ? env : 0, play === 'swat' && side === mine ? 1 - smooth(0.4, 0.5, t) : 0, play === 'wave' && side === mine ? env : 0);
+      h.out += 0.1 + 0.55 * Math.max(eager * Math.abs(Math.sin(play === 'swat' ? 1.5 : t * TAU * 5 + side)), 0.7 * hump(((c + side * 1.7 + 0.6) % 3.7) / 0.35) * (1 - down));
+    } else if (l.role === 'spout') {
+      h.size = (1 - down) * (play === 'spout' ? mix(1, 0.12, smooth(0.04, 0.2, t) * (1 - smooth(0.26, 0.34, t))) + 0.75 * jet : 1) * (0.94 + 0.06 * Math.sin(c * 5.3));
+      h.round = 0.12 * Math.sin(c * 2.3);
     } else if (l.role === 'arm') {
       h.out += 0.05 * Math.sin(c * 2.2 + side + n) + 0.12 * aloft;
       h.fore += (0.35 * Math.sin(m.phase + side * Math.PI + n * 1.7) - 0.2 * run) * go;
@@ -103,19 +127,30 @@ export function crawl(m: Mood, more: Extra, kind: Kind): { stance: Stance; face:
   head[4] += look[0] * 1.1 + 0.07 * Math.sin(c * 0.61) * calm;
   head[3] += look[1] * 0.9;
   hips[4] += look[0] * 0.25 * (1 - go);
-  if (aloft) {
+  if (swims) {
+    // up and down with the water, and the body answers its tail
+    w.lift += float * (0.1 + 0.035 * Math.sin(c * 1.5)) + 0.16 * aloft + 0.1 * puff;
+    hips[5] += 0.035 * Math.sin(c * 1.1 + 0.8) * float;
+    const { sway = [0, 1] } = b.limbs.find((l) => l.role === 'tail') ?? { sway: [0, 0] as const };
+    const push = Math.sin(beat + 2.4) * (0.35 + 0.65 * Math.max(aloft, dash)) * float;
+    hips[3] += 0.09 * sway[0] * push + 0.03 * Math.sin(c * 1.5 + 1.4) * float;
+    hips[4] += 0.09 * sway[1] * push;
+    f.mouth = Math.max(f.mouth, 0.45 * dash);
+  } else if (aloft) {
     w.lift += aloft * (0.36 + 0.035 * Math.sin(c * 2.1)) + 0.02 * Math.sin(beat) * aloft * Math.min(1, 4 / (b.beat ?? 6));
     hips[0] += 0.05 * Math.sin(c * 1.3) * aloft;
     hips[5] += 0.06 * Math.sin(c * 1.3 + 0.8) * aloft;
     f.mouth = Math.max(f.mouth, 0.5 * dash);
   }
-  if (play === 'fly' || play === 'glide') {
+  if (play === 'fly' || play === 'glide' || play === 'swim') {
     // round in a small circle, leaning into it
     const a = smooth(0.16, 0.84, t) * TAU * way;
     const k = hill(clamp((t - 0.12) / 0.76), 0.2, 0.8);
     w.turn += 0.75 * Math.sin(a) * k;
     w.lean -= 0.24 * Math.cos(a) * way * k;
-    w.lift += (play === 'fly' ? 0.12 * Math.sin(a * 2) : 0.2 * Math.sin(t * Math.PI)) * k;
+    w.lift += (play === 'glide' ? 0.2 * Math.sin(t * Math.PI) : 0.12 * Math.sin(a * 2)) * k;
+    // over the waves: nose up, nose down
+    if (swims) hips[3] -= 0.26 * Math.cos(a * 2) * k;
     head[4] -= 0.4 * Math.sin(a) * k;
   }
 
@@ -189,8 +224,13 @@ export function crawl(m: Mood, more: Extra, kind: Kind): { stance: Stance; face:
     const s = i ? 1 : -1;
     const back = smooth(0, 0.3, k) * (1 - smooth(0.3, 0.46, k));
     const hit = smooth(0.3, 0.46, k) * (1 - smooth(0.62, 1, k));
-    reachOut(i, back, 2.1, -0.2, 0.2);
-    reachOut(i, hit, 1.55 + 0.4 * clamp(more.at?.[1] ?? 0, -1, 1), 1.35, 0, 0.2);
+    const heavy = b.limbs[hand]?.role === 'arm' && b.limbs[hand].long > 0.45;
+    const swing = heavy && hard < 1 ? 0.52 : 1;
+    // a long soft arm has further to go for the same blow, so it swings back less
+    if (b.limbs[hand]?.role === 'tentacle') reachOut(i, back, 1.2, 0.85, 0.15);
+    else if (heavy) reachOut(i, back * swing, 1.95, 0.3, 0.3);
+    else reachOut(i, back, 2.1, -0.2, 0.2);
+    reachOut(i, hit * swing, 1.55 + 0.4 * clamp(more.at?.[1] ?? 0, -1, 1), 1.35, 0, 0.2);
     hips[4] += s * (0.22 * back - 0.36 * hit) * hard;
     hips[3] += (0.14 * hit - 0.1 * back) * hard;
     head[3] += (0.14 * hit - 0.1 * back) * hard;
@@ -323,6 +363,43 @@ export function crawl(m: Mood, more: Extra, kind: Kind): { stance: Stance; face:
     shut = Math.max(shut, over);
     f.mouth = Math.max(f.mouth, over);
   }
+  if (play === 'bubbles') {
+    // a deep breath, and then one after another
+    const breathe = hump(t / 0.24);
+    const blow = smooth(0.2, 0.3, t) * (1 - smooth(0.78, 0.9, t));
+    const puffs = 0.5 + 0.5 * Math.sin(t * TAU * 7);
+    w.tall += 0.05 * breathe - 0.02 * puffs * blow;
+    head[3] -= 0.16 * env;
+    f.round = env;
+    f.mouth = Math.max(f.mouth, 0.5 * breathe, (0.22 + 0.2 * puffs) * blow);
+    f.brow = 0.5 * env;
+    both(env, 1.2 + 0.2 * puffs * blow, 0.8, 0.1, 0.2);
+  }
+  if (play === 'spout') {
+    // it holds its breath, and out it comes
+    const hold_ = smooth(0.02, 0.2, t) * (1 - smooth(0.26, 0.32, t));
+    w.tall += 0.05 * jet + 0.008 * Math.sin(c * 40) * jet - 0.09 * hold_;
+    head[3] += 0.12 * hold_ - 0.1 * jet;
+    both(env, 1.5 + 0.35 * Math.sin(c * 9) * jet, 0.3);
+    shut = Math.max(shut, hold_, 0.9 * jet);
+    f.mouth = Math.max(f.mouth, 0.8 * jet);
+  }
+  if (play === 'puff') {
+    const k = clamp(puff / (b.puff ?? 1));
+    both(k, 1.6 + 0.3 * Math.sin(c * 16), 0.1);
+    f.round = k;
+    f.mouth = Math.max(f.mouth, 0.3 * k);
+    f.pupil -= 0.12 * k;
+    f.brow = 0.8 * k;
+    w.lean += 0.05 * Math.sin(c * 4) * k;
+  }
+  if (play === 'snap') {
+    const p = Math.sin(t * TAU * 5);
+    for (const i of [0, 1] as const) reachOut(i, env, 2.3 + (i ? 0.16 : -0.16) * p, 0.35, 0.2);
+    hips[5] += 0.08 * p * env;
+    w.lift += 0.03 * Math.abs(p) * env;
+    f.mouth = Math.max(f.mouth, 0.8 * env);
+  }
   const flower = play === 'flower' ? smooth(0.06, 0.24, t) * (1 - smooth(0.88, 0.98, t)) : 0;
   if (play === 'flower') {
     // it holds it up, smells it, and is happy
@@ -356,7 +433,7 @@ export function crawl(m: Mood, more: Extra, kind: Kind): { stance: Stance; face:
   if (!b.head) (placed[3] = head[3] * 0.7 + hips[3], placed[4] = head[4] * 0.75 + hips[4], placed[5] = head[5] * 0.8 + hips[5]);
   return {
     face: f, whole: w,
-    stance: { hips, bend: [0, 0, 0, LONG.spine], head: placed, paws: [hips, hips, hips, hips], knee: [0, 0], tail: [0, 0, 0, 0], ears: [[0, 0], [0, 0]], critter: { limbs, feet, aloft, flower, mine: mine as 0 | 1, hand } },
+    stance: { hips, bend: [0, 0, 0, LONG.spine], head: placed, paws: [hips, hips, hips, hips], knee: [0, 0], tail: [0, 0, 0, 0], ears: [[0, 0], [0, 0]], critter: { limbs, feet, aloft, puff, flower, mine: mine as 0 | 1, hand } },
   };
 }
 
@@ -381,13 +458,15 @@ export function limbed(s: Stance, kind: Kind): Frame[] {
   [out[BONE.hips], out[BONE.chest], out[BONE.head]] = [hips, times(hips, turned([0, LONG.spine, 0, 0, 0, 0])), head];
   // everything is worked out for the right side; the left one is its picture in a mirror
   const [body, face] = [[flipped(hips), hips], [flipped(head), head]];
+  if (p.puff && !b.head) for (const m of face) for (let i = 0; i < 9; i++) m[i] *= 1 + p.puff;
   const heels = b.head ? body : [0, 1].map((i) => (i ? turned([...s.hips]) : flipped(turned([...s.hips]))));
   layout(b).forEach(({ left, right }, n) => {
     const l = b.limbs[n];
     const part = l.long / l.joints;
     for (const side of l.one ? [1] : [0, 1]) {
       const h = p.limbs[n][side];
-      const from = (l.up ? face : l.role === 'leg' ? heels : body)[side];
+      const held = l.on === undefined ? null : out[layout(b)[l.on][side ? 'right' : 'left'] + b.limbs[l.on].joints - 1];
+      const from = held ? (side ? held : flipped(held)) : (l.up ? face : l.role === 'leg' ? heels : body)[side];
       const first = side ? right : left;
       const give = (i: number, m: Frame) => { out[first + i] = side ? m : flipped(m); };
       if (h.size < 0.02) continue;
@@ -409,12 +488,13 @@ export function limbed(s: Stance, kind: Kind): Frame[] {
         if (l.joints > 1) give(1, along(bent, to, [0, 0, 1], part));
         continue;
       }
+      const [up, side_] = l.sway ?? (l.role === 'tail' || l.role === 'tentacle' ? [1, 0.6] : [1, 0]);
       let at: V3 = l.at;
       for (let i = 0; i < l.joints; i++) {
         const bend = h.wave * Math.sin(h.phase - i * 0.9) * (0.5 + i * 0.5);
-        const m = joint(h.out + h.curl * i + bend, h.fore + h.sweep * i + (l.role === 'tail' || l.role === 'tentacle' ? bend * 0.6 : 0), h.round, h.size, at);
+        const m = joint(h.out + h.curl * i + bend * up, h.fore + h.sweep * i + bend * side_, h.round, h.size, at);
         give(i, times(from, m));
-        const [x, y, z] = point(h.out + h.curl * i + bend, h.fore + h.sweep * i + (l.role === 'tail' || l.role === 'tentacle' ? bend * 0.6 : 0));
+        const [x, y, z] = point(h.out + h.curl * i + bend * up, h.fore + h.sweep * i + bend * side_);
         at = [at[0] + x * part * h.size, at[1] + y * part * h.size, at[2] + z * part * h.size];
       }
     }
