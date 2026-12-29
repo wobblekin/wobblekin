@@ -65,21 +65,21 @@ const LEAP: Stance = {
 };
 /** Curled up: head on its paws, the tail round in front. */
 const CURL: Stance = {
-  hips: six(0.34, 0.3, -0.2, 1.45, -0.75), bend: [0.1, -0.35, 0, 0.3], head: six(-0.14, 0.56, 0.3, 0.08, 0.12, 0.13),
-  paws: [six(-0.33, 0.082, 0.72, 0, 0.1), six(0.1, 0.082, 0.76, 0, -0.1), six(0.2, 0.08, 0.02, 0, 0.6), six(0.62, 0.08, 0.16, 0, 0.5)], knee: [-0.4, 1.2],
-  tail: [1.75, -0.12, 1.75, 0.1], ears: [[0, 0.15], [0, 0.25]],
+  hips: six(0.5, 0.33, -0.1, 1.45, -1.2), bend: [0.05, -0.1, 0, 0.34], head: six(-0.3, 0.55, 0.26, 0.06, 0.1, 0.12),
+  paws: [six(-0.52, 0.09, 0.7, 0, 0.1), six(-0.06, 0.09, 0.74, 0, -0.1), six(0.3, 0.08, -0.3, 0, -0.6), six(0.5, 0.08, 0.34, 0, -0.9)], knee: [-0.4, 1.2],
+  tail: [1.75, -0.12, 2.75, 0.16], ears: [[0, 0.15], [0, 0.25]],
 };
 /** On its hind legs, arms free. */
 const UP: Stance = {
-  hips: six(0, 0.5, -0.04, 0.02), bend: [0, 0, 0, 0.22], head: six(0, 1.46, 0.05),
+  hips: six(0, 0.5, -0.04, 0.02), bend: [0, 0, 0, 0.22], head: six(0, 1.52, 0.1),
   paws: [...pair(0.44, 0.66, 0.26, -0.6, 0, 0.5), ...pair(0.2, 0.08, 0.08, 0, 0.25)], knee: [-0.2, 0.9],
   tail: [1.3, 0.1, 0.3, 1.5], ears: [[0, 0], [0, 0]],
 };
 /** On its back, looked at from above its feet. */
 const BACK: Stance = {
-  hips: six(0, 0.34, 0.16, -1.2), bend: [0.15, 0, 0, 0.24], head: six(0, 0.66, -0.4, -0.25),
-  paws: [...pair(0.27, 0.92, -0.02, -1.3, 0, 0.3), ...pair(0.34, 0.66, 0.5, -1.25, 0.2)], knee: [0.4, 0.8],
-  tail: [2.5, 0.05, 0.6, 0.5], ears: [[0, 0.2], [0, 0.2]],
+  hips: six(0, 0.36, 0.24, -0.95), bend: [0.2, 0, 0, 0.26], head: six(0, 1.03, -0.16, -0.1),
+  paws: [...pair(0.46, 0.72, 0.42, -1.15, 0, -0.35), ...pair(0.42, 0.42, 0.76, -1.3, 0.25, -0.15)], knee: [0.4, 0.8],
+  tail: [1.9, 0.05, 1.0, 0.6], ears: [[0, 0.2], [0, 0.2]],
 };
 export const STANCES = { SIT, STAND, BOW, LEAP, CURL, UP, BACK };
 
@@ -231,7 +231,7 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
     const rise = smooth(0, 0.3, k) * (1 - smooth(0.3, 0.45, k));
     const down = smooth(0.3, 0.45, k) * (1 - smooth(0.62, 1, k));
     const to = more.at ?? [out * 0.12, 0];
-    put(i, rise, out * 0.52, 1.02, 0.34, -1.5, 0, out * 0.25);
+    put(i, rise, out * 0.8, 1.05, 0.5, -1.5, 0, out * 0.25);
     put(i, down, clamp(to[0], -0.7, 0.7), clamp(0.62 + to[1] * 0.6, 0.2, 1.2), 0.86, -0.5, 0, 0);
     bend[1] += out * (0.2 * rise - 0.3 * down) * hard;
     bend[0] += (0.22 * down - 0.08 * rise) * hard;
@@ -260,8 +260,10 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
   }
   if (play === 'wave') {
     const swing = Math.sin(t * TAU * 4) * env;
-    put(mine, env, way * (0.66 + 0.07 * swing), 0.98, 0.3, -1.45, 0, way * (-0.12 - 0.42 * swing));
-    head[5] -= 0.12 * way * env;
+    put(mine, env, way * (0.88 + 0.07 * swing), 1.0, 0.4, -1.45, 0, way * (-0.12 - 0.42 * swing));
+    head[5] += 0.14 * way * env;
+    head[0] -= 0.1 * way * env;
+    bend[2] += 0.08 * way * env;
     shut = Math.max(shut, 0.95 * hill(t, 0.25, 0.6));
     f.mouth = Math.max(f.mouth, env);
   }
@@ -269,8 +271,8 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
     // lick, lick, then over the ear
     const lick = Math.sin(t * TAU * 5);
     const ear = smooth(0.52, 0.62, t) * (1 - smooth(0.84, 0.95, t));
-    put(mine, env, mix(way * 0.13, way * 0.54, ear), mix(0.8 + 0.03 * lick, 1.36 + 0.12 * lick, ear), mix(0.8, 0.52, ear), mix(-0.9, -0.5, ear), 0, mix(-way * 0.5, way * 0.4, ear));
-    head[3] += (0.16 + 0.05 * lick * (1 - ear)) * env;
+    put(mine, env, mix(way * 0.13, way * 0.5, ear), mix(0.8 + 0.03 * lick, 1.06 + 0.1 * lick, ear), mix(0.8, 0.78, ear), mix(-0.9, -0.1, ear), mix(0, -way * 0.4, ear), mix(-way * 0.5, way * 1.0, ear));
+    head[3] += (0.16 + 0.1 * ear + 0.05 * lick * (1 - ear)) * env;
     head[5] += way * (0.26 * ear - 0.06) * env;
     head[4] += way * 0.12 * env;
     ears[mine][1] += (0.3 + 0.2 * lick) * ear;
@@ -282,7 +284,7 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
     // the hind foot comes up behind the ear
     const quick = Math.sin(t * TAU * 11);
     const q = 2 + mine;
-    paws[q] = lerp(paws[q], six(way * (0.64 + 0.03 * quick), 0.86 + 0.06 * quick, 0.12, -0.3, way * 0.5, -way * 1.1), env) as Six;
+    paws[q] = lerp(paws[q], six(way * (0.74 + 0.03 * quick), 0.84 + 0.07 * quick, 0.34, -0.5, -way * 0.3, way * 0.5), env) as Six;
     head[5] -= way * (0.34 + 0.04 * quick) * env;
     head[0] += way * 0.1 * env;
     head[1] -= 0.1 * env;
@@ -310,7 +312,7 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
     for (const e of ears) e[0] += 0.12 * env;
     f.pupil += 0.14 * env;
     f.brow += 0.7 * env;
-    f.smile = mix(1, 0.1, env);
+    f.smile = mix(1, 0.5, env);
   }
   if (play === 'dance') {
     const beat = Math.sin(t * TAU * 4);
@@ -318,7 +320,7 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
     w.turn += 0.26 * Math.sin(t * TAU * 2) * env;
     w.lift += 0.07 * Math.abs(beat) * env;
     head[5] -= 0.2 * beat * env;
-    for (const i of [0, 1] as const) put(i, env, (i ? 1 : -1) * (0.56 + 0.05 * beat), 1.02 + (i ? 0.2 : -0.2) * beat, 0.24, -1.2, 0, (i ? 1 : -1) * -0.2 + 0.3 * beat);
+    for (const i of [0, 1] as const) put(i, env, (i ? 1 : -1) * 0.82, 1.0 + (i ? 0.2 : -0.2) * beat, 0.36, -1.2, 0, (i ? 1 : -1) * -0.2 + 0.3 * beat);
     for (const i of [2, 3]) paws[i][1] += Math.max(0, (i % 2 ? 1 : -1) * beat) * 0.09 * env;
     shut = Math.max(shut, 0.95 * env);
     f.mouth = Math.max(f.mouth, env);
@@ -338,7 +340,7 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
   if (play === 'twirl') {
     w.turn += TAU * smooth(0.12, 0.86, t);
     w.lift += 0.34 * hump((t - 0.1) / 0.75);
-    for (const i of [0, 1] as const) put(i, env, (i ? 1 : -1) * 0.62, 0.98, 0.16, -1.2, 0, (i ? -1 : 1) * 0.3);
+    for (const i of [0, 1] as const) put(i, env, (i ? 1 : -1) * 0.84, 1.0, 0.3, -1.2, 0, (i ? -1 : 1) * 0.3);
     f.mouth = Math.max(f.mouth, env);
     shut = Math.max(shut, 0.9 * env);
   }
@@ -393,7 +395,7 @@ const along = (a: V3, b: V3, front: V3, long: number): Frame => {
   const x = unit(cross(y, front));
   const s = far / long;
   // longer makes it a little thinner
-  const w = 1 / Math.sqrt(clamp(s, 0.75, 1.6));
+  const w = 1 / Math.sqrt(clamp(s, 0.8, 1.25));
   const z = cross(x, y);
   return frame([x[0] * w, x[1] * w, x[2] * w], [y[0] * s, y[1] * s, y[2] * s], [z[0] * w, z[1] * w, z[2] * w], a);
 };

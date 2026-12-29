@@ -10,7 +10,7 @@ import type { Mood } from '../solid/acts.ts';
 
 /** The colours of a coat, as hex. */
 export interface Coat { coat: string; stripe: string; light: string; bare: string; nose: string; line: string }
-export const GINGER: Coat = { coat: '#f99a2e', stripe: '#c8641c', light: '#fff0d8', bare: '#ff9391', nose: '#e0525f', line: '#2a1512' };
+export const GINGER: Coat = { coat: '#fb992f', stripe: '#c55a17', light: '#fff0d8', bare: '#ff9391', nose: '#e0525f', line: '#2a1512' };
 /** How the whole animal is held in front of the camera. */
 export interface Shot {
   mood: Mood;
@@ -183,6 +183,7 @@ export class Groomer {
     g.enable(g.BLEND);
     g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
+    g.enable(g.CULL_FACE);
 
     g.activeTexture(g.TEXTURE0);
     g.bindTexture(g.TEXTURE_2D, this.#joints);
@@ -201,7 +202,7 @@ export class Groomer {
     g.uniform4f(at('frame'), ...frame);
     g.uniform4f(at('fur'), layers, o.fluff, FAR, 0);
     // hairs as fine as the picture can show
-    const fine = Math.min(1.7, Math.max(0.5, dots / 215));
+    const fine = Math.min(2.4, Math.max(0.8, dots / 130));
     g.uniform2f(at('grain'), fine, Math.min(1, dots / 130));
     const ballOf = (b: number, x: number, y: number, z: number, r: number) => [...reach(seen[b], x, y, z), r];
     g.uniform4fv(at('balls'), [...ballOf(2, 0, -0.05, 0, 0.62), ...ballOf(0, 0, 0, 0, 0.33), ...ballOf(1, 0, 0.1, 0, 0.26), ...ballOf(0, 0, 0.1, 0, 0.3)]);
@@ -219,6 +220,7 @@ export class Groomer {
     g.drawElementsInstanced(g.TRIANGLES, this.#count, g.UNSIGNED_INT, 0, layers);
 
     g.disable(g.SAMPLE_ALPHA_TO_COVERAGE);
+    g.disable(g.CULL_FACE);
     g.depthMask(false);
     g.useProgram(this.#line.use);
     const { at: on } = this.#line;

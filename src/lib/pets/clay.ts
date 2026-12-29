@@ -109,8 +109,8 @@ export function sculpt(parts: readonly Part[], low: V3, high: V3, step: number):
   const tris: number[] = [];
   const quad = (a: number | undefined, b: number | undefined, c: number | undefined, d: number | undefined, flip: boolean) => {
     if (a === undefined || b === undefined || c === undefined || d === undefined) return;
-    if (flip) tris.push(a, c, b, a, d, c);
-    else tris.push(a, b, c, a, c, d);
+    if (flip) tris.push(a, b, c, a, c, d);
+    else tris.push(a, c, b, a, d, c);
   };
   for (const key of ids.keys()) {
     const [i, j, k] = [key % nx, Math.floor(key / nx) % ny, Math.floor(key / nx / ny)];

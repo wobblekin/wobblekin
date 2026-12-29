@@ -34,11 +34,13 @@ void main() {
   float length_ = marks.w * ${'0.12'} * fur.y;
   // stiff at the root, laid over towards the tip
   p += (n * h * (1. - .28 * h) + w * h * h * .62 + vec3(0., -.12, 0.) * h * h) * length_;
-  vRest = place + vec3(0., 0., float(bone.x) * .37);
+  // which piece it is: 1 the head, 2 an arm, 3 a leg, 0 the rest
+  float piece = bone.x >= 2u && bone.x <= 4u ? 1. : bone.x >= 5u && bone.x <= 10u ? 2. : bone.x >= 11u && bone.x <= 16u ? 3. : 0.;
+  vRest = place;
   vN = n;
   vP = p;
   vWay = w;
-  vDown = way.xyz;
+  vDown = way.xyz - normal.xyz * dot(way.xyz, normal.xyz) + 1e-4;
   vMarks = vec4(marks.xyz, length_);
   // the big round parts keep the light off each other
   float open = 1.;
@@ -49,7 +51,7 @@ void main() {
   }
   float ground = max(0., dot(p, floorAt.xyz) - floorAt.w);
   open *= mix(1., .6 + .4 * smoothstep(0., .5, ground), clamp(-dot(n, floorAt.xyz) * .5 + .5, 0., 1.));
-  vMore = vec3(h, clamp(way.w * 1.15, 0., 1.) * open, bone.x == 2u ? 1. : 0.);
+  vMore = vec3(h, clamp(way.w * 1.15, 0., 1.) * open, piece);
   float far = 1. - p.z / fur.z;
   gl_Position = vec4((p.xy - frame.xy) * frame.zw, -p.z * .12 * far, far);
 }`;
@@ -125,6 +127,13 @@ vec4 eye(vec2 p, float side, float open, vec4 face) {
   face = over(face, line, edge);
   return face;
 }
+/** The pink under a paw: a pad of three lobes and a bean on each toe. p is from the middle of the paw, in halves of it. */
+float pads(vec2 p) {
+  float a = abs(p.x);
+  float d = min(length(vec2(a / .30, (p.y - .02) / .27)), length(vec2(a - .22, p.y + .17) / vec2(.25, .22)));
+  d = min(d, length((vec2(a, p.y) - vec2(.64, .40)) / vec2(.155, .165)));
+  return min(d, length((vec2(a, p.y) - vec2(.235, .63)) / vec2(.16, .175)));
+}
 /** Everything painted on the head: colour, and how much there is of it. p is seen from the front. */
 vec4 paint(vec2 p) {
   vec4 f = vec4(0.);
@@ -145,8 +154,8 @@ vec4 paint(vec2 p) {
   float u = ax / w;
   float curve = top - up * .052 * sin(3.14159 * min(1., pow(u * .84, .9))) + .036 * up * u * u * u + (1. - up) * .5 * .02 * (1. - u);
   if (up < 0.) curve = top - .012 + up * .055 * u * u;
-  float jaw = open * mix(.235, .20, o);
-  float wideOpen = mix(.112, .082, o) * smoothstep(0., .25, open);
+  float jaw = open * mix(.185, .17, o);
+  float wideOpen = mix(.122, .085, o) * smoothstep(0., .25, open);
   float gapTop = mix(top - .046 * sin(3.14159 * min(1., pow(ax / .158 * .84, .9))), top + .01 - .1 * ax, o);
   float mid = gapTop - jaw * .5;
   vec2 q = vec2(p.x / max(wideOpen, .001), (p.y - top + .012) / max(jaw, .001));
@@ -170,10 +179,15 @@ vec4 paint(vec2 p) {
 void main() {
   float h = vMore.x;
   vec3 n = normalize(vN);
-  if (!gl_FrontFacing && h > 0.) discard;
   // each hair belongs to a spot on the skin; stretched along the way it lies, it looks combed
   vec3 lay = normalize(vDown);
   vec3 q = vRest - lay * dot(vRest, lay) * .84;
+  if (vMore.z > .5 && vMore.z < 1.5) {
+    // on the head it all lies away from the nose
+    vec3 d = vRest - vec3(0., -.22, .75);
+    float l = length(d);
+    q = d / l * 1.25 + l * .15 * vec3(.62, .5, .6);
+  }
   float strand = texture(hair, q * grain.x).r;
   float lock_ = texture(hair, q * grain.x * .42 + .37).r;
   float hairy = smoothstep(.0, .012, vMarks.w);
@@ -182,17 +196,26 @@ void main() {
 
   // markings have torn edges, because every hair has one colour
   float tear = (strand - .5) * .62 * grain.y + (lock_ - .5) * .22;
-  float dark = smoothstep(.22, .74, vMarks.x + tear * smoothstep(0., .2, vMarks.x));
+  float dark = smoothstep(.20, .58, vMarks.x + tear * smoothstep(0., .2, vMarks.x));
   float pale = smoothstep(.28, .66, vMarks.y + tear * smoothstep(0., .15, vMarks.y));
-  float skin = smoothstep(.35, .65, vMarks.z);
-  vec3 c = mix(coat, stripe, dark * .92);
+  float skin = smoothstep(.35, .65, vMarks.z), rim = 0.;
+  if (vMore.z > 1.5) {
+    vec3 r = vMore.z < 2.5 ? (vRest - vec3(0., -.46, .01)) / vec3(.13, 1., .15) : (vRest - vec3(0., -.40, .055)) / vec3(.122, 1., .165);
+    float d = pads(r.xz), e = fwidth(d) + .02;
+    skin = smoothstep(1. + e, 1. - e, d) * smoothstep(-.064, -.074, r.y);
+    rim = smoothstep(1.35, 1., d) * smoothstep(-.058, -.07, r.y);
+    if (h > 0.) keep *= 1. - smoothstep(.2, .5, skin);
+  }
+  vec3 c = mix(coat, stripe, dark);
   c = mix(c, light, pale);
-  c *= 1. + (strand - .5) * .24 * grain.y + (lock_ - .5) * .07;
+  c *= 1. + ((strand - .5) * .20 * grain.y + (lock_ - .5) * .05) * (1. - .55 * pale);
+  c = mix(c, c * vec3(.93, .80, .74), rim);
   float gloss = 0.;
   c = mix(c, bare, skin);
+  if (h > 0. && keep < .02) discard;
   vec4 face = vec4(0.);
-  if (vMore.z > .5) {
-    vec3 r = vRest - vec3(0., 0., .74);
+  if (vMore.z > .5 && vMore.z < 1.5) {
+    vec3 r = vRest;
     float isNose = skin * step(.5, r.z) * step(abs(r.x), .13);
     c = mix(c, nose * mix(.72, 1.12, smoothstep(-.26, -.19, r.y)), isNose);
     gloss = max(gloss, isNose);
@@ -208,7 +231,7 @@ void main() {
       // warm cheeks
       c = mix(c, vec3(1., .50, .40), .30 * exp(-pow(length((vec2(abs(r.x), r.y) - vec2(.47, -.30)) / vec2(.115, .07)), 2.)));
     }
-  } else gloss = skin * .55 * step(vMarks.w, .004);
+  } else gloss = skin * .6;
   if (h > 0.) {
     keep *= 1. - smoothstep(.25, .6, face.a);
     if (keep < .04) discard;
@@ -216,18 +239,19 @@ void main() {
 
   // light: a big soft one from above, colour in the shade, a bright edge
   float ao = vMore.y;
-  vec3 bent = normalize(n + vWay * .25 * h + (strand - .5) * .5 * grain.y * normalize(vWay + 1e-4) * hairy);
-  float lit = smoothstep(-.85, .62, dot(bent, sun));
-  float deep = mix(1., mix(.80, 1.08, smoothstep(0., .8, h)), hairy * grain.y * .9) * mix(.66, 1., ao);
+  vec3 bent = normalize(n + vWay * .25 * h + (strand - .5) * mix(.45, .18, pale) * grain.y * normalize(vWay + 1e-4) * hairy);
+  float lit = smoothstep(-.80, .85, dot(bent, sun));
+  float deep = mix(1., mix(.80, 1.02, smoothstep(0., .8, h)), hairy * grain.y * .9) * mix(.66, 1., ao);
   vec3 shade = pow(c, vec3(1.05, 1.42, 1.62)) * vec3(.97, .89, .88);
-  vec3 lightOn = c * 1.07 + vec3(.05, .04, .025);
+  vec3 lightOn = c * 1.01 + vec3(.012, .008, .004);
   vec3 o = mix(shade, lightOn, lit * mix(.7, 1., ao)) * deep;
   float edge = pow(1. - clamp(n.z, 0., 1.), 2.6);
-  o += (c * .40 + vec3(.10, .07, .05)) * edge * hairy * (.35 + .65 * lit) * ao * mix(.7, .25, pale);
+  o += vec3(.13, .075, .04) * edge * hairy * (.35 + .65 * lit) * ao * mix(1., .5, pale);
+
   // hair shines across its length
   vec3 hv = normalize(sun + vec3(0., 0., 1.));
   float along_ = dot(normalize(vWay + n * .4), hv);
-  o += vec3(1., .86, .66) * pow(max(0., 1. - along_ * along_), 14.) * .055 * lit * hairy * (.4 + strand);
+  o += vec3(1., .86, .66) * pow(max(0., 1. - along_ * along_), 14.) * .03 * lit * hairy * (.4 + strand) * (1. - pale);
   o += vec3(1., .95, .95) * gloss * (pow(max(0., dot(n, hv)), 46.) * .75 + .10 * smoothstep(.4, 1., n.y));
   if (face.a > 0. && h <= 0.) o = mix(o, face.rgb * mix(.80, 1.02, lit), face.a);
   float a = h <= 0. ? 1. : sqrt(keep);

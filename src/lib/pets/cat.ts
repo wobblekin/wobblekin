@@ -115,7 +115,7 @@ const PIECES: Record<'head' | 'torso' | 'arm' | 'leg' | 'tail' | 'nose', { low: 
         const crown = smooth(0.16, 0.02, span(x, z - 0.08)) * smooth(0.45, 0.56, y);
         return {
           marks: [stripe * (1 - light) * (1 - inner), max(light, fluff), bare * (1 - fluff)],
-          fur: mix(0.034 * face + 0.026 * cheek + 0.022 * crown, 0.004, bare) + 0.1 * fluff,
+          fur: mix(0.026 * face + 0.03 * cheek + 0.022 * crown, 0.004, bare) + 0.1 * fluff,
           way: fluff > 0.3 ? [Math.sign(x) * 0.9, 0.5, 0.5] : inner > 0.5 ? [0, 1, 0] : [x, (y + 0.22) * 1.1, z - 0.75 + 0.2 * a],
         };
       },
@@ -145,7 +145,7 @@ const PIECES: Record<'head' | 'torso' | 'arm' | 'leg' | 'tail' | 'nose', { low: 
         const round = Math.abs(Math.atan2(x, -z));
         const light = smooth(2.3, 2.52, round + 0.04 * Math.sin(y * 44));
         const stripe = max(stroke(round, y, [0, -1], [0, 1], 0.1, 0.1, 0.05), ...[[0.47, 1.5], [0.27, 1.75], [0.07, 1.8], [-0.13, 1.5]].map(([t, w]) => stroke(round, y, [0.34, t], [w, t - 0.07], 0.034, 0.008, 0.022)));
-        return { marks: [stripe * (1 - light), light, 0], fur: 0.036 + 0.028 * light * smooth(0.1, 0.45, y), way: [x * 0.2, -1, 0.1] };
+        return { marks: [stripe * (1 - light), light, 0], fur: 0.03 + 0.03 * light * smooth(0.1, 0.45, y), way: [x * 0.2, -1, 0.1] };
       },
       bones: (_, y) => chain(BONE.hips, y / LONG.spine, 2, 0.85),
     },
@@ -158,10 +158,10 @@ const PIECES: Record<'head' | 'torso' | 'arm' | 'leg' | 'tail' | 'nose', { low: 
       k: 0.05,
       skin(x, y, z) {
         const w = LONG.arm + LONG.fore;
-        const light = smooth(-0.385, -0.42, y + 0.012 * Math.sin(Math.atan2(x, z) * 9));
+        const light = smooth(-0.385, -0.42, y + 0.005 * Math.sin(Math.atan2(x, z) * 9));
         const stripe = max(bell(y + 0.05, 0.03), bell(y + 0.18, 0.026), bell(y + 0.3, 0.022)) * smooth(-0.07, 0.05, x);
         const pink = pads(x, y + w, z - 0.01, 0.13, 0.15);
-        return { marks: [stripe * (1 - light), light * (1 - pink), pink], fur: mix(mix(0.034, 0.02, light), 0, pink), way: [0, -1, 0.25 + light] };
+        return { marks: [stripe * (1 - light), light, 0], fur: mix(mix(0.028, 0.018, light), 0.004, pink), way: [0, -1, 0.25 + light] };
       },
       bones: (_, y) => chain(BONE.armL, y > -LONG.arm - LONG.fore + 0.03 ? -y / LONG.arm : 2.2, 3, 0.3),
     },
@@ -176,10 +176,10 @@ const PIECES: Record<'head' | 'torso' | 'arm' | 'leg' | 'tail' | 'nose', { low: 
       },
       k: 0.05,
       skin(x, y, z) {
-        const light = smooth(-0.325, -0.36, y + 0.012 * Math.sin(Math.atan2(x, z) * 9));
+        const light = smooth(-0.325, -0.36, y + 0.005 * Math.sin(Math.atan2(x, z) * 9));
         const stripe = max(...[0.12, -0.02, -0.16].map((t) => stroke(z, y, [-0.26, t - 0.03], [0.12, t + 0.03], 0.034, 0.006, 0.022))) * smooth(0.02, 0.1, x);
         const pink = pads(x, y + LONG.thigh + LONG.shin, z - 0.055, 0.122, 0.165);
-        return { marks: [stripe * (1 - light), light * (1 - pink), pink], fur: mix(mix(0.036, 0.02, light), 0, pink), way: [0, -1, -0.25 + 1.2 * light] };
+        return { marks: [stripe * (1 - light), light, 0], fur: mix(mix(0.03, 0.018, light), 0.004, pink), way: [0, -1, -0.25 + 1.2 * light] };
       },
       bones: (_, y) => chain(BONE.thighL, y > -LONG.thigh - LONG.shin + 0.03 ? clamp((-y - 0.02) / LONG.thigh, 0, 3) : 2.2, 3, 0.35),
     },
@@ -191,9 +191,9 @@ const PIECES: Record<'head' | 'torso' | 'arm' | 'leg' | 'tail' | 'nose', { low: 
       at: (x, y, z) => { const t = clamp(y, 0, 0.94); return span(x, y - t, z) - mix(0.092, 0.122, smooth(0, 0.75, t)); },
       k: 0.05,
       skin(x, y, z) {
-        const rag = 0.016 * Math.sin(Math.atan2(x, z) * 7) + 0.01 * Math.sin(Math.atan2(x, z) * 13 + 1);
+        const rag = 0.007 * Math.sin(Math.atan2(x, z) * 7) + 0.004 * Math.sin(Math.atan2(x, z) * 13 + 1);
         const light = smooth(0.8, 0.835, y + rag);
-        return { marks: [max(...[0.13, 0.33, 0.53, 0.72].map((t, i) => smooth(0.05 + i * 0.005, 0.032 + i * 0.005, Math.abs(y + rag * 0.7 - t)))) * (1 - light), light, 0], fur: 0.05, way: [0, 1, 0] };
+        return { marks: [max(...[0.13, 0.33, 0.53, 0.72].map((t, i) => smooth(0.05 + i * 0.005, 0.032 + i * 0.005, Math.abs(y + rag * 0.7 - t)))) * (1 - light), light, 0], fur: 0.042, way: [0, 1, 0] };
       },
       bones: (_, y) => chain(BONE.tail, clamp(y / LONG.tail, 0, TAIL - 0.01), TAIL, 0.5),
     },
@@ -207,15 +207,15 @@ function paw(x: number, y: number, z: number, w: number, l: number) {
   let d = egg(x, y, z, [0, 0, 0], [w, h, l]);
   for (const [a, b] of TOES) d = melt(d, egg(x, y, z, [a * w, -0.006, b * l], [0.345 * w, 0.84 * h, 0.4 * l]), 0.03);
   d = melt(d, egg(x, y, z, [0, -0.82 * h, -0.06 * l], [0.5 * w, 0.32 * h, 0.36 * l]), 0.012);
-  for (const [a, b] of TOES) d = melt(d, egg(x, y, z, [a * w * 0.98, -0.68 * h, b * l * 1.08], [0.2 * w, 0.3 * h, 0.19 * l]), 0.008);
+  for (const [a, b] of TOES) d = melt(d, egg(x, y, z, [a * w * 0.94, -0.7 * h, b * l * 0.82], [0.2 * w, 0.3 * h, 0.19 * l]), 0.008);
   return d;
 }
 /** The pink under it: a pad of three lobes and a bean on each toe. */
 function pads(x: number, y: number, z: number, w: number, l: number) {
   const [u, v] = [Math.abs(x) / w, z / l];
   let d = Math.min(span(u / 0.34, (v - 0.02) / 0.3), span((u - 0.24) / 0.26, (v + 0.18) / 0.24));
-  for (const [a, b] of TOES) d = Math.min(d, span((x / w - a * 0.98) / 0.21, (v - b * 1.08) / 0.2));
-  return smooth(1.12, 0.94, d) * smooth(-0.058, -0.068, y);
+  for (const [a, b] of TOES) d = Math.min(d, span((x / w - a * 0.94) / 0.21, (v - b * 0.82) / 0.2));
+  return smooth(1.25, 1, d) * smooth(-0.05, -0.062, y);
 }
 
 /** Model it, one piece at a time, so that whoever asks can rest in between. */
