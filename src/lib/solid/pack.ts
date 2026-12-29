@@ -9,6 +9,7 @@ export interface Packed {
   body?: Part;
   side?: Art['side'];
   limbs?: Art['limbs'];
+  pet?: Art['pet'];
   parts: Part[];
   fills: string[];
   /** kind, chain of parts, fill, weight, closed, then "x,y x,y!" where ! is a hard corner. */
@@ -19,16 +20,16 @@ const spot = <T>(list: T[], item: T) => {
   const i = list.indexOf(item);
   return i < 0 ? list.push(item) - 1 : i;
 };
-export function pack({ size, tall, body, side, limbs, marks }: Art): Packed {
+export function pack({ size, tall, body, side, limbs, pet, marks }: Art): Packed {
   const parts: Part[] = [];
   const fills: string[] = [];
   return {
-    size, ...(tall ? { tall } : {}), ...(body ? { body } : {}), ...(side ? { side } : {}), ...(limbs ? { limbs } : {}), parts, fills,
+    size, ...(tall ? { tall } : {}), ...(body ? { body } : {}), ...(side ? { side } : {}), ...(limbs ? { limbs } : {}), ...(pet ? { pet } : {}), parts, fills,
     marks: marks.map((k) => [KINDS.indexOf(k.kind), k.parts.map((p) => spot(parts, p)), spot(fills, k.fill), Number(short(k.w)), k.closed ? 1 : 0, k.pts.map(([x, y, hard]) => `${short(x)},${short(y)}${hard ? '!' : ''}`).join(' ')]),
   };
 }
-export const unpack = ({ size, tall, body, side, limbs, parts, fills, marks }: Packed): Art => ({
-  size, tall, body, side, limbs,
+export const unpack = ({ size, tall, body, side, limbs, pet, parts, fills, marks }: Packed): Art => ({
+  size, tall, body, side, limbs, pet,
   marks: marks.map(([kind, chain, fill, w, closed, pts]): Mark => ({
     kind: KINDS[kind], parts: chain.map((i) => parts[i]), fill: fills[fill], w, closed: !!closed,
     pts: pts.split(' ').filter(Boolean).map((p): Point => {

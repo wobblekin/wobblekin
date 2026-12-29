@@ -1,3 +1,5 @@
+import { bounds } from '../geometry.ts';
+import { GINGER, GROWS, Groomer, knead, prepare } from '../pets/groom.ts';
 import { MOMENTS, Mood, posture } from './acts.ts';
 import type { Play } from './acts.ts';
 import { SOLIDS } from './looks.ts';
@@ -58,13 +60,15 @@ export interface Act {
   hit?: { x: number; y: number; t: number; paw: boolean } | null;
   /** Seconds asleep. */
   asleep: number;
+  /** It was shaken and sees stars. */
+  dizzy?: boolean;
   /** Hardly moves, so it can be drawn less often. */
   slow: boolean;
 }
 export type Driver = (dt: number, still: boolean) => Act | null;
 
 interface Program { use: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }
-interface Loaded { corners: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number; bones: Model['bones']; box: Model['box']; rig: Rig }
+interface Loaded { corners: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number; bones: Model['bones']; rig: Rig }
 interface Figure extends Required<Pick<SolidOptions, 'art' | 'look' | 'weight' | 'depth' | 'follow' | 'motion' | 'drag' | 'poke' | 'room'>> {
   canvas: HTMLCanvasElement;
   view: readonly [number, number, number, number];
@@ -74,6 +78,8 @@ interface Figure extends Required<Pick<SolidOptions, 'art' | 'look' | 'weight' |
   driver?: Driver;
   act: Act | null;
   loaded: Loaded | null;
+  /** How much room its body takes. */
+  box: Model['box'] | null;
   stale: boolean;
   seen: boolean;
   over: boolean;
@@ -110,6 +116,7 @@ let programs = new Map<string, Program>();
 let target: { frame: WebGLFramebuffer; textures: WebGLTexture[]; w: number; h: number } | null = null;
 let boneMap: WebGLTexture | null = null;
 let blank: WebGLVertexArrayObject | null = null;
+let groomer: Groomer | null = null;
 
 function start(): WebGL2RenderingContext | null {
   if (gl || failed) return gl;
@@ -118,7 +125,7 @@ function start(): WebGL2RenderingContext | null {
   if (!gl) return (failed = true), null;
   const reset = () => {
     programs = new Map();
-    target = boneMap = blank = null;
+    target = boneMap = blank = groomer = null;
     for (const f of figures) Object.assign(f, { loaded: null, stale: true });
   };
   board.addEventListener('webglcontextlost', (e) => (e.preventDefault(), reset()));
@@ -178,6 +185,8 @@ function room(w: number, h: number) {
 }
 
 const lookOf = (f: Figure): Look => SOLIDS[f.look];
+/** It is shown with its own furry body, not as a drawing with depth. */
+const furry = (f: Figure) => GROWS && f.look === 'fluffy' && !!f.art.pet;
 function load(f: Figure) {
   const g = gl!;
   unload(f);
@@ -200,7 +209,8 @@ function load(f: Figure) {
   g.enableVertexAttribArray(4);
   g.vertexAttribPointer(4, 4, g.UNSIGNED_BYTE, false, STRIDE, 24);
   g.bindVertexArray(null);
-  f.loaded = { corners, buffers: [points, order], count: m.tris.length, bones: m.bones, box: m.box, rig: m.rig };
+  f.loaded = { corners, buffers: [points, order], count: m.tris.length, bones: m.bones, rig: m.rig };
+  f.box = m.box;
 }
 function unload(f: Figure) {
   if (!f.loaded || !gl) return;
@@ -219,16 +229,17 @@ const REST = { yaw: -0.36, pitch: 0.1 };
 function paint(f: Figure, now: number, w: number, h: number, sharp: number): boolean {
   const g = start();
   if (!g || g.isContextLost()) return false;
+  if (furry(f)) return groom(g, f, w, h, sharp);
   if (f.stale || !f.loaded) load(f);
-  const { loaded } = f;
-  if (!loaded) return false;
+  const { loaded, box } = f;
+  if (!loaded || !box) return false;
   const look = lookOf(f);
   const [W, H] = [Math.round(w * sharp), Math.round(h * sharp)];
   const { frame, textures } = room(W, H);
   const time = f.motion && !quiet() ? now / 1000 + f.phase : 0;
 
   // where every moving part is right now
-  const { bones, box, rig } = loaded;
+  const { bones, rig } = loaded;
   const { act } = f;
   const mood = act?.mood ?? f.mood;
   const still = !act && quiet();
@@ -314,6 +325,56 @@ function paint(f: Figure, now: number, w: number, h: number, sharp: number): boo
   g.drawArrays(g.TRIANGLES, 0, 3);
   return true;
 }
+/** The same for one with fur. False while its body is still being modelled. */
+function groom(g: WebGL2RenderingContext, f: Figure, w: number, h: number, sharp: number): boolean {
+  if (!knead(0)) {
+    prepare(wake);
+    return !(f.dirty = true);
+  }
+  if (f.loaded) unload(f);
+  f.stale = false;
+  groomer ??= new Groomer(g);
+  const [W, H] = [Math.round(w * sharp), Math.round(h * sharp)];
+  room(W, H);
+  // it stands where the drawing stands, and is as high
+  const { x0, x1, y0, y1 } = bounds(f.art.marks.flatMap((k) => k.pts));
+  const unit = (y1 - y0) / 2;
+  f.box = { x0, x1, y0, y1, z0: -unit * 0.6, z1: unit * 0.6 };
+  const [vx, vy, vw, vh] = f.view;
+  const grow = 1 + f.room * 2;
+  const half = Math.max(vh * grow, (vw * grow * H) / W) / 2 / unit;
+  const { act, jump: j } = f;
+  const leap = j > 0 ? Math.sin(Math.min(1, Math.max(0, (1 - j - 0.18) / 0.55)) * Math.PI) : 0;
+  const press = j > 0 ? Math.sin((1 - j) * Math.PI * 4) * j * 0.12 : 0;
+  // from the side you would not see its face: up to there it stays half turned to you
+  const shown = (a: number, most: number) => { const b = Math.abs(a); return Math.sign(a) * (b < most ? b : b < 2 ? most + (b - most) * 0.3 : most + (2 - most) * 0.3 + ((b - 2) / (Math.PI - 2)) * (Math.PI - most - (2 - most) * 0.3)); };
+  const yaw = act ? shown(act.yaw, 0.72) : f.yaw * 0.5 + f.spin;
+  // the head goes first, and never further than its neck
+  const twist = act ? shown(act.yaw + act.twist + act.mood.look[0], 0.62) - yaw - act.mood.look[0] : f.yaw * 0.55;
+  const asked = (from: string) => Object.entries(f.colors).find(([k]) => k.toLowerCase() === from)?.[1];
+  const coat = asked('#ff9a45');
+  groomer.draw({
+    // one that stands still has its eyes open
+    mood: act?.mood ?? (quiet() || !f.motion ? Object.assign(new Mood(), { clock: 2.2 }) : f.mood),
+    extra: { shut: act?.shut ?? 0, dizzy: !!act?.dizzy },
+    // in its place it turns its head more than its body
+    yaw, twist,
+    pitch: act ? act.pitch : 0.07 + f.pitch * 0.5 + f.tip, lean: act?.lean ?? 0, dip: act ? act.dip - 0.7 * Math.sin(act.dip) : 0,
+    lift: act ? act.lift * 2 : leap * 0.42, tall: (act?.tall ?? 1) * (1 - press), wide: (act?.wide ?? 1) * (1 + press * 0.7),
+    middle: [(vx + vw / 2 - (x0 + x1) / 2) / unit, (y1 - vy - vh / 2) / unit], half: [(half * W) / H, half], width: W, height: H,
+    sun: [-0.45 + f.yaw * 0.5, 0.85, 0.6],
+    coat: { ...GINGER, ...(coat ? { coat, stripe: shade(coat, 0.66) } : {}), light: asked('#fff1cf') ?? GINGER.light, bare: asked('#ffa9bd') ?? GINGER.bare, line: f.ink ?? GINGER.line },
+    fluff: f.depth,
+  });
+  return true;
+}
+/** A deeper tone of a colour. */
+const shade = (hex: string, k: number) => {
+  // darker is also warmer, as far as there is any colour: grey stays grey
+  const c = rgb(hex);
+  const warm = Math.min(1, (1 - Math.min(...c) / Math.max(0.01, ...c)) * 1.5) * 0.35;
+  return `#${c.map((v, i) => Math.round(255 * v * k ** (1 + i * warm)).toString(16).padStart(2, '0')).join('')}`;
+};
 /** Copy the hidden canvas onto a visible one. */
 function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, f: Figure) {
   const c = canvas.getContext('2d');
@@ -327,14 +388,15 @@ function hand(canvas: HTMLCanvasElement, w: number, h: number, sharp: number, f:
   if (f.act && f.act.asleep > 0.6) snore(c, f, w, h);
   const mood = f.act?.mood ?? f.mood;
   if (mood.love > 0.02) hearts(c, f, mood, w, h);
+  if (furry(f)) remark(c, f, mood, w, h);
   if (f.act?.hit) impact(c, f, f.act.hit, w, h);
 }
 /** Pixels to a unit of the drawing, on the visible canvas. */
 const unitOf = (f: Figure, w: number, h: number) => Math.min(w / f.view[2], h / f.view[3]) / (1 + f.room * 2);
 /** The soft shadow under its feet: as wide as it looks from here, paler as it leaves the ground. */
 function ground(c: CanvasRenderingContext2D, f: Figure, w: number, h: number) {
-  if (!f.loaded) return;
-  const { box } = f.loaded;
+  const { box } = f;
+  if (!box) return;
   const k = unitOf(f, w, h);
   const yaw = f.act ? f.act.yaw : f.yaw + f.spin;
   const [wide, deep, tall] = [box.x1 - box.x0, box.z1 - box.z0, box.y1 - box.y0];
@@ -371,10 +433,31 @@ function snore(c: CanvasRenderingContext2D, f: Figure, w: number, h: number) {
   }
   c.restore();
 }
+/** What you would read in a comic: a question, or a fright. */
+function remark(c: CanvasRenderingContext2D, f: Figure, { play, t }: Mood, w: number, h: number) {
+  const text = play === 'tilt' ? '?' : play === 'surprise' ? '!' : '';
+  if (!text || !f.box) return;
+  const k = unitOf(f, w, h);
+  const wide = f.box.x1 - f.box.x0;
+  const grow = Math.min(1, t * 9) * Math.min(1, (1 - t) * 8);
+  c.save();
+  c.translate(w / 2 + ((f.box.x0 + f.box.x1) / 2 - f.view[0] - f.view[2] / 2 + wide * 0.5) * k, h / 2 + (f.box.y0 - f.view[1] - f.view[3] / 2 + 14) * k);
+  c.rotate(0.2 + 0.08 * Math.sin(t * 14));
+  c.scale(grow, grow);
+  c.font = `900 ${46 * k}px ui-rounded, system-ui, sans-serif`;
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  c.lineWidth = 7 * k;
+  c.strokeStyle = '#fff';
+  c.fillStyle = text === '?' ? '#5b45c9' : '#ff5f93';
+  c.strokeText(text, 0, 0);
+  c.fillText(text, 0, 0);
+  c.restore();
+}
 /** Hearts for whoever is kind to it. */
 function hearts(c: CanvasRenderingContext2D, f: Figure, mood: Mood, w: number, h: number) {
-  if (!f.loaded) return;
-  const { box } = f.loaded;
+  const { box } = f;
+  if (!box) return;
   const k = unitOf(f, w, h);
   const [mx, top] = [w / 2 + ((box.x0 + box.x1) / 2 - f.view[0] - f.view[2] / 2) * k, h / 2 + (box.y0 - f.view[1] - f.view[3] / 2) * k];
   const wide = (box.x1 - box.x0) * k;
@@ -569,7 +652,8 @@ function show(f: Figure, now: number) {
   const [w, h] = [Math.max(1, Math.round(f.width * ratio)), Math.max(1, Math.round(f.height * ratio))];
   if (failed || !start()) return flat(f, w, h);
   // drawn larger and scaled down, which smooths the edges
-  const sharp = Math.min(2, Math.max(1, Math.sqrt(3.4e6 / (w * h))));
+  // (fur has smooth edges already)
+  const sharp = Math.min(furry(f) ? 1.5 : 2, Math.max(1, Math.sqrt((furry(f) ? 9e5 : 3.4e6) / (w * h))));
   if (paint(f, now, w, h, sharp)) hand(f.canvas, w, h, sharp, f);
 }
 /** Keep only the bodies used lately. */
@@ -647,12 +731,13 @@ export function mount(canvas: HTMLCanvasElement, options: SolidOptions, driver?:
     weight: 1, depth: 1, follow: 1, motion: true, drag: true, poke: true, colors: {}, ...options,
     room: options.room ?? (options.art.tall ? 0 : 0.06), view: options.view ?? full(options.art),
     shadow: options.shadow ?? stands(options.art), driver, act: null,
-    canvas, loaded: null, stale: true, seen: false, over: false, dirty: true, used: 0, phase: Math.random() * 20, mood: Object.assign(new Mood(), { clock: Math.random() * 60 }), next: 0, turn: 0,
+    canvas, loaded: null, box: null, stale: true, seen: false, over: false, dirty: true, used: 0, phase: Math.random() * 20, mood: Object.assign(new Mood(), { clock: Math.random() * 60 }), next: 0, turn: 0,
     yaw: 0, pitch: 0, vy: 0, vp: 0, spin: 0, spinning: 0, tip: 0, held: null, jump: 0, gaze: [0, 0], width: canvas.clientWidth, height: canvas.clientHeight, drawn: 0,
   };
   const win = canvas.ownerDocument.defaultView as Window & typeof globalThis;
   const [seen, sized] = observers(win);
   figures.add(f);
+  if (furry(f)) prepare(wake);
   byCanvas.set(canvas, f);
   seen.observe(canvas);
   sized.observe(canvas);
@@ -735,6 +820,7 @@ export function mount(canvas: HTMLCanvasElement, options: SolidOptions, driver?:
     still(size) {
       const out = document.createElement('canvas');
       const [w, h] = [size, Math.round((size * f.view[3]) / f.view[2])];
+      if (furry(f)) knead(Infinity);
       if (failed || !paint(f, performance.now(), w, h, 1.5)) return null;
       hand(out, w, h, 1.5, f);
       return out;

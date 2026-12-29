@@ -9,10 +9,11 @@ export const PLAYS = {
   hug: [2.8, 'Hug'], cuddle: [3.3, 'Cuddle'], kiss: [2.2, 'Blow a kiss'],
   wave: [2.5, 'Wave'], groom: [3.4, 'Groom'], scratch: [2.1, 'Scratch'], yawn: [2.7, 'Yawn'],
   tilt: [2.3, 'Curious'], dance: [3.4, 'Dance'], twirl: [1.5, 'Twirl'], belly: [3.8, 'Belly up'],
+  stretch: [2.6, 'Stretch'], surprise: [1.5, 'Surprised'], sad: [3.2, 'Sad'],
 } as const satisfies Record<string, readonly [number, string]>;
 export type Play = keyof typeof PLAYS;
 /** What it does by itself now and then, when nobody asks for anything. */
-export const MOMENTS: readonly Play[] = ['groom', 'tilt', 'wave', 'scratch', 'yawn', 'dance', 'twirl', 'kiss', 'belly'];
+export const MOMENTS: readonly Play[] = ['groom', 'tilt', 'wave', 'scratch', 'yawn', 'dance', 'twirl', 'kiss', 'belly', 'stretch'];
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -281,6 +282,38 @@ export function posture(m: Mood, { has, leg, side, unit }: Rig, high: number): {
     w.tall += 0.07 * k;
     for (const [i, a] of arms.entries()) limb ? (a.p -= 0.2 * k, a.o += (i === mine ? 2.3 : 1.95) * k, a.s += 0.35 * k) : (a.o += 0.9 * k);
     for (const e of ears) (e.o += 0.3 * k, e.p -= 0.25 * k);
+  }
+  if (play === 'stretch') {
+    // down in front, then up on its toes
+    const [low, high] = [hill(clamp(t / 0.6), 0.35, 0.7), hill(clamp((t - 0.5) / 0.5), 0.4, 0.6)];
+    w.dip += 0.4 * low - 0.12 * high;
+    w.tall += 0.1 * high - 0.07 * low;
+    head.p -= 0.4 * low + 0.2 * high;
+    w.shut = Math.max(w.shut, low, high);
+    for (const a of arms) limb ? (a.p -= 1.3 * low + 0.3 * high, a.o += 2.2 * high, a.s += 0.4 * low + 0.3 * high) : (a.o += 0.9 * high);
+    if (four) for (const i of [0, 1]) legs[i].p -= 0.6 * low;
+    tailUp += 0.6 * low;
+  }
+  if (play === 'surprise') {
+    const jolt = hump(t / 0.3);
+    w.lift += 0.16 * jolt;
+    w.tall += 0.09 * env + 0.05 * jolt;
+    w.dip -= 0.13 * env;
+    w.shut -= 0.6 * env; // eyes wide
+    head.p -= 0.1 * env;
+    mouth = Math.max(mouth, 0.7 * env);
+    for (const e of ears) e.p += 0.2 * env;
+    for (const [i, a] of arms.entries()) limb ? (a.p -= 0.7 * env, a.o += 0.7 * env, fore[i].p -= 0.7 * env) : (a.o += 0.9 * env);
+    tailUp += 0.6 * env;
+  }
+  if (play === 'sad') {
+    head.p += 0.34 * env;
+    head.r += 0.1 * Math.sin(c * 1.6) * env;
+    w.dip += 0.08 * env;
+    w.tall -= 0.05 * env;
+    w.shut = Math.max(w.shut, 0.45 * env);
+    for (const e of ears) (e.o += 0.4 * env, e.p -= 0.2 * env);
+    wag *= 1 - 0.8 * env;
   }
   if (play === 'tilt') {
     const over = (smooth(0.1, 0.25, t) - 2 * smooth(0.45, 0.6, t) + smooth(0.82, 0.96, t)) * way;
