@@ -42,8 +42,7 @@ void main() {
   p += n * nap.y;
   // stiff at the root, laid over towards the tip
   p += (n * h * (1. - .28 * h) + w * h * h * .62 + vec3(0., -.12, 0.) * h * h) * length_;
-  // which piece it is: 1 the head, 2 an arm, 3 a leg, 5 a star, 6 a branch, 0 the rest; feathers next to each other differ a little
-  float piece = bone.x >= 27u ? float(bone.x % 3u) * .13 : fur.w > .5 && bone.x >= 24u && bone.x <= 25u ? float(bone.x) - 19. : bone.x >= 2u && bone.x <= 4u ? 1. : bone.x >= 5u && bone.x <= 10u ? 2. : bone.x >= 11u && bone.x <= 16u ? 3. : 0.;
+  float piece = texelFetch(bones, ivec2(3, int(bone.x)), 0).x; // which one it is, see groom.ts
   vRest = place;
   vN = n;
   vRestN = normal.xyz;
@@ -86,6 +85,7 @@ uniform vec4 lips;  // open, round, smile, tears
 uniform vec2 brows; // cross, high
 uniform vec3 sun;
 uniform vec2 grain; // hairs to a unit, and how much of them is seen from here
+uniform float glow; // how much the extra colour shines
 
 vec3 pen;         // the colour of drawn lines: light on a dark face
 float drawn = 0.; // how much of this spot is such a line
@@ -99,7 +99,7 @@ vec4 eye(vec2 p, float side, float open, vec4 face) {
   float round_ = length(p);
   float px = wide / eyes.z;
   // the lids meet a little under the middle
-  float gate = smoothstep(.12, .5, open);
+  float gate = smoothstep(.26, .42, open);
   float lid = mix(-.35, 1.25, open) - .38 * p.x * p.x * (1. - open) - brows.x * (.22 + .55 * p.x * -side) * step(.2, open) - max(0., -brows.x) * (.1 + .3 * p.x * side);
   float inside = smoothstep(px, -px, round_ - 1.) * smoothstep(-px, px, lid - p.y) * gate;
   if (inside > 0.) {
@@ -182,7 +182,7 @@ vec4 paint(vec2 p) {
   float curve = top - up * .052 * sin(3.14159 * min(1., pow(u * .84, .9))) + .036 * up * u * u * u + (1. - up) * .5 * .02 * (1. - u);
   if (up < 0.) curve = top - .012 + up * .055 * u * u;
   // a wide mouth is one long smile
-  float broad = step(1.5, mouthAt.y) * step(0., up);
+  float broad = max(step(1.5, mouthAt.y), step(reach, -.5)) * step(0., up); // below zero: a small plain smile
   if (broad > 0.) curve = top + up * (.042 * u * u + .03 * smoothstep(.8, 1., u) - .02);
   float jaw = open * mix(.185, .17, o);
   float wideOpen = mix(.122, .085, o) * smoothstep(0., .25, open);
@@ -298,7 +298,22 @@ const SPOT = (cubes = false) => `
   float gloss = 0.;
   c = mix(c, bare, skin);
   c = mix(c, extra, smoothstep(.35, .65, vMore.w));
-  if (vMore.z > 4.5) c = vMore.z > 5.5 ? vec3(.52, .33, .20) * (.8 + .4 * strand) : vec3(1., .79, .22);
+  if (vMore.z > 4.5 && vMore.z < 6.5) c = vMore.z > 5.5 ? vec3(.52, .33, .20) * (.8 + .4 * strand) : vec3(1., .79, .22);
+  if (vMore.z > 8.5) c = mix(mix(vec3(1., .98, .96), vec3(1., .76, .16), dark), vec3(.36, .68, .29), smoothstep(.35, .65, vMore.w));
+  // wings: veins run out from the root and split, with a firm edge
+  float veil = 1.;
+  if (vMore.z > 6.5 && vMore.z < 8.5) {
+    bool clear = vMore.z < 7.5;
+    float r = length(rest.xy), a = atan(rest.x, -rest.y), px = max(fwidth(r), .001);
+    float w = .0045 + px * .5, step_ = clear ? .24 : .3;
+    float k = a / step_ + .22 * sin(r * 5.) + .5;
+    float vein = abs(fract(k) - .5) * step_ * r;
+    float net = max(abs(fract(r * 6.5 + floor(k) * .37) - .5) / 6.5, step(r, .2));
+    float rim_ = smoothstep(.93, .7, abs(vRestN.z));
+    float line_ = max(max(smoothstep(w + px, w - px, vein) * smoothstep(.04, .12, r), smoothstep(w * .7 + px, w * .7 - px, net) * (clear ? .4 : 0.)), rim_ * .8);
+    c = mix(c, clear ? c * vec3(.46, .60, .80) : c * vec3(.62, .45, .55), line_ * (clear ? .95 : .5));
+    if (clear) veil = mix(.42, 1., line_);
+  }
   if (h > 0. && keep < .02) discard;
   vec4 face = vec4(0.);
   if (vMore.z > .5 && vMore.z < 1.5) {
@@ -360,9 +375,11 @@ void main() {${SPOT()}
   float sleek = 1. - max(hairy, step(.02, face.a));
   o += (c * .5 + .5) * sleek * (pow(max(0., dot(n, hv)), 22.) * .20 + .10 * smoothstep(.2, 1., n.y) * edge * 3. + .05 * smoothstep(.3, 1., n.y));
   o += vec3(1., .95, .95) * gloss * (pow(max(0., dot(n, hv)), 46.) * .75 + .10 * smoothstep(.4, 1., n.y));
+  if (vMore.z > 6.5 && vMore.z < 8.5) o = mix(o, c * 1.05 + .04, .45) + pow(max(0., dot(n, hv)), 30.) * .25; // light goes through a wing
+  if (glow > 0.) o = mix(o, c * mix(1., 1.12, n.z) + vec3(.10, .08, .0) * n.z, glow * smoothstep(.35, .65, vMore.w) * step(vMore.z, .9));
   if (face.a > 0. && h <= 0.) o = mix(o, face.rgb * mix(.80, 1.02, lit), face.a);
   // a says how many of the samples in this pixel it takes; each of them is then filled, see SOLID
-  color = vec4(clamp(o, 0., 1.), keep > 0. && h > 0. ? keep : 1.);
+  color = vec4(clamp(o, 0., 1.), keep > 0. && h > 0. ? keep : veil);
 }`;
 
 /** The same animal for the other styles: only colour, slope and depth, which ../solid/shaders.ts then lights in their manner.
@@ -389,7 +406,8 @@ void main() {${SPOT(form === 'cube')}
   float tone = pale > .5 ? 2. : 0.;
   if (skin > .5) tone = 3.;
   if (abs(vMore.w) > .5) tone = 4.;
-  float id = vMore.z > 4.5 ? 246. : 40. + vMore.z * 48. + (vRest.x < 0. ? 0. : 24.) * step(1.5, vMore.z) + tone * 4.;
+  if (glow > 0. && vMore.w > .5 && vMore.z < .9) kind = 6;
+  float id = vMore.z > 6.5 ? 236. + floor(vMore.z) + tone * .1 : vMore.z > 4.5 ? 246. : 40. + vMore.z * 48. + (vRest.x < 0. ? 0. : 24.) * step(1.5, vMore.z) + tone * 4.;
   if (kind != 6) {
     vec3 vP = ${form === 'cube' ? `vRest / ${CUBE} * 4.5454545 + vec3(-24., 24., 2.2727273) + 2.2727273` : 'vRest * 62.'};
     ${look.grain ?? ''}

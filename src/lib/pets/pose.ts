@@ -6,6 +6,8 @@ import { clamp, mix, smooth } from './clay.ts';
 import type { V3 } from './clay.ts';
 import { along, cross, frame, knee, reach, times, turned, unit } from './frames.ts';
 import type { Frame } from './frames.ts';
+import { crawl, limbed } from './crawl.ts';
+import type { Crawl } from './crawl.ts';
 import { feathered, soar } from './soar.ts';
 import type { Perch } from './soar.ts';
 export { reach, rows, times, turned } from './frames.ts';
@@ -32,6 +34,8 @@ export interface Stance {
   ears: [[back: number, out: number], [back: number, out: number]];
   /** Wings and all that, see soar.ts. */
   bird?: Perch;
+  /** All its limbs, see crawl.ts. */
+  critter?: Crawl;
 }
 export interface Face {
   /** Eyes, left and right on the picture: 1 open, 0 closed. */
@@ -131,6 +135,7 @@ export interface Extra {
 /** From a mood to a stance and a face. */
 export function hold(m: Mood, more: Extra, kind: Kind): { stance: Stance; face: Face; whole: Whole } {
   if (kind.bird) return soar(m, more, kind);
+  if (kind.critter) return crawl(m, more, kind);
   const { clock: c, cuddle, hug, t, play, sleep, look, run } = m;
   const w: Whole = { turn: 0, dip: 0, lean: 0, lift: 0, tall: 0 };
   const go = clamp(m.stride);
@@ -361,6 +366,13 @@ export function hold(m: Mood, more: Extra, kind: Kind): { stance: Stance; face: 
     f.mouth = Math.max(f.mouth, 0.4 * hill(t, 0.5, 0.6));
     for (const e of ears) e[0] -= 0.3 * bow;
   }
+  if (play === 'wink') {
+    const k = smooth(0.16, 0.28, t) * (1 - smooth(0.76, 0.9, t));
+    f.open[mine] = 1 - k;
+    head[5] += way * 0.2 * k;
+    f.mouth = Math.max(f.mouth, 0.4 * k);
+    shut = 0;
+  }
   if (play === 'surprise') {
     const jolt = hump(t / 0.3);
     w.lift += 0.3 * jolt;
@@ -470,6 +482,7 @@ const SHOULDER: V3 = [0.185, 0.17, 0.13];
 /** Every bone, in the body. */
 export function bones(s: Stance, kind: Kind, start: readonly V3[], clock = 0, lively = 0): Frame[] {
   if (s.bird) return feathered(s, kind);
+  if (s.critter) return limbed(s, kind);
   const out: Frame[] = Array.from({ length: BONES });
   const hips = turned(s.hips);
   out[BONE.hips] = hips;

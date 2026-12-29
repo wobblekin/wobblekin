@@ -44,10 +44,15 @@ export const knee = (a: V3, b: V3, one: number, two: number, side: V3): V3 => {
   const out = unit([side[0] - y[0] * off, side[1] - y[1] * off, side[2] - y[2] * off]);
   return [a[0] + y[0] * on + out[0] * near, a[1] + y[1] * on + out[1] * near, a[2] + y[2] * on + out[2] * near];
 };
-/** The bones as rows for the graphics card, from the piece they were modelled in to the body. */
+/** The same bone on the other side. */
+export const flipped = (m: Frame): Frame => Float32Array.of(m[0], -m[1], -m[2], -m[3], m[4], m[5], -m[6], m[7], m[8], -m[9], m[10], m[11]);
+/** What is not there lies far out of the picture. */
+export const NONE: Frame = Float32Array.of(1e-4, 0, 0, 0, 1e-4, 0, 0, 0, 1e-4, 0, -90, 0);
+/** Four of them to a bone: three rows from the piece it was modelled in to the body, and which piece that is. */
+export const ROW = 16;
 export function rows(all: readonly Frame[], start: readonly V3[], into: Float32Array) {
   all.forEach((m, b) => {
     const [x, y, z] = start[b];
-    for (let r = 0; r < 3; r++) into.set([m[r], m[3 + r], m[6 + r], m[9 + r] - m[r] * x - m[3 + r] * y - m[6 + r] * z], b * 12 + r * 4);
+    for (let r = 0; r < 3; r++) into.set([m[r], m[3 + r], m[6 + r], m[9 + r] - m[r] * x - m[3 + r] * y - m[6 + r] * z], b * ROW + r * 4);
   });
 }

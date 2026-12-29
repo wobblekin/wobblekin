@@ -5,7 +5,7 @@ import { BONE, LONG, MOST, TAIL } from './body.ts';
 import type { Kind } from './body.ts';
 import { clamp, mix, smooth } from './clay.ts';
 import type { V3 } from './clay.ts';
-import { along, cross, frame, knee, reach, times, turned, unit } from './frames.ts';
+import { NONE, along, cross, flipped, frame, knee, reach, times, turned, unit } from './frames.ts';
 import type { Frame } from './frames.ts';
 import type { Extra, Face, Stance, Whole } from './pose.ts';
 
@@ -299,6 +299,13 @@ export function soar(m: Mood, more: Extra, kind: Kind): { stance: Stance; face: 
     shut = Math.max(shut, k);
     f.mouth = Math.max(f.mouth, 0.3 * k);
   }
+  if (play === 'wink') {
+    const k = smooth(0.16, 0.28, t) * (1 - smooth(0.76, 0.9, t));
+    f.open[mine] = 1 - k;
+    head[5] += way * 0.2 * k;
+    f.mouth = Math.max(f.mouth, 0.5 * k);
+    shut = 0;
+  }
   if (play === 'surprise') {
     const jolt = hump(t / 0.3);
     w.lift += 0.28 * jolt;
@@ -435,8 +442,6 @@ export function soar(m: Mood, more: Extra, kind: Kind): { stance: Stance; face: 
 
 /* ── From a stance to bones ── */
 
-/** The same bone on the other side. */
-const flipped = (m: Frame): Frame => Float32Array.of(m[0], -m[1], -m[2], -m[3], m[4], m[5], -m[6], m[7], m[8], -m[9], m[10], m[11]);
 const plus = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const swing = (a: V3, b: V3, angle: number): [V3, V3] => { const [c, s] = [Math.cos(angle), Math.sin(angle)]; return [[0, 1, 2].map((i) => a[i] * c + b[i] * s) as unknown as V3, [0, 1, 2].map((i) => b[i] * c - a[i] * s) as unknown as V3]; };
 const about = (axis: V3, v: V3, angle: number): V3 => {
@@ -513,8 +518,6 @@ function wingOf(b: Bird, [open, up, fore, flat, fan, bend]: Wing, chest: Frame, 
   return out;
 }
 
-/** What is not there lies far out of the picture. */
-const NONE: Frame = Float32Array.of(1e-4, 0, 0, 0, 1e-4, 0, 0, 0, 1e-4, 0, -90, 0);
 /** Every bone of a bird, in the body. */
 export function feathered(s: Stance, kind: Kind): Frame[] {
   const b = kind.bird!;
