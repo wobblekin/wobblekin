@@ -300,7 +300,9 @@ export function crawl(m: Mood, more: Extra, kind: Kind): { stance: Stance; face:
     head[5] += 0.05 * Math.sin(c * 1.6) * env;
     perk(-env);
     roles('wing', (h) => { h.out -= 0.5 * env; });
-    both(env, 0.25, 0.3);
+    // long arms lie on the ground, short ones hang
+    if (b.limbs[hand]?.role === 'tentacle') both(env, 1.15, 0.95, 0.1);
+    else both(env, 0.25, 0.3);
     f.cross = -0.85 * env;
     f.brow = 0.5 * env;
     f.smile = mix(1, -1, env);
