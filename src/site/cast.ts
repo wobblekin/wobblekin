@@ -12,7 +12,7 @@ import { kindOf, looks, stylesOf } from './looks.ts';
 import type { FlatKind } from './looks.ts';
 import { PLACES, builtFor, mock } from './places.ts';
 import type { Mock, PlaceId } from './places.ts';
-import { chaseCode, copyChase, copySolid, isSolid, plays, recall, release, solid, solidCode, solidEngine, solidList, tell } from './solids.ts';
+import { chaseCode, copyChase, copySolid, isSolid, lookFor, looksFor, plays, recall, release, solid, solidCode, solidEngine, solidList, tell } from './solids.ts';
 import type { AnyStyle, ChaseChoice, SolidChoice } from './solids.ts';
 import { tint } from './tints.ts';
 import { $, button, choices, copy, reveal, well, whenNear, wireDialog } from './ui.ts';
@@ -20,12 +20,14 @@ import { $, button, choices, copy, reveal, well, whenNear, wireDialog } from './
 interface Tile { tile: HTMLElement; art: HTMLElement; c: CharacterInfo; seen: boolean; solid?: Solid }
 const tiles = new Map<string, Tile>();
 const shelves = new Map<string, HTMLElement>();
-const state: { style: AnyStyle; group: string } = { style: 'toy', group: 'All' };
+const state: { style: AnyStyle; group: string } = { style: 'fluffy', group: 'All' };
 /** The last choice of each kind, for when you switch back. */
-const last: Record<FlatKind, StyleId> & { solid: SolidId } = { drawn: 'doodle', craft: 'patch', solid: 'toy' };
+const last: Record<FlatKind, StyleId> & { solid: SolidId } = { drawn: 'doodle', craft: 'patch', solid: 'fluffy' };
 type Kind = keyof typeof last;
 const KINDS: [Kind, string][] = [['drawn', 'Drawn'], ['craft', 'Crafted'], ['solid', '3D']];
 const drawn = () => state.style as StyleId;
+/** The 3D style a drawing is really shown in. */
+const inRound = (id: string) => lookFor(id, state.style as SolidId);
 let onChange = () => {};
 export const whenCastChanges = (fn: () => void) => (onChange = fn);
 export const castState = () => ({ id: open?.id, style: state.style, group: state.group });
@@ -79,7 +81,7 @@ const heavy = (t: Tile) => !!t.c.tall && !isSolid(state.style) && !!STYLES[state
 function paint(t: Tile, wiggle = false, awake = !heavy(t)) {
   if (isSolid(state.style)) {
     // the same canvas takes the next style
-    if (t.solid) t.solid.set({ look: state.style });
+    if (t.solid) t.solid.set({ look: lookFor(t.c.id, state.style) });
     else t.solid = solid(t.art, t.c.id, state.style, { drag: false, poke: false });
     return;
   }
@@ -202,8 +204,9 @@ function controls(open: Draft) {
   if (flat) $('sheet-looks').replaceChildren(...looks(open.id, drawn(), pick, stylesOf(kindOf(drawn()))));
   else {
     const who = tiles.get(open.id)!.c.tall ? 'cat' : open.id;
-    $('sheet-looks').replaceChildren(...solidList.map(([s, label], i) => button(`<i></i><span>${label}</span>`, () => pick(s, i), { 'aria-pressed': s === state.style })));
-    faces = solidList.map(([s], i) => solid($('sheet-looks').children[i].firstElementChild!, who, s, { drag: false, poke: false }));
+    const list = looksFor(who);
+    $('sheet-looks').replaceChildren(...list.map(([s, label], i) => button(`<i></i><span>${label}</span>`, () => pick(s, i), { 'aria-pressed': s === inRound(who) })));
+    faces = list.map(([s], i) => solid($('sheet-looks').children[i].firstElementChild!, who, s, { drag: false, poke: false }));
   }
   choices($('sheet-kinds'), KINDS, (kind) => pick(last[kind], -1))(flat ? kindOf(drawn()) : 'solid');
   for (const el of document.querySelectorAll<HTMLElement>('#sheet [data-for]')) el.hidden = (el.dataset.for === 'solid') === !!flat;
@@ -244,7 +247,7 @@ function controls(open: Draft) {
 function render() {
   if (!open) return;
   roam(open);
-  if (isSolid(state.style)) return renderSolid(open, state.style);
+  if (isSolid(state.style)) return renderSolid(open, inRound(open.id));
   figure?.it.stop();
   figure = null;
   if (place) {
@@ -259,10 +262,10 @@ function render() {
 }
 /** Send the open drawing out on to the page, or call it back. It keeps running when the dialog closes. */
 function roam(d: Draft) {
-  const next = chases(d) ? JSON.stringify([d.id, state.style, chaseOptions(d)]) : '';
+  const next = chases(d) ? JSON.stringify([d.id, inRound(d.id), chaseOptions(d)]) : '';
   if (next === running) return;
   running = next;
-  if (next && isSolid(state.style)) release(d.id, state.style, chaseOptions(d));
+  if (next && isSolid(state.style)) release(d.id, inRound(d.id), chaseOptions(d));
   else recall();
   $('recall').hidden = !next;
 }
@@ -339,7 +342,7 @@ function startSheet() {
     $('recall').hidden = true;
   });
   $('sheet-reset').addEventListener('click', () => open && show(open.id));
-  $('sheet-copy').addEventListener('click', () => open && (isSolid(state.style) ? chases(open) ? copyChase(open.id, state.style, moving, chaseOptions(open)) : copySolid(open.id, state.style, moving, solidOptions(open)) : copy(code(open).text, place ? `Copied the section with ${nameOf(open)}` : `Copied ${nameOf(open)} as ${FORMATS[format].label}`)));
+  $('sheet-copy').addEventListener('click', () => open && (isSolid(state.style) ? chases(open) ? copyChase(open.id, inRound(open.id), moving, chaseOptions(open)) : copySolid(open.id, inRound(open.id), moving, solidOptions(open)) : copy(code(open).text, place ? `Copied the section with ${nameOf(open)}` : `Copied ${nameOf(open)} as ${FORMATS[format].label}`)));
   $('dl-svg').addEventListener('click', () => open && save(open.id, new Blob([draw(open.id, options(open))], { type: 'image/svg+xml' }), 'svg'));
   $('dl-png').addEventListener('click', async () => {
     if (!open) return;
@@ -354,7 +357,7 @@ function startSheet() {
   });
 }
 function save(id: string, blob: Blob, ext: 'svg' | 'png') {
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${id}-${state.style}.${ext}` });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${id}-${isSolid(state.style) ? inRound(id) : state.style}.${ext}` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

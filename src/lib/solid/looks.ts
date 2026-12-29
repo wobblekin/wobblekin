@@ -1,6 +1,6 @@
 import type { Build } from './model.ts';
 
-export type SolidId = 'clay' | 'comic' | 'toy' | 'plush' | 'balloon' | 'paper' | 'brick' | 'sketch';
+export type SolidId = 'fluffy' | 'clay' | 'comic' | 'toy' | 'plush' | 'balloon' | 'paper' | 'brick' | 'sketch';
 export interface Look {
   label: string;
   build: Build;
@@ -18,8 +18,8 @@ export interface Look {
   grain?: string;
 }
 
-/** The three-dimensional styles. Each is a way to build the body and a way to light it. */
-export const SOLIDS: Record<SolidId, Look> = {
+/** Each is a way to build the body and a way to light it. */
+const LOOKS: Record<Exclude<SolidId, 'fluffy'>, Look> = {
   clay: {
     label: 'Clay', build: 'puff', fat: 1,
     grain: `
@@ -139,4 +139,10 @@ export const SOLIDS: Record<SolidId, Look> = {
       if (eye) col = mix(ink, vec3(1.), smoothstep(.94, .96, dot(n, H)));
       if (line) col = ink;`,
   },
+};
+/** The three-dimensional styles. */
+export const SOLIDS: Record<SolidId, Look> = {
+  // animals that were modelled by hand: see ../pets. Whoever has no such body yet is shown as a toy
+  fluffy: { ...LOOKS.toy, label: 'Fluffy' },
+  ...LOOKS,
 };

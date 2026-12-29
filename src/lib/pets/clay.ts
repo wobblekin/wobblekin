@@ -60,8 +60,8 @@ export const STRIDE = 32;
 export const LONGEST = 0.12;
 
 const BLOCK = 4;
-/** Find the skin of a body. `step` is how far its corners are apart. */
-export function sculpt(parts: readonly Part[], low: V3, high: V3, step: number): Body {
+/** Find the skin of a body, a little at a time. `step` is how far its corners are apart. */
+export function* sculpt(parts: readonly Part[], low: V3, high: V3, step: number): Generator<void, Body> {
   const size = [0, 1, 2].map((i) => Math.ceil((high[i] - low[i]) / step / BLOCK) * BLOCK + 1);
   const [nx, ny, nz] = size;
   const grid = new Float32Array(nx * ny * nz).fill(1e3);
@@ -81,6 +81,7 @@ export function sculpt(parts: readonly Part[], low: V3, high: V3, step: number):
     if (least > reach * 1.4 || join(parts, x, y, z) < -reach * 1.8) continue;
     const use = parts.filter((p, n) => far[n] < Math.max(least, 0) + reach * 2 + p.k);
     blocks.push([i, j, k, use]);
+    if (blocks.length % 24 === 0) yield;
     for (let c = k; c <= k + BLOCK; c++) for (let b = j; b <= j + BLOCK; b++) for (let a = i; a <= i + BLOCK; a++) {
       const s = spot(a, b, c);
       if (grid[s] === 1e3) grid[s] = join(use, low[0] + a * step, low[1] + b * step, low[2] + c * step);
@@ -92,7 +93,9 @@ export function sculpt(parts: readonly Part[], low: V3, high: V3, step: number):
   const owners: Part[][] = [];
   const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   const v = new Float32Array(8);
+  let turns = 0;
   for (const [i0, j0, k0, use] of blocks) for (let k = k0; k < k0 + BLOCK; k++) for (let j = j0; j < j0 + BLOCK; j++) for (let i = i0; i < i0 + BLOCK; i++) {
+    if (++turns % 8000 === 0) yield;
     let inside = 0;
     for (let c = 0; c < 8; c++) if ((v[c] = grid[spot(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))]) < 0) inside++;
     if (!inside || inside === 8) continue;
@@ -113,6 +116,7 @@ export function sculpt(parts: readonly Part[], low: V3, high: V3, step: number):
     else tris.push(a, c, b, a, d, c);
   };
   for (const key of ids.keys()) {
+    if (++turns % 4000 === 0) yield;
     const [i, j, k] = [key % nx, Math.floor(key / nx) % ny, Math.floor(key / nx / ny)];
     const here = grid[key] < 0;
     const id = (a: number, b: number, c: number) => ids.get(spot(i - a, j - b, k - c));
@@ -126,6 +130,7 @@ export function sculpt(parts: readonly Part[], low: V3, high: V3, step: number):
   const [f32, i8, u8] = [new Float32Array(corners), new Int8Array(corners), new Uint8Array(corners)];
   const e = step * 0.35;
   for (let n = 0; n < count; n++) {
+    if (n % 96 === 95) yield;
     const use = owners[n];
     let [x, y, z] = [places[n * 3], places[n * 3 + 1], places[n * 3 + 2]];
     let [gx, gy, gz] = [0, 0, 0];

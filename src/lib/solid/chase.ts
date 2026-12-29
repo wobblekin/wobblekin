@@ -81,7 +81,7 @@ export function chase({ size = 96, speed = 1, ring = true, ...options }: ChaseOp
     return {
       // one drawn from the side already looks left or right
       yaw: side ? s.heading * 0.94 - (side * Math.PI) / 2 : s.heading * 0.8,
-      pitch: 0.16, twist: s.twist, dip: s.dip, lean: s.lean, lift: s.lift, tall: s.tall, wide: s.wide, shut: s.shut, mood: s.mood, asleep: s.asleep,
+      pitch: 0.16, twist: s.twist, dip: s.dip, lean: s.lean, lift: s.lift, tall: s.tall, wide: s.wide, shut: s.shut, mood: s.mood, asleep: s.asleep, dizzy: s.doing === 'dizzy',
       hit: s.hit < 1 && known ? { x: (sense.x - s.x) / size, y: (sense.y - s.y) / size + (middle - art.size / 2) / art.size, t: s.hit, paw: !!art.limbs } : null,
       slow: s.doing === 'sleep' && s.asleep > 3,
     };

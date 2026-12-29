@@ -39,13 +39,27 @@ let work: ReturnType<typeof cat> | null = null;
 /** Do a little of the modelling. True once it is done. */
 export function knead(ms = 8): boolean {
   if (model) return true;
-  work ??= cat();
   const until = performance.now() + ms;
-  do {
+  while (performance.now() < until) {
+    work ??= cat();
     const { done, value } = work.next();
     if (done) return (model = value), (work = null), true;
-  } while (performance.now() < until);
+  }
   return false;
+}
+
+let asked: (() => void)[] | null = null;
+/** Model it in the gaps between frames, and say when it is done. */
+export function prepare(done: () => void) {
+  if (model) return done();
+  if (asked) return void (asked.includes(done) || asked.push(done));
+  asked = [done];
+  const more = () => {
+    if (!knead(12)) return void setTimeout(more, 4);
+    for (const tell of asked!) tell();
+    asked = null;
+  };
+  more();
 }
 
 export class Groomer {

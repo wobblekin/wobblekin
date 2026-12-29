@@ -91,7 +91,7 @@ const PIECES: Record<'head' | 'torso' | 'arm' | 'leg' | 'tail' | 'nose', { low: 
       skin(x, y, z): Skin {
         const a = Math.abs(x);
         // the angle over the crown, from the brow to the nape
-        let up = Math.atan2(y - 0.0, z);
+        let up = Math.atan2(y, z);
         if (up < -1.2) up += Math.PI * 2;
         const front = smooth(0.05, 0.3, z);
         const stripe = max(
@@ -108,14 +108,13 @@ const PIECES: Record<'head' | 'torso' | 'arm' | 'leg' | 'tail' | 'nose', { low: 
         // fluff in the inner corner of the ear
         const [ex, ey] = earSpace(x, y, z);
         const fluff = inner * smooth(0.2, 0.09, span(ex - 0.375, (ey - 0.4) * 0.8));
-        const bare = inner * (1 - 0.0 * fluff);
         const eye = span((a - EYE.x) / EYE.w, (y - EYE.y) / EYE.h);
         const face = z > 0 ? Math.min(0.45 + 0.55 * smooth(0.9, 1.5, eye), smooth(0.03, 0.16, span(x, (y - NOSE[1]) * 1.2)), 0.3 + 0.7 * smooth(0.08, 0.3, span(x, y + 0.37))) : 1;
         const cheek = smooth(0.52, 0.72, a) * smooth(0.12, -0.05, y);
         const crown = smooth(0.16, 0.02, span(x, z - 0.08)) * smooth(0.45, 0.56, y);
         return {
-          marks: [stripe * (1 - light) * (1 - inner), max(light, fluff), bare * (1 - fluff)],
-          fur: mix(0.026 * face + 0.03 * cheek + 0.022 * crown, 0.004, bare) + 0.1 * fluff,
+          marks: [stripe * (1 - light) * (1 - inner), max(light, fluff), inner * (1 - fluff)],
+          fur: mix(0.026 * face + 0.03 * cheek + 0.022 * crown, 0.004, inner) + 0.1 * fluff,
           way: fluff > 0.3 ? [Math.sign(x) * 0.9, 0.5, 0.5] : inner > 0.5 ? [0, 1, 0] : [x, (y + 0.22) * 1.1, z - 0.75 + 0.2 * a],
         };
       },
@@ -218,18 +217,15 @@ function pads(x: number, y: number, z: number, w: number, l: number) {
   return smooth(1.25, 1, d) * smooth(-0.05, -0.062, y);
 }
 
-/** Model it, one piece at a time, so that whoever asks can rest in between. */
+/** Model it, a little at a time, so that a page can do other things in between. */
 export function* cat(fine = 1): Generator<void, Body> {
   const all: Body[] = [];
   const make = (name: keyof typeof PIECES) => { const { low, high, step, part } = PIECES[name]; return sculpt([part], low, high, step / fine); };
-  all.push(make('head'));
-  yield;
-  all.push(make('nose'), make('torso'), make('tail'));
-  yield;
+  for (const name of ['head', 'nose', 'torso', 'tail'] as const) all.push(yield* make(name));
   for (const name of ['arm', 'leg'] as const) {
-    const right = make(name);
-    // modelled as the left one's bones, seen from outside: x grows away from the body
-    all.push(mirror(right, 0), shifted(right, 3));
+    // modelled as a right one, with the bones of the left
+    const one = yield* make(name);
+    all.push(mirror(one, 0), shifted(one, 3));
     yield;
   }
   return gather(all);
@@ -240,4 +236,3 @@ const shifted = (body: Body, by: number) => mirror({ ...mirror(body, 0) }, by);
 export const WHISKERS: readonly (readonly [from: V3, to: V3, sag: number])[] = [-1, 1].flatMap((s) => ([
   [[0.4 * s, -0.245, 0.46], [0.9 * s, -0.2, 0.42], 0.045], [[0.41 * s, -0.3, 0.44], [0.86 * s, -0.36, 0.42], 0.05], [[0.37 * s, -0.35, 0.44], [0.74 * s, -0.47, 0.44], 0.045],
 ] as [V3, V3, number][]));
-export const surface = head;

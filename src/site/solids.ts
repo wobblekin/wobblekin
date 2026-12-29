@@ -2,7 +2,7 @@ import { STYLES } from '../lib/index.ts';
 import type { StyleId } from '../lib/index.ts';
 import { MOVING, moving, roaming } from '../lib/moving.ts';
 import type { MovingFormat } from '../lib/moving.ts';
-import { PLAYS, SOLIDS, chase, hold, mount, pack, solidArt } from '../lib/solid/index.ts';
+import { PLAYS, SOLIDS, chase, hold, mount, pack, petOf, solidArt } from '../lib/solid/index.ts';
 import type { Chaser, Play, Solid, SolidId, SolidOptions } from '../lib/solid/index.ts';
 import type { MotionId } from '../lib/types.ts';
 import { nameOf, onStill } from './life.ts';
@@ -14,6 +14,9 @@ export type AnyStyle = StyleId | SolidId;
 export const isSolid = (s: string): s is SolidId => s in SOLIDS;
 export const solidList = (Object.keys(SOLIDS) as SolidId[]).map((s) => [s, SOLIDS[s].label] as const);
 export const labelOf = (s: AnyStyle) => (isSolid(s) ? `${SOLIDS[s].label} 3D` : STYLES[s].label);
+/** Only a few drawings have fur of their own so far. The others are shown as toys in that style. */
+export const lookFor = (id: string, look: SolidId): SolidId => (look === 'fluffy' && !petOf(id) ? 'toy' : look);
+export const looksFor = (id: string) => solidList.filter(([s]) => lookFor(id, s) === s);
 onStill(hold);
 
 /** What can be changed about a drawing in 3D. `move` is how all of it moves. */
@@ -27,7 +30,7 @@ export function solid(host: Element, id: string, look: SolidId, options: SolidCh
   const art = solidArt(id, move);
   canvas.style.aspectRatio = `${art.size} / ${art.tall ?? art.size}`;
   host.replaceChildren(canvas);
-  return mount(canvas, { art, look, ...rest });
+  return mount(canvas, { art, look: lookFor(id, look), ...rest });
 }
 
 export const plays = Object.entries(PLAYS).map(([id, [, label]]) => [id as Play, label] as const);
