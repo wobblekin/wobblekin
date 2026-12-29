@@ -14,7 +14,7 @@ export type AnyStyle = StyleId | SolidId;
 export const isSolid = (s: string): s is SolidId => s in SOLIDS;
 export const solidList = (Object.keys(SOLIDS) as SolidId[]).map((s) => [s, SOLIDS[s].label] as const);
 export const labelOf = (s: AnyStyle) => (isSolid(s) ? `${SOLIDS[s].label} 3D` : STYLES[s].label);
-/** Only a few drawings have fur of their own so far. The others are shown as toys in that style. */
+/** Only the animals have fur. The other drawings are shown as toys in that style. */
 export const lookFor = (id: string, look: SolidId): SolidId => (look === 'fluffy' && !petOf(id) ? 'toy' : look);
 export const looksFor = (id: string) => solidList.filter(([s]) => lookFor(id, s) === s);
 onStill(hold);
@@ -50,7 +50,7 @@ export function recall() {
   runner = null;
 }
 export async function chaseCode(format: MovingFormat, id: string, look: SolidId, { move, ...options }: ChaseChoice, short = false) {
-  const { default: text } = await (look === 'fluffy' ? import('virtual:engine/chase-fluffy') : import('virtual:engine/chase'));
+  const { default: text } = await (petOf(id) ? import('virtual:engine/chase-fluffy') : import('virtual:engine/chase'));
   const list = Object.entries({ look, ...options }).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
   return roaming(format, {
     id: `${id}-follows`, engine: short ? `/* the 3D engine, ${Math.round(text.length / 1024)} KB, is in the copy */` : text,
@@ -62,11 +62,11 @@ export const copyChase = async (id: string, look: SolidId, format: MovingFormat,
 
 const engines: { plain?: Promise<string>; fluffy?: Promise<string> } = {};
 /** Fetched when someone shows interest, so that the click itself can copy. */
-export const solidEngine = (look?: SolidId) =>
-  look === 'fluffy' ? (engines.fluffy ??= import('virtual:engine/solid-fluffy').then((m) => m.default)) : (engines.plain ??= import('virtual:engine/solid').then((m) => m.default));
+export const solidEngine = (id = '') =>
+  petOf(id) ? (engines.fluffy ??= import('virtual:engine/solid-fluffy').then((m) => m.default)) : (engines.plain ??= import('virtual:engine/solid').then((m) => m.default));
 export async function solidCode(format: MovingFormat, id: string, look: SolidId, { move, ...options }: SolidChoice = {}, short = false) {
   const art = solidArt(id, move);
-  const text = await solidEngine(look);
+  const text = await solidEngine(id);
   const list = Object.entries({ look, ...options }).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
   return moving(format, {
     id: `${id}-${look}`, name: nameOf(id), ratio: (art.tall ?? art.size) / art.size, width: art.tall ? '100%' : '24rem',

@@ -129,7 +129,8 @@ export function setStyle(s: AnyStyle) {
   state.style = s;
   if (isSolid(s)) {
     last.solid = s;
-    void solidEngine();
+    // the animals bring a larger engine
+    for (const id of ['', 'cat']) void solidEngine(id);
   } else last[kindOf(s)] = s;
   styleRow(isSolid(s) ? 'solid' : kindOf(s));
   $('cast-list').toggleAttribute('data-framed', !isSolid(s) && !!STYLES[s].full);
