@@ -1,6 +1,7 @@
 import { MOMENTS, PLAYS } from '../solid/acts.ts';
 import type { Mood } from '../solid/acts.ts';
-import { BONE, BONES, LONG, START, TAIL } from './cat.ts';
+import { BONE, BONES, LONG, TAIL } from './body.ts';
+import type { Kind } from './body.ts';
 import { clamp, mix, smooth, span } from './clay.ts';
 import type { V3 } from './clay.ts';
 
@@ -81,7 +82,23 @@ const BACK: Stance = {
   paws: [...pair(0.46, 0.72, 0.42, -1.15, 0, -0.35), ...pair(0.42, 0.42, 0.76, -1.3, 0.25, -0.15)], knee: [0.4, 0.8],
   tail: [1.9, 0.05, 1.0, 0.6], ears: [[0, 0.2], [0, 0.2]],
 };
-export const STANCES = { SIT, STAND, BOW, LEAP, CURL, UP, BACK };
+/** Lying on its belly, paws in front, chin low. */
+const LOAF: Stance = {
+  hips: six(0, 0.33, -0.42, 1.4), bend: [-0.05, 0, 0, 0.34], head: six(0, 0.68, 0.34, 0.04),
+  paws: [...pair(0.24, 0.085, 0.72, 0, 0.06), ...pair(0.42, 0.08, -0.12, 0, 0.35)], knee: [-0.4, 1.2],
+  tail: [0.7, 0.1, 1.9, 0.25], ears: [[0, 0], [0, 0]],
+};
+/** For whoever has no legs: flat on the ground, with its neck up. */
+const SLUG: Stance = { ...SIT, hips: six(0, 0.2, 0, 0), bend: [0, 0, 0, 0.2], head: six(0, 1.0, 0.44) };
+/** Plumped down on its bottom like a bear: feet in front, hands on its belly. */
+const PLOP: Stance = {
+  hips: six(0, 0.385, -0.02, 0.0), bend: [0.02, 0, 0, 0.21], head: six(0, 1.27, 0.04),
+  paws: [...pair(0.335, 0.43, 0.3, 0.55, -0.55, 0.3), ...pair(0.29, 0.105, 0.42, -0.35, 0.3)], knee: [0.1, 0.5],
+  tail: [1.15, -0.1, 0.35, 1.75], ears: [[0, 0], [0, 0]],
+};
+export const STANCES = { SIT, PLOP, STAND, BOW, LEAP, CURL, UP, BACK, LOAF, SLUG };
+/** Needs its arms free, so whoever stands on all fours sits up for it. */
+const ARMS = new Set(['swat', 'fury', 'wave', 'groom', 'scratch', 'kiss', 'yawn', 'dance', 'twirl']);
 
 type Deep = number | Deep[];
 const lerp = (a: Deep, b: Deep, k: number): Deep => (Array.isArray(a) ? a.map((v, i) => lerp(v, (b as Deep[])[i], k)) : mix(a, b as number, k));
@@ -104,7 +121,7 @@ export interface Extra {
 }
 
 /** From a mood to a stance and a face. */
-export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance: Stance; face: Face; whole: Whole } {
+export function hold(m: Mood, more: Extra, kind: Kind): { stance: Stance; face: Face; whole: Whole } {
   const { clock: c, cuddle, hug, t, play, sleep, look, run } = m;
   const w: Whole = { turn: 0, dip: 0, lean: 0, lift: 0, tall: 0 };
   const go = clamp(m.stride);
@@ -113,7 +130,13 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
   const way = m.hand;
 
   // which stance, mostly
-  let s = blend(blend(SIT, CURL, sleep * (1 - go)), STAND, smooth(0.05, 0.6, go));
+  const slug = kind.rest === 'SLUG';
+  // sitting up takes a third of a second, however short the act is
+  const rise = play ? Math.min(0.48, 0.34 / PLAYS[play][0]) : 1;
+  const free = Math.max(ARMS.has(play) ? hill(t, rise, 1 - rise) : 0, hug, cuddle) * (1 - go);
+  const own_ = STANCES[kind.rest ?? 'SIT'];
+  const rest = own_ === PLOP ? PLOP : blend(own_, SIT, free);
+  let s = blend(blend(rest, CURL, sleep * (1 - go)), STAND, smooth(0.05, 0.6, go));
   const crouch = m.crouch * (1 - go * 0.5);
   s = blend(s, BOW, crouch);
   const leap = play === 'pounce' ? smooth(0.36, 0.56, t) * (1 - smooth(0.72, 0.92, t)) : 0;
@@ -125,10 +148,20 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
   const stretch = play === 'yawn' ? hill(t, 0.3, 0.75) : 0;
   const bow = play === 'stretch' ? hill(t, 0.3, 0.76) : 0;
   s = blend(s, BOW, bow);
+  if (slug) s = blend(SLUG, { ...SLUG, head: six(0, 0.62, 0.62, 0.1) }, Math.max(sleep, crouch, bow));
   s = structuredClone(s);
+  const high = kind.neck ?? 0;
+  if (high) {
+    // a long neck goes up when it stands, and forwards when it reaches
+    const low = Math.max(sleep * 0.9, bow * 0.6, crouch * 0.5, leap * 0.5, over * 0.7);
+    s.head[1] += high * (1 - low);
+    s.head[2] += high * 0.35 * Math.max(leap, crouch, bow);
+  }
+  const own = kind.tail?.pose;
+  if (own) own.forEach((v, i) => (s.tail[i] = mix(v, s.tail[i], 0.3 * go + 0.5 * sleep)));
   const { hips, bend, head, paws, tail, ears } = s;
   const f: Face = { open: [1, 1], arch: 1, gaze: [clamp(look[0] * 1.9, -1, 1), clamp(look[1] * 2.4, -1, 1)], pupil: 1, mouth: 0, round: 0, smile: 1, cross: 0, brow: 0, dizzy: Number(more.dizzy), tears: 0 };
-  let [wag, fast] = [0.12, 2.1];
+  let [wag, fast] = [own ? 0.05 : 0.12, 2.1];
 
   // it breathes
   const breath = Math.sin(c * (sleep > 0.5 ? 1.7 : 2.6));
@@ -402,7 +435,16 @@ export function hold(m: Mood, more: Extra = { shut: 0, dizzy: false }): { stance
     f.round = 0.6;
     f.smile = -0.4;
   }
+  if (kind.face.sleepy && !more.dizzy) {
+    // asleep unless it has something to do
+    const awake = Math.max(go, play && play !== 'yawn' ? env : 0, crouch);
+    shut = Math.max(shut, 1 - 0.62 * awake);
+    if (shut > 0.9 && !cuddle && !hug) f.arch = -1;
+    if (!awake) f.gaze = [0, 0];
+  }
+  if (slug && over) w.lean += 0.5 * Math.sin(t * Math.PI * 4) * over;
   shut = clamp(Math.max(shut, more.dizzy ? 0 : more.shut));
+  if (kind.face.grin && f.smile > 0.9 && !sleep) f.mouth = Math.max(f.mouth, kind.face.grin);
   f.open = [f.open[0] * (1 - shut), f.open[1] * (1 - shut)];
 
   // the tail is never still
@@ -459,18 +501,19 @@ const knee = (a: V3, b: V3, one: number, two: number, side: V3): V3 => {
 const HIP: V3 = [0.2, -0.05, 0.02];
 const SHOULDER: V3 = [0.185, 0.17, 0.13];
 /** Every bone, in the body. */
-export function bones(s: Stance): Frame[] {
+export function bones(s: Stance, kind: Kind, start: readonly V3[], clock = 0, lively = 0): Frame[] {
   const out: Frame[] = Array.from({ length: BONES });
   const hips = turned(s.hips);
   out[BONE.hips] = hips;
   out[BONE.chest] = times(hips, turned([0, s.bend[3], 0, s.bend[0], s.bend[1], s.bend[2]]));
   out[BONE.head] = turned(s.head);
-  for (const [i, bone] of [BONE.earL, BONE.earR].entries()) out[bone] = times(out[BONE.head], turned([...START[bone], -s.ears[i][0], 0, (i ? 1 : -1) * -s.ears[i][1]]));
+  for (const [i, bone] of [BONE.earL, BONE.earR].entries()) out[bone] = times(out[BONE.head], turned([...start[bone], -s.ears[i][0], 0, (i ? 1 : -1) * -s.ears[i][1]]));
   const flat = clamp(hips[4]);
+  const fat = mix(1, kind.fat ?? 1, 0.8);
   for (const i of [0, 1]) {
     const side = i ? 1 : -1;
     const wrist = turned(s.paws[i]);
-    const from = reach(out[BONE.chest], SHOULDER[0] * side, SHOULDER[1], SHOULDER[2] * flat);
+    const from = reach(out[BONE.chest], SHOULDER[0] * side * fat, SHOULDER[1], SHOULDER[2] * flat);
     const to: V3 = [wrist[9], wrist[10], wrist[11]];
     const arm = i ? BONE.armR : BONE.armL;
     const elbow = knee(from, to, LONG.arm, LONG.fore, [side * 0.5, -0.4, s.knee[0]]);
@@ -479,7 +522,7 @@ export function bones(s: Stance): Frame[] {
     out[arm + 1] = along(elbow, to, front, LONG.fore);
     out[arm + 2] = wrist;
     const foot = turned(s.paws[2 + i]);
-    const hip = reach(hips, HIP[0] * side, HIP[1], HIP[2]);
+    const hip = reach(hips, HIP[0] * side * fat, HIP[1], HIP[2]);
     const at: V3 = [foot[9], foot[10], foot[11]];
     const thigh = i ? BONE.thighR : BONE.thighL;
     const bent = knee(hip, at, LONG.thigh, LONG.shin, [side * 0.25, 0.35, s.knee[1]]);
@@ -489,7 +532,8 @@ export function bones(s: Stance): Frame[] {
     out[thigh + 2] = foot;
   }
   // the tail hangs together: each piece starts where the last one ends
-  let at = reach(hips, 0, -0.2, -0.24);
+  const long = kind.tail?.long ?? 0.05;
+  let at = reach(hips, 0, -0.2, -0.24 * fat);
   let x: V3 = [1, 0, 0];
   for (let i = 0; i < TAIL; i++) {
     const k = i / (TAIL - 1);
@@ -498,14 +542,29 @@ export function bones(s: Stance): Frame[] {
     const z = unit(cross(x, y));
     x = cross(y, z);
     out[BONE.tail + i] = frame(x, y, z, at);
-    at = [at[0] + y[0] * LONG.tail, at[1] + y[1] * LONG.tail, at[2] + y[2] * LONG.tail];
+    at = [at[0] + y[0] * long, at[1] + y[1] * long, at[2] + y[2] * long];
+  }
+  // the neck spans whatever is between the chest and the head
+  out[BONE.neck] = along(reach(out[BONE.head], 0, -0.28, -0.06), reach(out[BONE.chest], 0, 0.16, 0.02), [0, 0.2, 1], LONG.neck);
+  const wings = kind.more?.some((p) => p.bone === 'wing');
+  if (wings) {
+    const beat = 0.12 * Math.sin(clock * 2.2) + lively * 0.6 * Math.sin(clock * 17);
+    for (const i of [0, 1]) out[BONE.more + i] = times(out[BONE.chest], turned([(i ? 0.13 : -0.13) * fat, 0.16, -0.2 * fat, 0, (i ? 1 : -1) * (0.35 - beat), (i ? 1 : -1) * 0.15]));
+    out[BONE.more + 2] = out[BONE.chest];
+  } else {
+    // a trunk hangs from the face and swings after the head
+    let m = times(out[BONE.head], turned([0, -0.17, 0.5, -0.32 - s.head[3] * 0.6 - lively * 0.5, 0, 0]));
+    for (let i = 0; i < 3; i++) {
+      out[BONE.more + i] = m;
+      m = times(m, turned([0, -LONG.more, 0, 0.16 - lively * 0.75 + 0.07 * Math.sin(clock * 1.9 - i), 0, 0.09 * Math.sin(clock * 1.4 - i * 0.8) - s.head[4] * 0.12]));
+    }
   }
   return out;
 }
 /** The bones as rows for the graphics card, from the piece they were modelled in to the body. */
-export function rows(all: readonly Frame[], into: Float32Array) {
+export function rows(all: readonly Frame[], start: readonly V3[], into: Float32Array) {
   all.forEach((m, b) => {
-    const [x, y, z] = START[b];
+    const [x, y, z] = start[b];
     for (let r = 0; r < 3; r++) into.set([m[r], m[3 + r], m[6 + r], m[9 + r] - m[r] * x - m[3 + r] * y - m[6 + r] * z], b * 12 + r * 4);
   });
 }
