@@ -41,7 +41,7 @@ const cut = (from: string, line: string) => `background: linear-gradient(var(--i
 add({
   id: 'hero-engraved', kind: 'Heroes', fine: true, name: 'Banknote with a live lion', tags: 'bank finance wealth insurance law heritage money guilloche engraving print 3d webgl creature lion etching interactive', height: 900, fonts: ['bodoni'], body: 'geist',
   palette: { bg: '#dce8dc', ink: '#0f3a2c', accent: '#b3271e', soft: '#bfd3c1' },
-  creature: { id: 'lion', options: "{ print: 'lines', backdrop: false, turn: 12, ...(canvas.clientWidth > 1152 ? { zoom: 1.27, shift: [0.27, -0.09], gap: 4.6 } : { zoom: 1.2, shift: [0.04, -0.02], gap: 3.4 }), follow: 0.8, ready: () => canvas.animate({ opacity: [0, 1] }, 1400) }" },
+  creature: { id: 'lion', options: "{ print: 'lines', backdrop: false, turn: 12, ...(canvas.clientWidth > 1152 ? { zoom: 1.1, shift: [0.27, -0.05], gap: 4.6 } : { zoom: 1.08, shift: [0.04, 0], gap: 3.4 }), follow: 0.8, ready: () => canvas.animate({ opacity: [0, 1] }, 1400) }" },
   css: ({ p }) => `${base(p)}${button('var(--ink)', 'var(--bg)')}${bar}
     --band: 2.75rem; --in: 1rem;
     box-sizing: border-box; height: 56.25rem; padding: calc(var(--in) + var(--band));
