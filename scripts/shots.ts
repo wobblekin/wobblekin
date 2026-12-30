@@ -1,4 +1,5 @@
 // Takes the pictures that the pages for search and the link previews use: every section, creature and type of drawing, 1200 by 630.
+// `stills` takes the small creatures one by one, on nothing, 480 by 480: the pages and the home page show these until the live ones are ready.
 // node scripts/shots.ts [id ...]   Needs Chrome or Chromium: set CHROME to its path if it has another name.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,8 +11,11 @@ import { characters, draw } from '../src/lib/index.ts';
 import { moving } from '../src/lib/moving.ts';
 import { build, sections, toHtml } from '../src/sections/index.ts';
 import { engine } from './engine.ts';
-import { sizes } from './pages/site.ts';
-import { DRAWINGS } from './pages/words.ts';
+import { pack, solidArt } from '../src/lib/solid/index.ts';
+import { HERDS, herdStill, isHerd } from '../src/site/creatures.ts';
+import { tint } from '../src/site/tints.ts';
+import { herdPreview, sizes } from './pages/site.ts';
+import { DRAWINGS, HERD_WORDS } from './pages/words.ts';
 
 const [W, H] = [1200, 630];
 const only = process.argv.slice(2);
@@ -42,6 +46,8 @@ const page = (body: string, css = '') => `<!doctype html><meta charset="utf-8"><
 const jobs: Job[] = [];
 for (const s of sections) jobs.push({ id: s.id, html: page(toHtml(build(s.id), s.creature ? (await engine(s.creature.id)).code : ''), `body{background:${s.palette.bg}}`), height: s.height, settle: s.creature ? 4500 : 2200 });
 for (const b of BEASTS) jobs.push({ id: `creature-${b.id}`, html: page(moving('html', { id: b.id, name: b.name, ratio: H / W, width: '100%', options: '{}', engine: (await engine(b.id)).code }), 'body{background:#111}canvas{width:100vw!important;height:100vh!important;aspect-ratio:auto!important}'), height: 756, settle: 4500 });
+const fluffy = (await engine('solid-fluffy')).code;
+for (const h of HERDS) jobs.push({ id: `herd-${HERD_WORDS[h][0]}`, html: page(herdPreview(h, fluffy), `body{background:${tint(h)}}`), height: 756, settle: 14000 });
 const SOFT = ['#dcebff', '#ffe9d1', '#e0f3dd', '#ffe1e6', '#ece4ff', '#fff2c2'];
 Object.entries(DRAWINGS).forEach(([type, [slug]], i) => {
   const all = characters.filter((c) => c.group === type);
@@ -53,16 +59,40 @@ Object.entries(DRAWINGS).forEach(([type, [slug]], i) => {
       : `body{background:${SOFT[i % 6]};box-sizing:border-box;padding:40px 60px;grid-template-columns:repeat(5,1fr);gap:44px 36px;align-items:center}svg{display:block;width:100%;height:auto}`),
   });
 });
-/** The library in one picture: its name beside six sections. It needs their pictures, so it comes last. */
+/** The sections in one picture, and the creatures in another: a name beside six of them. They need the other pictures, so they come last. */
 const wall = ['hero-wallet', 'signin-peek', 'hero-rails', 'footer-night', 'lost-404', 'pricing-sizes'].map((id) => `<img src="${new URL(`${id}.jpg`, out).href}">`).join('');
-const home: Job = {
-  id: 'home', height: H, settle: 900,
+const components: Job = {
+  id: 'components', height: H, settle: 900,
   html: page(`<div><h1>Wobblekin</h1><p>A component library you can pick up and play with</p></div><section>${wall}</section>`, `
     body{background:#fafafa;color:#171717;grid-template-columns:470px 1fr;align-items:center;font:500 34px/1.25 'Instrument Sans',system-ui,sans-serif;letter-spacing:-.02em;height:100vh;overflow:hidden}
     div{padding-left:64px}h1{margin:0 0 18px;font-size:76px;font-weight:700;letter-spacing:-.045em;line-height:1}p{margin:0;color:#6b6b6b;max-width:12em}
     section{display:grid;grid-template-columns:repeat(2,440px);gap:18px;rotate:-7deg;translate:60px 0}img{display:block;width:440px;height:231px;border-radius:18px}
     @font-face{font-family:'Instrument Sans';src:url('${new URL('../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wdth-normal.woff2', import.meta.url).href}');font-weight:400 700}`),
 };
+
+const friends = ['cat', 'octopus', 'hummingbird', 'red-panda', 'penguin', 'fox'].map((id) => `<img src="${new URL(`../public/${herdStill(id)}`, import.meta.url).href}" style="background:${tint(characters.find((c) => c.id === id)!.group)}">`).join('');
+const home: Job = {
+  id: 'home', height: H, settle: 900,
+  html: components.html.replace('A component library you can pick up and play with', 'Live 3D creatures for your website').replace(wall, friends).replace('</style>', 'section{grid-template-columns:repeat(3,270px)}img{width:270px;height:270px}</style>'),
+};
+const last = [components, home];
+
+/** The small creatures, a few at a time on each page: an engine draws one after the other. */
+async function stills(ids: string[]) {
+  const file = join(work, `stills-${ids[0]}.html`);
+  writeFileSync(file, `<!doctype html><meta charset="utf-8"><script>Math.random = () => 0.3;\n${fluffy}\nconst cast = {${ids.map((id) => `"${id}": ${JSON.stringify(pack(solidArt(id)))}`).join(',')}};
+    const still = (id) => { const it = Wobblekin.show(document.createElement('canvas'), { look: 'fluffy', art: cast[id], motion: false }); const out = it.still(480); it.stop(); return out && out.toDataURL('image/webp', 0.86); };</script>`);
+  const { targetId } = await browser('Target.createTarget', { url: `file://${file}`, newWindow: true });
+  const tab = await connect(`ws://127.0.0.1:${port}/devtools/page/${targetId as string}`);
+  await wait(500);
+  for (const id of ids) {
+    const { result } = await tab('Runtime.evaluate', { expression: `still('${id}')`, returnByValue: true });
+    const { value } = result as { value?: string };
+    if (!value?.startsWith('data:image/webp')) throw new Error(`${id} was not drawn: is there WebGL 2?`);
+    writeFileSync(new URL(`../public/${herdStill(id)}`, import.meta.url), Buffer.from(value.split(',')[1], 'base64'));
+  }
+  await browser('Target.closeTarget', { targetId });
+}
 
 const taken = sizes();
 async function take(job: Job) {
@@ -72,7 +102,7 @@ async function take(job: Job) {
   const tab = await connect(`ws://127.0.0.1:${port}/devtools/page/${targetId as string}`);
   const ask = async (expression: string) => ((await tab('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result as { value: number }).value;
   // as wide as a laptop, or wider for a tall section, so that all of it fits: some grow again when they get wider
-  let height = job.id.startsWith('type-') || job.id === 'home' ? H : Math.max(756, job.height);
+  let height = job.id.startsWith('type-') || last.includes(job) ? H : Math.max(756, job.height);
   const size = async () => tab('Emulation.setDeviceMetricsOverride', { width: Math.round((height * W) / H), height, deviceScaleFactor: 1, mobile: false });
   await size();
   await tab('Page.navigate', { url: `file://${file}` });
@@ -89,16 +119,21 @@ async function take(job: Job) {
   const width = Math.round((height * W) / H);
   const clip = { x: 0, y: 0, width, height };
   for (const [format, name, wide, quality] of [['jpeg', `${job.id}.jpg`, W, 82], ['webp', `${job.id}-800.webp`, 800, 78]] as const) {
-    if (job.id === 'home' && format === 'webp') continue;
+    if (last.includes(job) && format === 'webp') continue;
     const { data } = await tab('Page.captureScreenshot', { format, quality, clip: { ...clip, scale: wide / width } });
     writeFileSync(new URL(name, out), Buffer.from(data as string, 'base64'));
   }
-  if (sections.some((s) => s.id === job.id) || job.id.startsWith('creature-')) taken[job.id] = [width, height];
+  if (sections.some((s) => s.id === job.id) || /^(creature|herd)-/.test(job.id)) taken[job.id] = [width, height];
   await browser('Target.closeTarget', { targetId });
+}
+if (!only.length || only.includes('stills')) {
+  mkdirSync(new URL('../public/creatures/fluffy/', import.meta.url), { recursive: true });
+  const all = characters.filter((c) => isHerd(c.group)).map((c) => c.id);
+  await Promise.all([0, 1, 2, 3].map((n) => stills(all.filter((_, i) => i % 4 === n))));
 }
 const queue = jobs.filter((j) => !only.length || only.includes(j.id));
 await Promise.all(Array.from({ length: 6 }, async () => { for (let job = queue.shift(); job; job = queue.shift()) await take(job); }));
-if (!only.length || only.includes('home')) await take(home);
+for (const job of last) if (!only.length || only.includes(job.id)) await take(job);
 writeFileSync(new URL('sizes.json', out), `{\n${Object.entries(taken).sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, s]) => `  "${id}": [${s.join(', ')}]`).join(',\n')}\n}\n`);
 chrome.kill();
 await wait(400);

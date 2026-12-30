@@ -11,9 +11,9 @@ export { BEASTS };
 const poster = (id: string) => `creatures/${id}.webp`;
 export interface Lair { beast(): Beast; coat(): number; pick(id: string, coat?: number): void; stage(): Stage | null }
 
-export function lair(host: HTMLElement, first: string, changed: (b: Beast, coat: number) => void = () => {}): Lair {
+export function lair(host: HTMLElement, first: string, coat = 0, changed: (b: Beast, coat: number) => void = () => {}): Lair {
   let now = BEASTS.find((b) => b.id === first) ?? BEASTS[0];
-  let coat = 0;
+  coat = Math.min(coat, now.coats.length - 1);
   host.innerHTML = `<img alt="" class="lair-still"><canvas role="img"></canvas>
     <div class="lair-text"><h1></h1><div class="lair-do"></div></div>`;
   const [still, canvas] = [host.querySelector('img')!, host.querySelector('canvas')!];

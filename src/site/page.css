@@ -43,6 +43,8 @@
 .drawings img { display: block; width: 100%; height: auto; padding: 14% 14% 6%; }
 .drawings.wide li { overflow: hidden; }
 .drawings.wide img { padding: 1.5rem 0 0; }
+.drawings.herd li { background: var(--ground); }
+.drawings.herd img { padding: 6% 6% 0; }
 .drawings div { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0.5rem 0.4rem 0.9rem; font-size: 0.875rem; font-weight: 500; }
 .drawings div a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.5rem; color: var(--quiet); }
 @media (hover: hover) { .drawings div a:hover { color: var(--ink); } }

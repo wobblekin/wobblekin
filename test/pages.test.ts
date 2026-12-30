@@ -5,7 +5,9 @@ import { BEASTS } from '../src/lib/beasts/index.ts';
 import { TYPES, characters } from '../src/lib/index.ts';
 import { FONTS, sections } from '../src/sections/index.ts';
 import { APPS, ORIGIN, appHead, fillPage, fillPreview, makeSite, sizes } from '../scripts/pages/site.ts';
-import { CATEGORIES, CREATURES, DRAWINGS, SECTIONS } from '../scripts/pages/words.ts';
+import { CATEGORIES, CREATURES, DRAWINGS, HERD_WORDS, SECTIONS } from '../scripts/pages/words.ts';
+import { HERDS, isHerd } from '../src/site/creatures.ts';
+import { FRIENDS } from '../src/site/tiles.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const site = await makeSite(async (id) => `var Wobblekin = '${id}';`);
@@ -20,6 +22,8 @@ test('every section, type and creature has its words, and nothing else has', () 
   same(CATEGORIES.flatMap((c) => c.ids), sections.map((s) => s.id));
   same(Object.keys(DRAWINGS), TYPES);
   same(Object.keys(CREATURES), BEASTS.map((b) => b.id));
+  same(Object.keys(HERD_WORDS), [...HERDS]);
+  for (const h of HERDS) for (const id of HERD_WORDS[h][5]) assert.equal(characters.find((c) => c.id === id)?.group, h, `${id} is not in ${h}`);
 });
 
 test('addresses, titles and descriptions are unique, and fit a search result', () => {
@@ -34,8 +38,7 @@ test('addresses, titles and descriptions are unique, and fit a search result', (
 
 test('each page has one headline, its own address and valid data', () => {
   for (const { path, html } of heads) {
-    // the creature editor writes the name of the creature on show into its own
-    if (path !== '/creatures.html') assert.equal(html.match(/<h1/g)?.length, 1, `${path}: one h1`);
+    assert.equal(html.match(/<h1/g)?.length, 1, `${path}: one h1`);
     assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${path}" />`), path);
     assert.ok(!html.includes('<!--'), `${path}: a slot was not filled`);
     assert.ok(!/undefined|\[object|NaN/.test(html.replace(/<pre[\s\S]*?<\/pre>/g, '')), path);
@@ -62,9 +65,10 @@ test('every link and picture on the pages leads somewhere', () => {
 
 test('the editors know the sections, drawings and creatures that the pages send people to', () => {
   const [ids, beasts, drawn] = [new Set(sections.map((s) => s.id)), new Set(BEASTS.map((b) => b.id)), new Set(characters.map((c) => c.id))];
+  const small = new Set(characters.filter((c) => isHerd(c.group)).map((c) => c.id));
   for (const html of made.values()) {
     for (const [, id] of html.matchAll(/"\/sections\.html#([^"]+)"/g)) assert.ok(ids.has(id), id);
-    for (const [, id] of html.matchAll(/"\/creatures\.html#([^"]+)"/g)) assert.ok(beasts.has(id), id);
+    for (const [, id] of html.matchAll(/"\/creatures\.html#([^"]+)"/g)) assert.ok(id.startsWith('fluffy-') ? small.has(id.slice(7)) : beasts.has(id), id);
     for (const [, id] of html.matchAll(/"\/art\.html\?style=[a-z]+#([^"]+)"/g)) assert.ok(drawn.has(id), id);
   }
 });
@@ -78,15 +82,24 @@ test('the site map lists every page once, and no preview', () => {
 
 test('every picture was taken, and the window it was taken in is known', () => {
   const known = sizes();
-  for (const id of [...sections.map((s) => s.id), ...BEASTS.map((b) => `creature-${b.id}`)]) {
+  for (const id of [...sections.map((s) => s.id), ...BEASTS.map((b) => `creature-${b.id}`), ...HERDS.map((h) => `herd-${HERD_WORDS[h][0]}`)]) {
     assert.ok(known[id], `run: node scripts/shots.ts ${id}`);
     assert.ok(Math.abs(known[id][0] / known[id][1] - 1200 / 630) < 0.01, id);
   }
 });
 
+test('the home page is about the creatures, and each has its place there', () => {
+  const home = made.get('/')!;
+  assert.match(home, /<h1>[^<]*creatures/);
+  for (const f of FRIENDS) assert.ok(home.includes('small' in f ? `/creatures/fluffy/${f.small}.webp` : `/creatures/${f.large}.webp`));
+  assert.ok(home.indexOf('/3d-creatures/') < home.indexOf('/components/'), 'creatures come first');
+});
+
 test('counts on the home page are right, and the previews have every font', () => {
-  const home = read('index.html');
-  for (const n of [`${sections.length} page sections`, `${characters.length} animated SVG drawings`, `${BEASTS.length} live 3D creatures`]) assert.ok(home.includes(n), n);
+  const alive = characters.filter((c) => isHerd(c.group)).length + BEASTS.length;
+  assert.equal(read('index.html').match(new RegExp(`\\b${alive} (?:live 3D creatures|animals)`, 'g'))?.length, 2);
+  assert.ok(read('creatures.html').includes(`${alive} live animals`) && read('creatures.html').includes(`${alive} live 3D creatures`));
+  for (const n of [`${sections.length} page sections`, `${characters.length} animated SVG drawings`]) assert.ok(made.get('/')!.includes(n), n);
   assert.ok(read('sections.html').includes(`${sections.length} page sections`));
   assert.ok(read('art.html').includes(`${characters.length} drawings`));
   const [css, frames] = [read('src/site/faces.css'), read('src/site/fonts.ts')];

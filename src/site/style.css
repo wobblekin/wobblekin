@@ -89,10 +89,10 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; text-
 .side-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 2rem; padding: 0 0.6rem; border-radius: 9px; color: var(--quiet); font-size: 0.875rem; text-align: left; transition: background-color 160ms, color 160ms; }
 .side-list button span { font-size: 0.75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 .side-end { display: flex; justify-content: space-between; padding-bottom: 0.5rem; color: var(--quiet); font-size: 0.8125rem; }
-/* From the other pages, the drawings are the tab to try next. Blue and a badge, never a filled tab, or it looks like the page you are on */
-.tabs a[href='art.html']:not([aria-current]) { color: #0f46d6; font-weight: 650; }
-.tabs a[href='art.html']:not([aria-current])::after { content: '3D' / ''; position: absolute; top: -0.6rem; right: -0.1rem; padding: 0 0.35rem; border-radius: 999px; background: var(--blue); color: var(--paper); font-size: 0.6875rem; line-height: 1.5; box-shadow: 0 0 0 2px var(--page); }
-@media (hover: hover) { .side-list button:hover:not([aria-pressed='true']) { background: var(--press); color: var(--ink); } .side-end a:hover, .tabs a:not([aria-current], [href='art.html']):hover { color: var(--ink); } .tabs a[href='art.html']:not([aria-current]):hover { background: #d3dffc; } }
+/* From the other pages, the creatures are the tab to try next. Blue and a badge, never a filled tab, or it looks like the page you are on */
+.tabs a[href='creatures.html']:not([aria-current]) { color: #0f46d6; font-weight: 650; }
+.tabs a[href='creatures.html']:not([aria-current])::after { content: '3D' / ''; position: absolute; top: -0.6rem; right: -0.1rem; padding: 0 0.35rem; border-radius: 999px; background: var(--blue); color: var(--paper); font-size: 0.6875rem; line-height: 1.5; box-shadow: 0 0 0 2px var(--page); }
+@media (hover: hover) { .side-list button:hover:not([aria-pressed='true']) { background: var(--press); color: var(--ink); } .side-end a:hover, .tabs a:not([aria-current], [href='creatures.html']):hover { color: var(--ink); } .tabs a[href='creatures.html']:not([aria-current]):hover { background: #d3dffc; } }
 
 .canvas { position: relative; overflow: hidden; height: calc(100dvh - 1.2rem); border-radius: 28px; background: var(--canvas); }
 .canvas.long { overflow: clip; height: auto; min-height: calc(100dvh - 1.2rem); padding: 0 2rem 4rem; }
@@ -189,6 +189,9 @@ legend { padding: 0; margin-bottom: 0.5rem; font-size: 0.8125rem; font-weight: 6
 .piece > span { display: block; padding: 0.35rem 0 0.6rem; color: var(--quiet); font-size: 0.8125rem; text-align: center; }
 @media (hover: hover) { :not(.wide) > .piece .art:hover { background: var(--page); } .piece:hover > span { color: var(--ink); } }
 
+/* One large creature, in place of the many small ones */
+#solo { height: 100%; }
+
 /* Dialogs */
 dialog { padding: 0; border: 0; color: inherit; background: var(--page); overscroll-behavior: contain; }
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
@@ -281,7 +284,8 @@ canvas.solid { display: block; width: 100%; }
   .bar { flex-direction: column; align-items: stretch; gap: 0.25rem; margin: 0 -0.9rem; padding: 0.6rem 0.9rem; }
   .bar .seg { align-self: start; }
   .bar button { min-height: 2.5rem; }
-  .view, .canvas > .lair { position: absolute; inset: 0; }
+  .view, #solo > .lair { position: absolute; inset: 0; }
+  .side-list > div { display: contents; }
   .stage, .canvas:has(.panel:not([hidden])) .stage { padding: 3.25rem 0.75rem 5rem; }
   .where { height: 3.25rem; padding: 0 1rem 0 0.35rem; }
   .where .icon { width: 2.75rem; height: 2.75rem; }
