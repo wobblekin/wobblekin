@@ -216,7 +216,7 @@ const HP = 2.05;
 const plumes = 7;
 export const phoenix = /*#__PURE__*/ beast({
   id: 'phoenix', name: 'Phoenix', about: 'An eagle\'s wings and skull, feathers that burn at the tips, plumes on joints of their own and a fire that never goes out.', act: 'Burst into flame', lasts: 1.9, heat: 0.42,
-  view: { at: [0, -0.36, 0], far: 7.9, turn: -16, tip: 3 }, wind: [0.12, -0.02, -0.5],
+  view: { at: [0, -0.26, 0], far: 9, turn: -16, tip: 3 }, wind: [0.12, -0.02, -0.5],
   coats: [
     { name: 'Ember', colors: { long: '#8c120a', tip: '#ffa41e', short: '#e0440f', small: '#c0210c', back: '#a81a0a', breast: '#ff8a1c', throat: '#f0560f', crown: '#cc260c', gold: '#ffd24a', plume: '#b41a0a', beak: '#e8a834', eye: '#ff9a10', fire: '#ff7a1a', spark: '#ffb347' }, scene: { high: '#4c4654', low: '#1a1518', glow: '#74402c', key: '#fff0de', rim: '#ff9a58', bright: 1.05, lights: 0.4 } },
     { name: 'Frost', colors: { long: '#0e2c74', tip: '#8fe8ff', short: '#1f74cc', small: '#144a9c', back: '#143f8a', breast: '#7accf0', throat: '#3a94d8', crown: '#1c5cb4', gold: '#e4faff', plume: '#1450b0', beak: '#b8d4e4', eye: '#5ce0ff', fire: '#3fb4ff', spark: '#a8ecff' }, scene: { high: '#33465f', low: '#101826', glow: '#2f6494', key: '#eef6ff', rim: '#8cd2ff', bright: 1.05, lights: 0.4 } },
@@ -317,7 +317,7 @@ export const phoenix = /*#__PURE__*/ beast({
 const HQ = 2.15;
 export const quetzal = /*#__PURE__*/ beast({
   id: 'quetzal', name: 'Long-tailed bird', about: 'A quetzal whose green turns gold or blue with the light, with four streamers twice its own length.', act: 'Scatter petals', lasts: 1.6,
-  view: { at: [0, -0.56, 0], far: 7.3, turn: -22, tip: 4 }, wind: [0.2, 0.02, -0.45],
+  view: { at: [0, -0.4, 0], far: 8, turn: -22, tip: 4 }, wind: [0.2, 0.02, -0.45],
   coats: [
     { name: 'Resplendent', colors: { long: '#0a2a3a', tip: '#1c7a9a', short: '#067a58', small: '#12a878', back: '#0a7a5c', breast: '#e01a30', throat: '#12a070', crown: '#1cc08a', plume: '#067a5c', plumeTip: '#24d0a0', beak: '#ffc832', eye: '#8a4418', petal: '#e07a9a', dust: '#c8ffe4' }, scene: { high: '#7a9478', low: '#1c2c22', glow: '#8a9a50', key: '#fff6e0', rim: '#e4ffd8', bright: 1.12, lights: 0.7 } },
     { name: 'Sunset', colors: { long: '#54164a', tip: '#c04a6a', short: '#d0405c', small: '#f0606a', back: '#b02c5c', breast: '#ffb43a', throat: '#f4684e', crown: '#ff8a50', plume: '#b8265e', plumeTip: '#ffa45a', beak: '#ffd880', eye: '#7a3418', petal: '#ffd27a', dust: '#ffe9c9' }, scene: { high: '#8a7494', low: '#2c2034', glow: '#a07488', key: '#fff2e0', rim: '#ffdcb8', bright: 1.05, lights: 0.6 } },
