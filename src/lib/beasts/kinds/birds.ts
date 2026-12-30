@@ -216,7 +216,7 @@ const HP = 2.05;
 const plumes = 7;
 export const phoenix = /*#__PURE__*/ beast({
   id: 'phoenix', name: 'Phoenix', about: 'An eagle\'s wings and skull, feathers that burn at the tips, plumes on joints of their own and a fire that never goes out.', act: 'Burst into flame', lasts: 1.9, heat: 0.42,
-  view: { at: [0, -0.36, 0], far: 7.9, turn: -16, tip: 3 }, wind: [0.12, -0.02, -0.5],
+  view: { at: [0, -0.26, 0], far: 9, turn: -16, tip: 3 }, wind: [0.12, -0.02, -0.5],
   coats: [
     { name: 'Ember', colors: { long: '#8c120a', tip: '#ffa41e', short: '#e0440f', small: '#c0210c', back: '#a81a0a', breast: '#ff8a1c', throat: '#f0560f', crown: '#cc260c', gold: '#ffd24a', plume: '#b41a0a', beak: '#e8a834', eye: '#ff9a10', fire: '#ff7a1a', spark: '#ffb347' }, scene: { high: '#4c4654', low: '#1a1518', glow: '#74402c', key: '#fff0de', rim: '#ff9a58', bright: 1.05, lights: 0.4 } },
     { name: 'Frost', colors: { long: '#0e2c74', tip: '#8fe8ff', short: '#1f74cc', small: '#144a9c', back: '#143f8a', breast: '#7accf0', throat: '#3a94d8', crown: '#1c5cb4', gold: '#e4faff', plume: '#1450b0', beak: '#b8d4e4', eye: '#5ce0ff', fire: '#3fb4ff', spark: '#a8ecff' }, scene: { high: '#33465f', low: '#101826', glow: '#2f6494', key: '#eef6ff', rim: '#8cd2ff', bright: 1.05, lights: 0.4 } },
