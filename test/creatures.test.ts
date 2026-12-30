@@ -8,7 +8,9 @@ import { Pose } from '../src/lib/beasts/pose.ts';
 import { Mesh, Skeleton, atOnce } from '../src/lib/beasts/sculpt.ts';
 import { MOVING, moving, roaming } from '../src/lib/moving.ts';
 import type { MovingFormat } from '../src/lib/moving.ts';
-import { CREATURES } from '../src/site/creatures.ts';
+import { characters } from '../src/lib/index.ts';
+import { PETS } from '../src/lib/pets/index.ts';
+import { CREATURES, herdStill, isHerd } from '../src/site/creatures.ts';
 
 for (const b of BEASTS) test(`${b.name} has a sound body and moves without coming apart`, () => {
   const [mesh, bones] = [new Mesh(), new Skeleton()];
@@ -50,6 +52,12 @@ test('every coat has the same colours to fill in, and every creature its picture
     for (const f of [b.id, `${b.id}-small`]) assert.ok(existsSync(new URL(`../public/creatures/${f}.webp`, import.meta.url)), f);
   }
   assert.deepEqual(CREATURES.map(([id, name]) => [id, name]), BEASTS.map((b) => [b.id, b.name]));
+});
+
+test('the small creatures are the drawings with a body of their own, and every one has its picture', () => {
+  const small = characters.filter((c) => isHerd(c.group)).map((c) => c.id);
+  assert.deepEqual([...small].sort(), [...PETS].sort());
+  for (const id of small) assert.ok(existsSync(new URL(`../public/${herdStill(id)}`, import.meta.url)), `run: node scripts/shots.ts stills (${id})`);
 });
 
 test('copied code holds the engine, the options and a name', () => {

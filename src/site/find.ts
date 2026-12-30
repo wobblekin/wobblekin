@@ -1,19 +1,20 @@
 import { characters } from '../lib/index.ts';
 import { sections } from '../sections/index.ts';
-import { CREATURES } from './creatures.ts';
+import { CREATURES, herdLink, herdStill, isHerd } from './creatures.ts';
 import { art } from './life.ts';
 import { tint } from './tints.ts';
 import { $ } from './ui.ts';
 
-// Search every drawing and section from any page: Ctrl K, or the button in the header.
+// Search every creature, drawing and section from any page: Ctrl K, or the button in the header.
 
 interface Hit { name: string; kind: string; href: string; ground: string; who?: string; img?: string; text: string }
 const all: Hit[] = [
+  ...characters.filter((c) => isHerd(c.group)).map((c) => ({ name: c.name, kind: '3D creatures', href: herdLink(c.id), ground: tint(c.group), img: herdStill(c.id), text: `${[c.name, c.group, ...c.tags].join(' ')} 3d creature live fluffy interactive follows mouse`.toLowerCase() })),
   ...CREATURES.map(([id, name, tags]) => ({ name, kind: '3D creatures', href: `creatures.html#${id}`, ground: '#14121a', img: `creatures/${id}-small.webp`, text: `${name} ${tags} 3d creature animal interactive`.toLowerCase() })),
   ...sections.map((s) => ({ name: s.name, kind: s.kind, href: `sections.html#${s.id}`, ground: s.fine ? `linear-gradient(${s.palette.bg} 30%, ${s.palette.soft} 75%, ${s.palette.accent})` : s.palette.bg, who: s.fine ? undefined : s.cast[0], text: `${s.name} ${s.kind} ${s.tags} section${s.fine ? ' premium' : ''}`.toLowerCase() })),
   ...characters.map((c) => ({ name: c.name, kind: c.group, href: `art.html#${c.id}`, ground: tint(c.group), who: c.id, text: [c.name, c.group, ...c.tags].join(' ').toLowerCase() })),
 ];
-const FIRST = ['hero-wallet', 'cta-spot', 'hero-rails', 'sign-up-spot', 'footer-horizon', 'fox', 'reader', 'rocket'].map((id) => all.find((h) => h.href.endsWith(`#${id}`))!);
+const FIRST = ['fluffy-cat', 'dragon', 'fluffy-octopus', 'fluffy-hummingbird', 'lion', 'fluffy-red-panda', 'rocket', 'hero-wallet'].map((id) => all.find((h) => h.href.endsWith(`#${id}`))!);
 const thumbs = new Map<string, string>();
 const thumb = (id?: string) => {
   if (!id) return '';
@@ -32,7 +33,7 @@ export function startFind() {
   const dialog = document.createElement('dialog');
   dialog.className = 'find';
   dialog.setAttribute('aria-label', 'Search components');
-  dialog.innerHTML = `<label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="M13 13l5 5" /></svg><span class="sr">Search drawings and sections</span><input type="search" role="combobox" aria-expanded="true" aria-controls="find-list" aria-autocomplete="list" placeholder="Try “pricing”, “sleepy” or “rocket”" autocomplete="off" /></label><div id="find-list" role="listbox" aria-label="Results"></div><p role="status"></p>`;
+  dialog.innerHTML = `<label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="M13 13l5 5" /></svg><span class="sr">Search creatures, drawings and sections</span><input type="search" role="combobox" aria-expanded="true" aria-controls="find-list" aria-autocomplete="list" placeholder="Try “cat”, “sleepy” or “pricing”" autocomplete="off" /></label><div id="find-list" role="listbox" aria-label="Results"></div><p role="status"></p>`;
   document.body.append(dialog);
   const input = dialog.querySelector('input')!;
   const list = dialog.querySelector<HTMLElement>('#find-list')!;

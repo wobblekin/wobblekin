@@ -1,3 +1,4 @@
+import './sheet.ts';
 import { FORMATS, dataUri } from '../lib/formats.ts';
 import type { FormatId } from '../lib/formats.ts';
 import { BODY_MOTIONS, INK, STYLES, TYPES, bodyMotion, characters, colorsOf, draw } from '../lib/index.ts';
@@ -25,6 +26,8 @@ const state: { style: AnyStyle; group: string } = { style: 'fluffy', group: 'All
 const last: Record<FlatKind, StyleId> & { solid: SolidId } = { drawn: 'doodle', craft: 'patch', solid: 'fluffy' };
 type Kind = keyof typeof last;
 const KINDS: [Kind, string][] = [['drawn', 'Drawn'], ['craft', 'Crafted'], ['solid', '3D']];
+/** The kinds that this page has. */
+let offered = KINDS;
 const drawn = () => state.style as StyleId;
 /** The 3D style a drawing is really shown in. */
 const inRound = (id: string) => lookFor(id, state.style as SolidId);
@@ -36,11 +39,15 @@ export const hasCharacter = (id: string) => tiles.has(id);
 let pressGroup: (group: string) => void;
 let pressStyle: (style: AnyStyle) => void;
 let pressKind: (kind: Kind) => void;
-export function startCast() {
-  const countOf = (g: string) => characters.filter((c) => g === 'All' || c.group === g).length;
-  pressGroup = choices($('list'), ['All', ...TYPES].map((g): [string, string] => [g, `${g}<span>${countOf(g)}</span>`]), setGroup);
-  pressKind = choices($('kinds'), KINDS, (kind) => setStyle(last[kind]));
-  for (const type of TYPES) {
+/** Fills the page with these types of drawing. `kinds` leaves out the switch between drawn and 3D where there is only one. */
+export function startCast(types: readonly string[] = TYPES, kinds = KINDS.map(([k]) => k)) {
+  offered = KINDS.filter(([k]) => kinds.includes(k));
+  $('kinds').hidden = offered.length < 2;
+  const cast = characters.filter((c) => types.includes(c.group));
+  const countOf = (g: string) => (g === 'All' ? cast : cast.filter((c) => c.group === g)).length;
+  pressGroup = choices($('list'), ['All', ...types].map((g): [string, string] => [g, `${g}<span>${countOf(g)}</span>`]), setGroup);
+  pressKind = choices($('kinds'), offered, (kind) => setStyle(last[kind]));
+  for (const type of types) {
     const shelf = document.createElement('section');
     shelf.className = 'type';
     shelf.style.setProperty('--tint', tint(type));
@@ -48,7 +55,7 @@ export function startCast() {
     shelves.set(type, shelf);
     $('cast-list').append(shelf);
   }
-  for (const c of characters) {
+  for (const c of cast) {
     const tile = document.createElement('div');
     tile.className = 'piece';
     const art = button('', () => show(c.id), { class: 'art', 'aria-label': `Open ${c.name}` });
@@ -209,7 +216,8 @@ function controls(open: Draft) {
     $('sheet-looks').replaceChildren(...list.map(([s, label], i) => button(`<i></i><span>${label}</span>`, () => pick(s, i), { 'aria-pressed': s === inRound(who) })));
     faces = list.map(([s], i) => solid($('sheet-looks').children[i].firstElementChild!, who, s, { drag: false, poke: false }));
   }
-  choices($('sheet-kinds'), KINDS, (kind) => pick(last[kind], -1))(flat ? kindOf(drawn()) : 'solid');
+  $('sheet-kinds').hidden = offered.length < 2;
+  choices($('sheet-kinds'), offered, (kind) => pick(last[kind], -1))(flat ? kindOf(drawn()) : 'solid');
   for (const el of document.querySelectorAll<HTMLElement>('#sheet [data-for]')) el.hidden = (el.dataset.for === 'solid') === !!flat;
   for (const el of ['sheet-ways', 'sheet-plays']) $(el).hidden ||= !!tiles.get(open.id)!.c.tall; // a whole landscape cannot run
   $('sheet-plays').replaceChildren(...playsOf(open.id).map(([id, label]) => button(label, () => {

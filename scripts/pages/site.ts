@@ -1,5 +1,5 @@
-// The pages for visitors from search: finished HTML with an address of its own for every section, every kind of section, every type
-// of drawing and every creature, plus the site map. vite.config.ts writes them to dist/ and serves the same ones while developing.
+// The pages for visitors from search: finished HTML with an address of its own for every large creature, every group of small ones,
+// every section, every kind of section and every type of drawing, plus the site map. vite.config.ts writes them to dist/ and serves the same ones while developing.
 import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { BEASTS } from '../../src/lib/beasts/index.ts';
@@ -10,9 +10,12 @@ import { MOVING, moving } from '../../src/lib/moving.ts';
 import type { MovingFormat } from '../../src/lib/moving.ts';
 import { build, componentOf, sections, toHtml, toReact } from '../../src/sections/index.ts';
 import type { Section } from '../../src/sections/index.ts';
+import { pack, solidArt } from '../../src/lib/solid/index.ts';
 import { paintCode } from '../../src/site/code.ts';
-import { TILES } from '../../src/site/tiles.ts';
-import { CATEGORIES, CREATURES, DRAWINGS, SECTIONS } from './words.ts';
+import { HERDS, herdLink, herdStill, isHerd } from '../../src/site/creatures.ts';
+import { FRIENDS, TILES } from '../../src/site/tiles.ts';
+import { tint } from '../../src/site/tints.ts';
+import { CATEGORIES, CREATURES, DRAWINGS, HERD_WORDS, SECTIONS } from './words.ts';
 import type { Category } from './words.ts';
 
 export const ORIGIN = 'https://wobblekin.hritikkumar.me';
@@ -50,6 +53,12 @@ export const sectionPath = (id: string) => `/components/${SECTIONS[id][0]}/`;
 export const categoryPath = (c: Category) => `/components/${c.slug}/`;
 export const typePath = (type: string) => `/illustrations/${DRAWINGS[type][0]}/`;
 export const creaturePath = (id: string) => `/3d-creatures/${id}/`;
+type Herd = (typeof HERDS)[number];
+export const herdPath = (herd: Herd) => `/3d-creatures/${HERD_WORDS[herd][0]}/`;
+const inHerd = (herd: Herd) => characters.filter((c) => c.group === herd);
+const herdShot = (herd: Herd) => `herd-${HERD_WORDS[herd][0]}`;
+/** The small creatures and the large ones. */
+const ALIVE = characters.filter((c) => isHerd(c.group)).length + BEASTS.length;
 const shot = (id: string) => `/shots/${id}.jpg`;
 /** The window each picture was taken in: scripts/shots.ts writes the list. */
 const SIZES = new URL('../../public/shots/sizes.json', import.meta.url);
@@ -89,25 +98,41 @@ const live = (id: string, name: string, alt: string, size = sizes()[id] ?? [1440
 export function directory() {
   const list = (title: string, path: string, links: [name: string, path: string][]) => `<nav aria-label="${title}"${links.length > 12 ? ' class="long-list"' : ''}><h2><a href="${path}">${title}</a></h2><ul>${links.map(([name, to]) => `<li><a href="${to}">${esc(name)}</a></li>`).join('')}</ul></nav>`;
   return `<footer class="directory"><div>
-${list('Components', '/components/', CATEGORIES.map((c) => [c.name, categoryPath(c)]))}
+${list('3D creatures', '/3d-creatures/', [...HERDS.map((h): [string, string] => [HERD_WORDS[h][1], herdPath(h)]), ...BEASTS.map((b): [string, string] => [b.name, creaturePath(b.id)])])}
 ${list('Illustrations', '/illustrations/', Object.keys(DRAWINGS).map((t) => [DRAWINGS[t][1], typePath(t)]))}
-${list('3D creatures', '/3d-creatures/', BEASTS.map((b) => [b.name, creaturePath(b.id)]))}
-<nav aria-label="Wobblekin"><h2><a href="/">Wobblekin</a></h2><ul><li><a href="/sections.html">Component editor</a></li><li><a href="/art.html">Drawing editor</a></li><li><a href="/creatures.html">Creature editor</a></li><li><a href="${REPO}">GitHub</a></li><li><a href="${LICENSE}">MIT licence</a></li></ul></nav>
+${list('Components', '/components/', CATEGORIES.map((c) => [c.name, categoryPath(c)]))}
+<nav aria-label="Wobblekin"><h2><a href="/">Wobblekin</a></h2><ul><li><a href="/creatures.html">Creature editor</a></li><li><a href="/art.html">Drawing editor</a></li><li><a href="/sections.html">Component editor</a></li><li><a href="${REPO}">GitHub</a></li><li><a href="${LICENSE}">MIT licence</a></li></ul></nav>
 </div></footer>`;
 }
 
-/** The tiles on the home page. They are links with their colour and their place from the start, so nothing moves when they come to life. */
-const wall = () => TILES.map((t) => {
-  const [href, name, inside] = 'section' in t ? [sectionPath(t.section), SECTIONS[t.section][1], `<span style="background:${sections.find((s) => s.id === t.section)!.palette.bg}"></span>`]
-    : 'creature' in t ? [creaturePath(t.creature), CREATURES[t.creature][0], `<span><img src="/creatures/${t.creature}.webp" alt=""></span>`]
-      : ['/illustrations/', 'Free animated SVG illustrations', '<span></span>'];
-  return `<a class="tile" href="${href}">${inside}<b class="sr">${esc(name)}</b></a>`;
+/** The creatures at the top of the home page. They are links with their picture and their place from the start, so nothing moves when they come to life. */
+const wall = () => FRIENDS.map((f, i) => {
+  const eager = i < 5 ? '' : ' loading="lazy"';
+  if ('large' in f) return `<a class="tile large" href="${creaturePath(f.large)}"><span><img src="/creatures/${f.large}.webp" alt=""${eager}></span><b class="sr">${esc(CREATURES[f.large][0])}</b></a>`;
+  const c = typeOf(f.small);
+  return `<a class="tile small" href="/${herdLink(c.id)}" style="background:${tint(c.group)}"><img src="/${herdStill(c.id)}" width="480" height="480" alt=""${eager}><b class="sr">${esc(c.name)}, live in 3D</b></a>`;
 }).join('\n');
-/** What the library is, for people and for search: the home page, under the wall. */
-const inside = () => `<section class="inside" aria-label="What is in the library">
-<div><h2>${sections.length} React and HTML components</h2><p>Heroes, navbars, pricing, FAQ, login pages, footers and 404 pages. Each one is a finished page section with something to press, pull or peel. Copy one file: there is no package to install, and it works with or without Tailwind.</p><a href="/components/">See all components</a></div>
-<div><h2>${characters.length} animated SVG drawings</h2><p>Animals, food, people, plants and things, drawn by code. The same drawing comes in ${Object.keys(STYLES).length} drawn styles and eight 3D styles, so every picture on your site can match.</p><a href="/illustrations/">See all illustrations</a></div>
-<div><h2>${BEASTS.length} live 3D creatures</h2><p>A dragon, a lion, a tiger, a phoenix and others, in WebGL, that watch the pointer and answer a click. The whole engine is in the code you copy. Everything here is free under the MIT licence.</p><a href="/3d-creatures/">See all creatures</a></div>
+/** A few of the sections and drawings, further down. src/site/rest.ts brings them to life. */
+const rest = () => TILES.map((t) => {
+  const [href, name, ground] = 'section' in t ? [sectionPath(t.section), SECTIONS[t.section][1], ` style="background:${sections.find((s) => s.id === t.section)!.palette.bg}"`] : ['/illustrations/', 'Free animated SVG illustrations', ''];
+  return `<a class="tile" href="${href}"><span${ground}></span><b class="sr">${esc(name)}</b></a>`;
+}).join('\n');
+/** What the library is, for people and for search: the home page, under the creatures. */
+const inside = () => `<section class="inside" aria-label="About the creatures">
+<div><h2>${ALIVE - BEASTS.length} small creatures</h2><p>${HERDS.map((h) => `${inHerd(h).length} <a href="${herdPath(h)}">${HERD_WORDS[h][1].toLowerCase()}</a>`).join(', ').replace(/, (?=[^,]*$)/, ' and ')}. Stroke them, spin them, ask for a hug or a dance, and choose one of nine 3D styles.</p></div>
+<div><h2>${BEASTS.length} large ones, with a scene</h2><p>A <a href="${creaturePath('dragon')}">dragon</a>, a <a href="${creaturePath('phoenix')}">phoenix</a>, a <a href="${creaturePath('lion')}">lion</a>, a <a href="${creaturePath('tiger')}">tiger</a> and others for the top of a page. Each has three coats and something to do when you click.</p></div>
+<div><h2>One file, nothing to install</h2><p>The body and the engine are in the code you copy. There is no 3D library and no model to host, and everything is free under the <a href="${LICENSE}">MIT licence</a>.</p></div>
+</section>
+<section class="rest" aria-labelledby="rest-name">
+<h2 id="rest-name">Also in Wobblekin</h2>
+<p>Pages for your creatures to live on, and pictures to go with them.</p>
+<div class="wall" id="rest">
+${rest()}
+</div>
+<div class="inside">
+<div><h2>${sections.length} page sections</h2><p>Heroes, navbars, pricing, FAQ, login pages, footers and 404 pages, each with something to press, pull or peel. They work with or without Tailwind.</p><a href="/components/">See all components</a></div>
+<div><h2>${characters.length} animated SVG drawings</h2><p>Animals, food, people, plants and things, drawn by code. The same drawing comes in ${Object.keys(STYLES).length} drawn styles, so every picture on your site can match.</p><a href="/illustrations/">See all illustrations</a></div>
+</div>
 </section>`;
 
 // ── Sections ──
@@ -186,7 +211,7 @@ function componentsPage(): Page {
   const words = `${sections.length} ready-made page sections for landing pages and apps, each with something in it that your visitors can use or play with. Copy the React component or the HTML, put your own words in, and it is yours.`;
   return {
     path: '/components/', title, description: `A free component library of ${sections.length} page sections: heroes, navbars, pricing, FAQ, login, footers and 404 pages. Copy the React or HTML code.`,
-    image: '/shots/home.jpg', imageAlt: 'Six sections from the Wobblekin component library', pictures: sections.map((s) => shot(s.id)),
+    image: '/shots/components.jpg', imageAlt: 'Six sections from the Wobblekin component library', pictures: sections.map((s) => shot(s.id)),
     data: [trail.data, { '@type': 'CollectionPage', name: title, description: words, url: `${ORIGIN}/components/`, isPartOf: { '@id': `${ORIGIN}/#website` } }],
     body: `${trail.html}
 <h1>${title}</h1>
@@ -299,20 +324,90 @@ ${facts([
     ['Licence', `<a href="${LICENSE}">MIT</a>, free for personal and commercial work`],
   ])}
 <h2>The other creatures</h2>
-${cards(BEASTS.filter((o) => o !== b).map((o) => card(creaturePath(o.id), `creature-${o.id}`, o.name, o.about)))}`,
+${cards([...BEASTS.filter((o) => o !== b).map((o) => card(creaturePath(o.id), `creature-${o.id}`, o.name, o.about)), ...HERDS.map(herdCard)])}`,
   };
 }
+/** What show() is given for a small creature. */
+const fluffy = (id: string) => `{ look: "fluffy", art: ${JSON.stringify(pack(solidArt(id)))} }`;
+const fluffyCode = (format: MovingFormat, id: string, engine: string, options = fluffy(id)) => moving(format, { id: `${id}-fluffy`, name: typeOf(id).name, ratio: 1, width: '24rem', options, engine });
+/** Several of them alive on one page, with one engine between them: the preview of a group, and what its picture is taken of. */
+export function herdPreview(herd: Herd, engine: string) {
+  const cast = HERD_WORDS[herd][5];
+  return `<style>.herd{display:grid;grid-template-columns:repeat(${Math.ceil(cast.length / 2)},minmax(0,1fr));gap:1vw;padding:2vw 3vw}.herd canvas{display:block;width:100%;aspect-ratio:1}</style>
+<div class="herd">${cast.map((id) => `<canvas role="img" aria-label="${esc(typeOf(id).name)}"></canvas>`).join('')}</div>
+<script>
+(() => {
+${engine.trim().replaceAll('</script', '<\\/script')}
+const cast = [${cast.map(fluffy).join(',\n')}];
+document.querySelectorAll('.herd canvas').forEach((canvas, i) => Wobblekin.show(canvas, cast[i]));
+})();
+</script>`;
+}
+function herdPage(herd: Herd, engine: string, site: Site): Page {
+  const [, name, title, words, does, [first]] = HERD_WORDS[herd];
+  const path = herdPath(herd);
+  const members = inHerd(herd);
+  const lead = typeOf(first);
+  const id = herdShot(herd);
+  for (const c of members) site.files.set(`/code/${c.id}-fluffy.jsx`, fluffyCode('react', c.id, engine));
+  const stand = `/* the 3D engine, ${kb(engine.length)}, is in the copy */`;
+  const ends: Record<MovingFormat, string> = { react: '.jsx', html: '.html', vue: '.vue' };
+  const list = (['react', 'html', 'vue'] as const).map((f): Code => ({ format: MOVING[f], file: `/code/${first}-fluffy${ends[f]}`, text: fluffyCode(f, first, engine), shown: fluffyCode(f, first, stand, '{ look: "fluffy", art: { /* the drawing */ } }') }));
+  for (const c of list) site.files.set(c.file, c.text);
+  site.previews.set(`/preview/${id}.html`, { title, body: herdPreview(herd, engine), back: tint(herd) });
+  const trail = crumbs([['3D creatures', '/3d-creatures/'], [name, path]]);
+  return {
+    path, title: `${title}, live in WebGL`, description: `${upTo(words, 150)} Copy as React, HTML or Vue.`, image: shot(id), imageAlt: `${name} in 3D`, pictures: [shot(id), ...members.map((c) => `/${herdStill(c.id)}`)],
+    data: [trail.data, { '@type': 'CollectionPage', name: title, description: words, url: ORIGIN + path, isPartOf: { '@id': `${ORIGIN}/#website` } }],
+    body: `${trail.html}
+<h1>${esc(title)}</h1>
+<p class="lead">${esc(words)}</p>
+${live(id, name, `${name}: live 3D creatures in WebGL`)}
+<div class="do"><a class="btn dark" href="/creatures.html?type=${encodeURIComponent(herd)}">Play with them</a><a class="btn" href="#code">Get the code</a><a class="btn" href="/preview/${id}.html">Open full screen</a></div>
+<h2>All ${members.length}</h2>
+<p>${esc(does)} Press one to play with it, change its colours and copy it.</p>
+<ul class="drawings herd" style="--ground:${tint(herd)}">
+${members.map((c, i) => `<li id="${c.id}"><a href="/${herdLink(c.id)}"><img src="/${herdStill(c.id)}" width="480" height="480" alt="${esc(c.name)} in 3D"${i < 6 ? '' : ' loading="lazy"'} decoding="async"></a><div>${esc(c.name)}<a href="/code/${c.id}-fluffy.jsx" download aria-label="Download ${esc(c.name)} as a React component">React</a></div></li>`).join('\n')}
+</ul>
+<h2 id="code">React, HTML and Vue code</h2>
+<p>This is the ${esc(lead.name.toLowerCase())}. The others work the same way: the body and the engine are in the code, and there is no 3D library to install and no model to host.</p>
+${codes(list)}
+${followHelp(first)}
+<h2>Good to know</h2>
+${facts([
+    ['Size', `${kb(engine.length)} of script, ${zipped(engine)} when zipped by a server`],
+    ['Styles', 'Fluffy, clay, comic, toy, plush, balloon, paper, voxel and sketch, in the <a href="/creatures.html">creature editor</a>'],
+    ['Needs', 'WebGL 2, which every current browser has'],
+    ['Motion', 'Stands still for people who ask their device for less motion'],
+    ['Licence', `<a href="${LICENSE}">MIT</a>, free for personal and commercial work`],
+  ])}
+<h2>Other creatures</h2>
+${cards(HERDS.filter((h) => h !== herd).map(herdCard))}
+${ways([['All 3D creatures', '/3d-creatures/'], [`${name} as SVG drawings`, typePath(herd)]])}`,
+  };
+}
+const herdCard = (herd: Herd) => card(herdPath(herd), herdShot(herd), `${HERD_WORDS[herd][1]} (${inHerd(herd).length})`, HERD_WORDS[herd][3]);
+const followHelp = (id: string) => `<h2>Let one follow the mouse</h2>
+<p>Any small creature can leave its place and run after the pointer over the whole page. It stops beside the pointer, taps where you click, and falls asleep when it is left alone. It never blocks a click. <a href="/${herdLink(id)}">Open one in the editor</a>, choose “Follows the mouse”, and copy that.</p>`;
 function creaturesPage(): Page {
   const trail = crumbs([['Wobblekin', '/'], ['3D creatures', '/3d-creatures/']]);
-  const words = 'Seven animals and beasts that live on a canvas: a phoenix, a long-tailed bird, a dragon, a goldfish, a snake, a lion and a tiger. They follow the pointer, turn when dragged and do something when clicked.';
+  const title = 'Free 3D creatures for your website';
+  const words = `${ALIVE} live animals, birds, bugs, sea creatures and beasts. They look at the pointer, turn when dragged, answer a click, and the small ones can follow the mouse over the whole page.`;
   const heroes = sections.filter((s) => s.creature);
   return {
-    path: '/3d-creatures/', title: 'Free 3D animals for websites, live in WebGL', description: `${words.split(': ')[0]}: dragon, lion, tiger, phoenix and more. Copy as React, HTML or Vue, no 3D library needed.`, image: shot('creature-dragon'), imageAlt: 'A 3D dragon', pictures: BEASTS.map((b) => shot(`creature-${b.id}`)),
-    data: [trail.data, { '@type': 'CollectionPage', name: 'Free 3D animals for websites', description: words, url: `${ORIGIN}/3d-creatures/`, isPartOf: { '@id': `${ORIGIN}/#website` } }],
+    path: '/3d-creatures/', title: `${ALIVE} free 3D creatures for websites, live in WebGL`, description: 'Cats, foxes, owls, octopuses, a dragon and more, alive on your page. Copy as React, HTML or Vue, no 3D library needed.', image: shot(herdShot('Animals')), imageAlt: 'Ten animals in 3D', pictures: [...HERDS.map((h) => shot(herdShot(h))), ...BEASTS.map((b) => shot(`creature-${b.id}`))],
+    data: [trail.data, { '@type': 'CollectionPage', name: title, description: words, url: `${ORIGIN}/3d-creatures/`, isPartOf: { '@id': `${ORIGIN}/#website` } }],
     body: `${trail.html}
-<h1>Free 3D animals for your website</h1>
+<h1>${title}</h1>
 <p class="lead">${words}</p>
-${cards(BEASTS.map((b, i) => card(creaturePath(b.id), `creature-${b.id}`, b.name, b.about, i < 3)))}
+<div class="do"><a class="btn dark" href="/creatures.html">Play with them</a></div>
+<h2>Small creatures</h2>
+<p>Made for a corner, a card or an empty screen. Each comes in nine 3D styles and any colours.</p>
+${cards(HERDS.map(herdCard))}
+<h2>Large creatures, with a scene</h2>
+<p>Made to fill the top of a page. Each has three coats, and can stand on your own page without its scene.</p>
+${cards(BEASTS.map((b) => card(creaturePath(b.id), `creature-${b.id}`, b.name, b.about)))}
+${followHelp('cat')}
 <h2>How they are made</h2>
 <p>Each creature is code: bones, muscles, and a coat of fur, feathers or scales, drawn with WebGL by an engine written for them. There is no Three.js, no model file and no texture to download. You copy one file and it runs.</p>
 <h2>See them at work</h2>
@@ -325,9 +420,9 @@ ${cards(heroes.map((s) => card(sectionPath(s.id), s.id, SECTIONS[s.id][1], SECTI
 /** Pages that were there already, with what search needs to know about them: vite.config.ts adds it to their HTML. */
 export const APPS: Record<string, { path: string; image: string }> = {
   'index.html': { path: '/', image: '/shots/home.jpg' },
-  'sections.html': { path: '/sections.html', image: '/shots/home.jpg' },
+  'sections.html': { path: '/sections.html', image: '/shots/components.jpg' },
   'art.html': { path: '/art.html', image: shot('type-animals') },
-  'creatures.html': { path: '/creatures.html', image: shot('creature-dragon') },
+  'creatures.html': { path: '/creatures.html', image: shot(herdShot('Animals')) },
 };
 const json = (data: object[]) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': data }).replaceAll('<', '\\u003c')}</script>`;
 export const headOf = ({ path, title, description, image, imageAlt, data }: Omit<Page, 'body' | 'pictures'>) => `<title>${esc(title)}</title>
@@ -371,11 +466,19 @@ ${[...Object.values(APPS).map(({ path, image }) => ({ path, pictures: [image] })
 /** A plain list for assistants that write code, with the address of every file. */
 const forAssistants = () => `# Wobblekin
 
-> A free, MIT-licensed component library: ${sections.length} page sections, ${characters.length} animated SVG illustrations and ${BEASTS.length} live 3D creatures. There is no package to install. Fetch a file below and put it in the project.
+> Free, MIT-licensed live 3D creatures for websites: ${ALIVE} animals, birds, bugs, sea creatures and beasts in WebGL. Also ${sections.length} page sections and ${characters.length} animated SVG illustrations. There is no package to install. Fetch a file below and put it in the project.
 
-React files export one component and need only React. HTML files are a style element and markup to paste into a page. All but four sections run without JavaScript.
+React files export one component and need only React. HTML files are markup to paste into a page. The creatures bring their own 3D engine in the same file. All but four sections run without JavaScript.
 
-${CATEGORIES.map((c) => `## ${c.name}\n\n${c.ids.map((id) => `- [${SECTIONS[id][1]}](${ORIGIN}${sectionPath(id)}): ${SECTIONS[id][2]} React: ${ORIGIN}/code/${componentOf(id)}.tsx HTML: ${ORIGIN}/code/${id}.html`).join('\n')}`).join('\n\n')}
+## Small 3D creatures
+
+Every one is a React component at ${ORIGIN}/code/<id>-fluffy.jsx. For HTML, Vue, other styles and colours, or one that follows the mouse, copy it from ${ORIGIN}/creatures.html#fluffy-<id>.
+
+${HERDS.map((h) => `- [${HERD_WORDS[h][1]}](${ORIGIN}${herdPath(h)}): ${inHerd(h).map((c) => c.id).join(', ')}`).join('\n')}
+
+## Large 3D creatures
+
+${BEASTS.map((b) => `- [${b.name}](${ORIGIN}${creaturePath(b.id)}): ${b.about} React: ${ORIGIN}/code/${b.id}-3d.jsx HTML: ${ORIGIN}/code/${b.id}-3d.html`).join('\n')}
 
 ## Illustrations
 
@@ -383,20 +486,20 @@ Every drawing is at ${ORIGIN}/svg/<id>.svg.
 
 ${Object.keys(DRAWINGS).map((t) => `- [${DRAWINGS[t][1]}](${ORIGIN}${typePath(t)}): ${characters.filter((c) => c.group === t).map((c) => c.id).join(', ')}`).join('\n')}
 
-## 3D creatures
-
-${BEASTS.map((b) => `- [${b.name}](${ORIGIN}${creaturePath(b.id)}): ${b.about} React: ${ORIGIN}/code/${b.id}-3d.jsx`).join('\n')}
+${CATEGORIES.map((c) => `## ${c.name}\n\n${c.ids.map((id) => `- [${SECTIONS[id][1]}](${ORIGIN}${sectionPath(id)}): ${SECTIONS[id][2]} React: ${ORIGIN}/code/${componentOf(id)}.tsx HTML: ${ORIGIN}/code/${id}.html`).join('\n')}`).join('\n\n')}
 `;
 
 /** `engine` makes the text of a creature's 3D engine. */
 export async function makeSite(engine: (id: string) => Promise<string>): Promise<Site> {
   const site: Site = { pages: [], previews: new Map(), files: new Map() };
+  const herd = engine('solid-fluffy');
   const engines = new Map(await Promise.all(BEASTS.map(async (b) => [b.id, await engine(b.id)] as const)));
   for (const c of characters) site.files.set(`/svg/${c.id}.svg`, draw(c.id, { style: STYLE }));
+  const small = await herd;
   site.pages.push(
-    componentsPage(), ...CATEGORIES.map(categoryPage), ...sections.map((s) => sectionPage(s, s.creature ? engines.get(s.creature.id)! : '', site)),
+    creaturesPage(), ...HERDS.map((h) => herdPage(h, small, site)), ...BEASTS.map((b) => creaturePage(b, engines.get(b.id)!, site)),
     illustrationsPage(site), ...Object.keys(DRAWINGS).map(typePage),
-    creaturesPage(), ...BEASTS.map((b) => creaturePage(b, engines.get(b.id)!, site)),
+    componentsPage(), ...CATEGORIES.map(categoryPage), ...sections.map((s) => sectionPage(s, s.creature ? engines.get(s.creature.id)! : '', site)),
   );
   site.previews.set('/404.html', lost());
   site.files.set('/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);

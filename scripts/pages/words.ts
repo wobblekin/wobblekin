@@ -1,5 +1,7 @@
 // What the pages for visitors from search say. Every section, type of drawing and creature needs an entry: test/pages.test.ts checks.
 
+import type { HERDS } from '../../src/site/creatures.ts';
+
 /** Section id: address, headline, what it is, what happens when you use it, what it suits. */
 export const SECTIONS: Record<string, [slug: string, title: string, is: string, does: string, suits: string]> = {
   'hero-engraved': ['engraved-lion-bank-hero', 'Bank hero section with a live engraved lion', 'A fintech hero printed like a banknote: a 3D lion in engraved lines, rosettes in the corners and the savings rate in red.', 'The lion is alive. It breathes, and its head follows the pointer, while the lines of the engraving are cut again for every frame.', 'Banks, wealth managers, insurers, law firms and anyone who sells trust.'],
@@ -101,7 +103,15 @@ export const DRAWINGS: Record<string, [slug: string, name: string, title: string
   Scenes: ['scenes', 'Small scenes', 'Free SVG scene illustrations', 'Ten small scenes in a frame of their own: a picnic, a desk, a camp, a beach, a party.'],
 };
 
-/** Creature: headline, and what it suits. */
+/** Group of small creatures: address, name, headline, words, what they do, and the ones in its picture, the first of which lends its code. */
+export const HERD_WORDS: Record<(typeof HERDS)[number], [slug: string, name: string, title: string, words: string, does: string, cast: string[]]> = {
+  Animals: ['animals', 'Animals', 'Free 3D animals for your website', 'A cat, a fox, a panda, a capybara and thirty-five more, each with a skeleton, soft paws or hooves, glossy eyes and real fur, wool or quills.', 'They sit, walk and run on four legs, pounce, hug, stretch and curl up. Their faces can be happy, curious, surprised, sad, cross or asleep.', ['cat', 'fox', 'red-panda', 'panda', 'koala', 'hedgehog', 'bunny', 'lion', 'husky', 'sheep']],
+  Birds: ['birds', 'Birds', 'Free 3D birds for your website', 'An owl, a hummingbird, a flamingo, a peacock and thirteen more, with a bone for every feather, so that a wing really folds.', 'Most of them crouch, take off, glide, hover and land in a puff of dust. The penguin, ostrich, chick, rooster and peacock stay on the ground.', ['owl', 'hummingbird', 'penguin', 'parrot', 'flamingo', 'toucan', 'chick', 'peacock', 'duck', 'robin']],
+  Bugs: ['bugs', 'Bugs', 'Free 3D bugs for your website', 'A bee, a butterfly, a ladybug, a caterpillar, a spider, a dragonfly, a firefly and a beetle, with clear wings and feelers that listen.', 'The ladybug and the beetle open their shells before they take off, legs find the ground by themselves, and the firefly glows.', ['bee', 'butterfly', 'ladybug', 'caterpillar', 'dragonfly', 'firefly', 'beetle', 'spider']],
+  'Sea life': ['sea-creatures', 'Sea creatures', 'Free 3D sea creatures for your website', 'An octopus, a whale, a shark, a jellyfish, a narwhal and eleven more from under the water, most of them afloat with a few bubbles.', 'The whale spouts water, the pufferfish blows itself up, the crab snaps its claws, and the anglerfish brings a light of its own.', ['octopus', 'whale', 'pufferfish', 'crab', 'jellyfish', 'shark', 'seahorse', 'seal', 'narwhal', 'dolphin']],
+};
+
+/** Large creature: headline, and what it suits. */
 export const CREATURES: Record<string, [title: string, suits: string]> = {
   phoenix: ['3D phoenix for your website', 'Launches, relaunches, games and anything that comes back stronger.'],
   quetzal: ['3D long-tailed bird for your website', 'Travel, nature, fashion and calm green pages.'],
