@@ -317,7 +317,7 @@ export const phoenix = /*#__PURE__*/ beast({
 const HQ = 2.15;
 export const quetzal = /*#__PURE__*/ beast({
   id: 'quetzal', name: 'Long-tailed bird', about: 'A quetzal whose green turns gold or blue with the light, with four streamers twice its own length.', act: 'Scatter petals', lasts: 1.6,
-  view: { at: [0, -0.56, 0], far: 7.3, turn: -22, tip: 4 }, wind: [0.2, 0.02, -0.45],
+  view: { at: [0, -0.4, 0], far: 8, turn: -22, tip: 4 }, wind: [0.2, 0.02, -0.45],
   coats: [
     { name: 'Resplendent', colors: { long: '#0a2a3a', tip: '#1c7a9a', short: '#067a58', small: '#12a878', back: '#0a7a5c', breast: '#e01a30', throat: '#12a070', crown: '#1cc08a', plume: '#067a5c', plumeTip: '#24d0a0', beak: '#ffc832', eye: '#8a4418', petal: '#e07a9a', dust: '#c8ffe4' }, scene: { high: '#7a9478', low: '#1c2c22', glow: '#8a9a50', key: '#fff6e0', rim: '#e4ffd8', bright: 1.12, lights: 0.7 } },
     { name: 'Sunset', colors: { long: '#54164a', tip: '#c04a6a', short: '#d0405c', small: '#f0606a', back: '#b02c5c', breast: '#ffb43a', throat: '#f4684e', crown: '#ff8a50', plume: '#b8265e', plumeTip: '#ffa45a', beak: '#ffd880', eye: '#7a3418', petal: '#ffd27a', dust: '#ffe9c9' }, scene: { high: '#8a7494', low: '#2c2034', glow: '#a07488', key: '#fff2e0', rim: '#ffdcb8', bright: 1.05, lights: 0.6 } },
