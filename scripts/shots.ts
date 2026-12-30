@@ -1,5 +1,6 @@
 // Takes the pictures that the pages for search and the link previews use: every section, creature and type of drawing, 1200 by 630.
 // `stills` takes the small creatures one by one, on nothing, 480 by 480: the pages and the home page show these until the live ones are ready.
+// `portraits` takes the large creatures, 1600 by 1000 and 480 by 320: these stand in until the live ones are built.
 // node scripts/shots.ts [id ...]   Needs Chrome or Chromium: set CHROME to its path if it has another name.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -94,6 +95,23 @@ async function stills(ids: string[]) {
   await browser('Target.closeTarget', { targetId });
 }
 
+/** A large creature in front of its own backdrop. */
+async function portrait(job: Job) {
+  const file = join(work, `portrait-${job.id}.html`);
+  writeFileSync(file, job.html);
+  const { targetId } = await browser('Target.createTarget', { url: 'about:blank', newWindow: true });
+  const tab = await connect(`ws://127.0.0.1:${port}/devtools/page/${targetId as string}`);
+  await tab('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await tab('Page.navigate', { url: `file://${file}` });
+  await wait(9000);
+  const name = job.id.replace('creature-', '');
+  for (const [to, clip] of [[`${name}.webp`, { x: 0, y: 0, width: 1600, height: 1000, scale: 1 }], [`${name}-small.webp`, { x: 50, y: 0, width: 1500, height: 1000, scale: 0.32 }]] as const) {
+    const { data } = await tab('Page.captureScreenshot', { format: 'webp', quality: 82, clip });
+    writeFileSync(new URL(`../public/creatures/${to}`, import.meta.url), Buffer.from(data as string, 'base64'));
+  }
+  await browser('Target.closeTarget', { targetId });
+}
+
 const taken = sizes();
 async function take(job: Job) {
   const file = join(work, `${job.id}.html`);
@@ -130,6 +148,10 @@ if (!only.length || only.includes('stills')) {
   mkdirSync(new URL('../public/creatures/fluffy/', import.meta.url), { recursive: true });
   const all = characters.filter((c) => isHerd(c.group)).map((c) => c.id);
   await Promise.all([0, 1, 2, 3].map((n) => stills(all.filter((_, i) => i % 4 === n))));
+}
+if (!only.length || only.includes('portraits')) {
+  const large = jobs.filter((j) => j.id.startsWith('creature-'));
+  await Promise.all([0, 1, 2].map(async (n) => { for (const j of large.filter((_, i) => i % 3 === n)) await portrait(j); }));
 }
 const queue = jobs.filter((j) => !only.length || only.includes(j.id));
 await Promise.all(Array.from({ length: 6 }, async () => { for (let job = queue.shift(); job; job = queue.shift()) await take(job); }));
