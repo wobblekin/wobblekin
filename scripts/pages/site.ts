@@ -476,6 +476,10 @@ Every one is a React component at ${ORIGIN}/code/<id>-fluffy.jsx. For HTML, Vue,
 
 ${HERDS.map((h) => `- [${HERD_WORDS[h][1]}](${ORIGIN}${herdPath(h)}): ${inHerd(h).map((c) => c.id).join(', ')}`).join('\n')}
 
+## A creature that is not in the list
+
+Make a new one from a description, in the same style: \`npx skills add wobblekin/wobblekin --skill wobblekin-creature\`, or read https://github.com/wobblekin/wobblekin/blob/main/skills/wobblekin-creature/SKILL.md
+
 ## Large 3D creatures
 
 ${BEASTS.map((b) => `- [${b.name}](${ORIGIN}${creaturePath(b.id)}): ${b.about} React: ${ORIGIN}/code/${b.id}-3d.jsx HTML: ${ORIGIN}/code/${b.id}-3d.html`).join('\n')}

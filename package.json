@@ -17,7 +17,8 @@
     "preview": "vite preview",
     "test": "node --test 'test/*.test.ts'",
     "export": "node scripts/export.ts",
-    "shots": "node scripts/shots.ts"
+    "shots": "node scripts/shots.ts",
+    "skill": "node scripts/skill.ts"
   },
   "engines": {
     "node": ">=22.18"

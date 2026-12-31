@@ -31,7 +31,7 @@ const leaf = (w: number, h: number, x: number, y: number, roll: number, more: Pa
 const puff = (size: number, tint: Tint = 0) => ({ long: 0.034, thick: [size * 0.8, size, size * 0.9] as V3, tint, pose: [0, 0.2, 0, 0.3] as const });
 
 /** Spots spread over an egg, a little uneven, as nature has them. */
-function spots(tint: Tint, n: number, [x, y, z]: V3, [rx, ry, rz]: V3, size: number, where: (p: V3) => boolean): Paint[] {
+export function spots(tint: Tint, n: number, [x, y, z]: V3, [rx, ry, rz]: V3, size: number, where: (p: V3) => boolean): Paint[] {
   const out: Paint[] = [];
   for (let i = 0; i < n; i++) {
     const h = 1 - ((i + 0.5) * 2) / n;
