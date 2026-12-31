@@ -16,6 +16,20 @@ Free live 3D creatures for your website: 87 animals, birds, bugs, sea creatures 
 - **Large creatures, with a scene:** a phoenix, a long-tailed bird, a dragon, a goldfish, a snake, a lion and a tiger, each with bones, fur, feathers or scales, three coats and something to do when clicked. Copy as HTML, React or Vue, with the scene behind them or without.
 - **Nine 3D styles:** Fluffy, and eight more that every drawing in the library also comes in: clay, comic, toy, plush, balloon, paper, voxel and sketch. They have a front, a back and two sides, turn towards the pointer, spin when dragged, purr when stroked and answer a click with a paw, a kiss or a dance. Copy as HTML, React or Vue.
 
+## Make your own with a coding agent
+
+Not in the list? Ask Claude Code, Codex, Cursor or another coding agent for it. The skill in this repository teaches it to make a new creature in the same style, with fur, bones and all the movements:
+
+```sh
+npx skills add wobblekin/wobblekin --skill wobblekin-creature
+```
+
+> Make me a sleepy snow leopard with a red scarf that follows the mouse
+
+[![A snow leopard, a unicorn, a corgi, an axolotl and a puffin, each made from one short JSON file](docs/skill.jpg)](skills/wobblekin-creature)
+
+The agent writes a short JSON file, takes pictures of the creature from all sides, mends what looks wrong and exports one React, Vue or HTML file. It works without an agent too: see [the examples](skills/wobblekin-creature/examples) and [how a creature is written](skills/wobblekin-creature/references/format.md).
+
 ## Also in the library
 
 Wobblekin began as a component library, and all of it is still here: [page sections](https://wobblekin.hritikkumar.me/components/) for your creatures to live on, and [drawings](https://wobblekin.hritikkumar.me/illustrations/) to go with them.
@@ -40,6 +54,7 @@ Looking for something in particular? [Hero sections](https://wobblekin.hritikkum
     npm run typecheck
     npm run build    # static site in dist/
     npm run export   # every drawing in svg/, every section in sections/
+    npm run skill    # the engine inside skills/wobblekin-creature, after a change to src/lib
     npm run shots    # the pictures in public/shots/, with Chrome: add ids to take only those, or `stills` for the small creatures
 
 Sections are plain HTML and nested CSS, scoped to one class, with no scripts. The hero with the dragon is the exception: its engine (81 KB) travels with the copy. `build(id, { motion: false })` leaves the animation out. Their typefaces load from Google Fonts. Company names and prices in them are made up: replace them with your own.
@@ -66,6 +81,7 @@ It is strict TypeScript with no framework. React code is copied as TSX.
 - `src/lib/pets/`: the small creatures in 3D. `kinds.ts` and `birds.ts` describe each one in a few lines, `bird.ts` grows wings, feathers and beaks, `soar.ts` lets them fly, `critter.ts` and `crawl.ts` do the same for bugs (`bugs.ts`) and sea creatures (`sea.ts`) with any number of limbs, `body.ts` builds a body from such a description, `clay.ts` melts simple shapes together and finds their skin, or stacks them out of bricks, `pose.ts` turns a mood into a stance and a face and lets the legs reach for the ground, `glsl.ts` grows the fur and paints the face, and `groom.ts` draws it. On the site `src/site/modeller.ts` builds the bodies on other threads.
 - `src/lib/beasts/`: the large creatures. `sculpt.ts` holds the modelling tools (clay, tubes, feathers, fins), `kinds/` the seven animals, `theatre.ts` the bones, light, fire and glow. There are no model files: each animal is code, built in small steps between frames so that the page keeps answering.
 - `src/lib/moving.ts` and `scripts/engine.ts`: the code that is copied for anything 3D, with its engine (about 80 KB for a drawing, 175 KB for an animal, a bird, a bug or a sea creature, 65 to 80 KB for a creature) inside.
+- `src/lib/skill/`: a new creature from a page of JSON. `make.ts` lays it over one from the library and checks that it holds together, `studio.ts` photographs it from all sides. `scripts/skill.ts` builds both into `skills/wobblekin-creature/`, which has to run on its own wherever it is copied to.
 - `src/site/`: the website. `index.html`, `creatures.html`, `art.html` and `sections.html` are its four pages. `cast.ts` fills both the creatures and the drawings, and `creatures.ts` says which types of drawing count as creatures. `life.ts` holds what responds to the visitor: eyes that follow the pointer, figures to poke, and the pause button. `style.css` holds the shell that the three component pages share: a list on the left, a canvas, and a dock with copy, code and options. `find.ts` is the search box (Ctrl K) on every page.
 - `scripts/pages/`: the pages for visitors from search, one for every large creature, group of small creatures, section, kind of section and type of drawing, written as finished HTML at build time together with the site map, `robots.txt`, `llms.txt` and the 404 page. `words.ts` holds what they say: a new section, type or large creature needs an entry there and a picture from `npm run shots`, and `npm test` says so when one is missing.
 
