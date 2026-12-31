@@ -38,7 +38,6 @@ function read(file) {
   for (const w of made.warnings) console.log(`warning  ${w}`);
   for (const e of made.errors) console.error(`error    ${e}`);
   if (!made.kind) fail(`${made.errors.length} to mend in ${file}`);
-  if (made.errors.length) fail(`${made.errors.length} to mend in ${file}`);
   console.log(`ok       ${spec.name}: ${made.facts.tall} high, ${made.facts.wide} wide, ${made.facts.corners} corners`);
   return { ...made, name: spec.name };
 }

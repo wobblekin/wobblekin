@@ -16066,44 +16066,40 @@ var u1 = [
 	}),
 	bow: (e) => ({
 		bone: "head",
-		step: .014,
+		step: .013,
 		blobs: [
 			[
 				"e",
-				.2,
-				e - .02,
-				.2,
+				.33,
+				e - .06,
+				.24,
 				.05,
 				.055,
-				.05,
+				.055,
+				.015,
+				4,
+				0
+			],
+			[
+				"e",
+				.45,
+				e - .1,
+				.23,
+				.095,
+				.1,
+				.045,
 				.02,
 				4,
 				0
 			],
 			[
-				"s",
-				.22,
-				e - .02,
-				.2,
-				.34,
-				e - .07,
-				.2,
-				.03,
-				.085,
-				.02,
-				4,
-				0
-			],
-			[
-				"s",
-				.18,
-				e - .02,
-				.2,
-				.06,
-				e + .03,
-				.2,
-				.03,
-				.085,
+				"e",
+				.21,
+				e - .01,
+				.25,
+				.095,
+				.1,
+				.045,
 				.02,
 				4,
 				0
@@ -16371,15 +16367,15 @@ function tv(e) {
 		tail: d0(t.tail, o.tail),
 		bird: d0(t.bird, o.bird),
 		critter: d0(t.critter, o.critter),
-		paint: d0(t.paint ?? {}, o.paint)
+		paint: d0(t.paint, o.paint)
 	});
 	s.head ??= [];
-	let c = s.paint;
+	let c = { ...s.paint };
 	for (let e of u1) {
 		let t = [...c[e] ?? [], ...i?.paint?.[e] ?? []];
 		(t.length || c[e]) && (c[e] = u0(t));
 	}
-	s.tail?.paint && (s.tail.paint = u0(s.tail.paint)), i?.head && (s.head = [...s.head, ...i.head]), i?.torso && (s.torso = [...s.torso ?? ln(s.fat), ...i.torso]);
+	(s.paint || Object.keys(c).length) && (s.paint = c), s.tail?.paint && (s.tail.paint = u0(s.tail.paint)), i?.head && (s.head = [...s.head, ...i.head]), i?.torso && (s.torso = [...s.torso ?? ln(s.fat), ...i.torso]);
 	let l = [
 		...s.more ?? [],
 		...i?.more ?? [],
@@ -16497,7 +16493,7 @@ function iv(e) {
 		tall: p(d.tall),
 		wide: p(d.wide),
 		corners: d.corners
-	}, t.kind = r, t;
+	}, t.errors.length || (t.kind = r), t;
 }
 var av = 200;
 function ov({ coat: e, ears: t }) {

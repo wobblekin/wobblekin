@@ -55,7 +55,8 @@ const WARDROBE = {
     const [x, z] = [Math.sin((i * Math.PI) / 3) * 0.19, Math.cos((i * Math.PI) / 3) * 0.19];
     return ['s', x, top + 0.06, z, x * 1.12, top + 0.2, z * 1.12, 0.045, 0.02, 0.02, 4, 0];
   })] }),
-  bow: (top: number): Piece => ({ bone: 'head', step: 0.014, blobs: [['e', 0.2, top - 0.02, 0.2, 0.05, 0.055, 0.05, 0.02, 4, 0], ['s', 0.22, top - 0.02, 0.2, 0.34, top - 0.07, 0.2, 0.03, 0.085, 0.02, 4, 0], ['s', 0.18, top - 0.02, 0.2, 0.06, top + 0.03, 0.2, 0.03, 0.085, 0.02, 4, 0]] }),
+  /** Beside the ear, on the slope of the head, so that it goes with a hat. */
+  bow: (top: number): Piece => ({ bone: 'head', step: 0.013, blobs: [['e', 0.33, top - 0.06, 0.24, 0.05, 0.055, 0.055, 0.015, 4, 0], ['e', 0.45, top - 0.1, 0.23, 0.095, 0.1, 0.045, 0.02, 4, 0], ['e', 0.21, top - 0.01, 0.25, 0.095, 0.1, 0.045, 0.02, 4, 0]] }),
 };
 export const WEAR = Object.keys(WARDROBE);
 
@@ -217,14 +218,15 @@ function assemble(spec: Spec): Kind {
   const kind = over<Kind>(base, {
     ...own,
     coat: over(base.coat, own.coat), face: over(base.face, own.face), ears: over(base.ears, own.ears), tail: over(base.tail, own.tail),
-    bird: over(base.bird, own.bird), critter: over(base.critter, own.critter), paint: over(base.paint ?? {}, own.paint),
+    bird: over(base.bird, own.bird), critter: over(base.critter, own.critter), paint: over(base.paint, own.paint),
   })!;
   kind.head ??= [];
-  const paint = kind.paint as Partial<Record<Part, Colours>>;
+  const paint = { ...kind.paint } as Partial<Record<Part, Colours>>;
   for (const p of PARTS) {
     const list = [...(paint[p] ?? []), ...(add?.paint?.[p] ?? [])];
     if (list.length || paint[p]) paint[p] = spread(list);
   }
+  if (kind.paint || Object.keys(paint).length) kind.paint = paint as Kind['paint'];
   if (kind.tail?.paint) kind.tail.paint = spread(kind.tail.paint);
   if (add?.head) kind.head = [...kind.head, ...add.head];
   if (add?.torso) kind.torso = [...(kind.torso ?? torsoOf(kind.fat)), ...add.torso];
@@ -333,7 +335,7 @@ export function make(spec: Spec): Report {
   if (size.tall > kind.tall * 1.12) out.warnings.push(`tall: it is ${size.tall.toFixed(2)} high, so with tall ${kind.tall} its top is cut off. Leave tall out and it is measured`);
   if (JSON.stringify(kind) === JSON.stringify({ ...structuredClone(base), tall: kind.tall, ...(kind.wide ? { wide: kind.wide } : {}) })) out.warnings.push(`it is the same as ${spec.base}. Give it a coat, a face or shapes of its own`);
   out.facts = { tall: round(size.tall), wide: round(size.wide), corners: size.corners };
-  out.kind = kind;
+  if (!out.errors.length) out.kind = kind;
   return out;
 }
 
