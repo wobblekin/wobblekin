@@ -3100,7 +3100,7 @@ var e = (e, t, n, r = {}) => ({
 	let [s, c] = [r[0] - n[0], r[1] - n[1]], l = w(((e - n[0]) * s + (t - n[1]) * c) / (s * s + c * c));
 	return 1 - T(-o, o, D(e - n[0] - l * s, t - n[1] - l * c) - (i + (a - i) * l));
 }, N = .12, P = 4;
-function* te(e, t, n, r) {
+function* F(e, t, n, r) {
 	let [i, a, o] = [
 		0,
 		1,
@@ -3268,7 +3268,7 @@ function* te(e, t, n, r) {
 		count: b
 	};
 }
-function F({ corners: e, tris: t, count: n }, r) {
+function I({ corners: e, tris: t, count: n }, r) {
 	let i = e.slice(0), [a, o, s] = [
 		new Float32Array(i),
 		new Int8Array(i),
@@ -3285,9 +3285,9 @@ function F({ corners: e, tris: t, count: n }, r) {
 		count: n
 	};
 }
-var I = .058;
-function* L(e, t, n) {
-	let r = t.map((e) => Math.floor(e / I) - 1), [i, a, o] = n.map((e, t) => Math.ceil(e / I) + 1 - r[t]), s = new Uint8Array(i * a * o), c = (e, t, n) => e + i * (t + a * n), l = (e, t) => (r[t] + e + .5) * I;
+var L = .058;
+function* R(e, t, n) {
+	let r = t.map((e) => Math.floor(e / L) - 1), [i, a, o] = n.map((e, t) => Math.ceil(e / L) + 1 - r[t]), s = new Uint8Array(i * a * o), c = (e, t, n) => e + i * (t + a * n), l = (e, t) => (r[t] + e + .5) * L;
 	for (let t = 0; t < o; t++) {
 		for (let n = 0; n < a; n++) for (let r = 0; r < i; r++) {
 			let [i, a, o] = [
@@ -3378,7 +3378,7 @@ function* L(e, t, n) {
 				e,
 				t,
 				n
-			][o] + i[o] * r + s[o] * c) * I * .5)), d.push([
+			][o] + i[o] * r + s[o] * c) * L * .5)), d.push([
 				e * 127,
 				t * 127,
 				n * 127,
@@ -3424,7 +3424,7 @@ function* L(e, t, n) {
 		count: m
 	};
 }
-function R(e) {
+function z(e) {
 	let t = e.reduce((e, t) => e + t.count, 0), n = new Uint8Array(t * 32), r = new Uint32Array(e.reduce((e, t) => e + t.tris.length, 0)), [i, a] = [0, 0];
 	for (let t of e) {
 		n.set(new Uint8Array(t.corners), i * 32);
@@ -3438,34 +3438,34 @@ function R(e) {
 	};
 }
 // src/lib/pets/shapes.ts
-var z = Math.max, ne = (e, t, n, r) => {
+var B = Math.max, te = (e, t, n, r) => {
 	let i = [];
 	for (let a = 0; a < n; a++) {
 		let o = (a ? T(-r, r, t - a) : 1) * (a < n - 1 ? 1 - T(-r, r, t - a - 1) : 1);
 		o > .002 && i.push([e + a, o]);
 	}
 	return i;
-}, re = (e) => e !== e.toLowerCase(), B = (e) => Array.from({ length: e }, (t, n) => {
+}, ne = (e) => e !== e.toLowerCase(), V = (e) => Array.from({ length: e }, (t, n) => {
 	let r = 1 - (n + .5) * 2 / e, i = Math.sqrt(1 - r * r);
 	return [
 		Math.cos(n * 2.39996) * i,
 		r,
 		Math.sin(n * 2.39996) * i
 	];
-}), V = (e, t) => [0, 1].map((n) => [
+}), H = (e, t) => [0, 1].map((n) => [
 	0,
 	1,
 	2
 ].map((r) => n ? Math.max(...e.map((e) => e[r])) + t : Math.min(...e.map((e) => e[r])) - t));
-function ie([e, ...t]) {
-	let n = re(e), r = (e) => n ? [...e, ...e.map(([e, t, n]) => [
+function re([e, ...t]) {
+	let n = ne(e), r = (e) => n ? [...e, ...e.map(([e, t, n]) => [
 		-e,
 		t,
 		n
 	])] : e, [i, a] = [t.slice(0, 3), t.slice(3, 6)];
 	switch (e.toLowerCase()) {
 		case "e": {
-			let [e, o] = V(r([[
+			let [e, o] = H(r([[
 				i[0] - a[0],
 				i[1] - a[1],
 				i[2] - a[2]
@@ -3484,7 +3484,7 @@ function ie([e, ...t]) {
 			}];
 		}
 		case "s": {
-			let [e, o] = V(r([i, a]), Math.max(t[6], t[7]));
+			let [e, o] = H(r([i, a]), Math.max(t[6], t[7]));
 			return [{
 				at: (e, r, o) => j(n ? Math.abs(e) : e, r, o, i, a, t[6], t[7]),
 				k: t[8] ?? .05,
@@ -3495,7 +3495,7 @@ function ie([e, ...t]) {
 			}];
 		}
 		case "o": {
-			let [e, n] = V([[
+			let [e, n] = H([[
 				i[0] - t[3],
 				i[1] - t[5] + t[4],
 				i[2] - t[3]
@@ -3515,7 +3515,7 @@ function ie([e, ...t]) {
 		}
 		case "q": {
 			let [e, n, r, o, s, c = 0, l = .4, u = .3, d = -1] = t.slice(6);
-			return B(e).filter((e) => e[2] < u && e[1] > d).map((e) => {
+			return V(e).filter((e) => e[2] < u && e[1] > d).map((e) => {
 				let t = [
 					i[0] + e[0] * a[0],
 					i[1] + e[1] * a[1],
@@ -3528,7 +3528,7 @@ function ie([e, ...t]) {
 					t[0] + u[0] / d,
 					t[1] + u[1] / d,
 					t[2] + u[2] / d
-				], [p, m] = V([t, f], r);
+				], [p, m] = H([t, f], r);
 				return {
 					at: (e, n, i) => j(e, n, i, t, f, r, r * .22),
 					k: o,
@@ -3541,12 +3541,12 @@ function ie([e, ...t]) {
 		}
 		default: {
 			let [e, n, r, o, s = 0, c = 2, l = -1] = t.slice(6);
-			return B(e).filter((e) => e[2] < c && e[1] > l).map((e) => {
+			return V(e).filter((e) => e[2] < c && e[1] > l).map((e) => {
 				let t = [
 					i[0] + e[0] * a[0],
 					i[1] + e[1] * a[1],
 					i[2] + e[2] * a[2]
-				], [c, l] = V([t], n);
+				], [c, l] = H([t], n);
 				return {
 					at: (e, r, i) => D(e - t[0], r - t[1], i - t[2]) - n,
 					k: r,
@@ -3559,11 +3559,11 @@ function ie([e, ...t]) {
 		}
 	}
 }
-var H = (e, t, n) => {
+var U = (e, t, n) => {
 	if (!(n <= 0)) for (let r = 0; r < 4; r++) e[r] = E(e[r], t === r + 1 ? 1 : t === 5 && r === 3 ? -1 : 0, n);
 };
-function ae([, e, ...t], n, r, i) {
-	let a = re(e) ? Math.abs(n) : n;
+function ie([, e, ...t], n, r, i) {
+	let a = ne(e) ? Math.abs(n) : n;
 	switch (e.toLowerCase()) {
 		case "b": {
 			let e = t[6] ?? .12;
@@ -3575,7 +3575,7 @@ function ae([, e, ...t], n, r, i) {
 		}
 		case "m": {
 			let [e, a, o, s, c] = t, l = Math.abs(n), u = e * Math.sqrt(w(1 - ((r - a) / o) ** 2)) + .03 * Math.sin(r * 60), d = T(a + .13, a - .01, r) * T(e + .16, e + .04, l), f = s > 0 ? T(.03, -.02, l - s * T(c - .04, a + .21, r)) * T(c, c - .11, r) : 0;
-			return T(.05, .3, i) * z(T(.05, -.05, l - u) * T(a + o + .065, a + o - .015, r), f, d);
+			return T(.05, .3, i) * B(T(.05, -.05, l - u) * T(a + o + .065, a + o - .015, r), f, d);
 		}
 		case "t": {
 			let [e, a] = [D(i - t[0], r - t[1]), Math.atan2(r - t[1], i - t[0]) / (Math.PI * 2)], o = Math.abs(((e / t[2] - a) % 1 + 1) % 1 - .5) * t[2];
@@ -3588,11 +3588,11 @@ function ae([, e, ...t], n, r, i) {
 			let e = Math.atan2(r, i);
 			return e < -1.2 && (e += Math.PI * 2), M(a, e, [t[0], t[1]], [t[2], t[3]], t[4], t[5], t[6] ?? .03) * (t[1] > 1.6 ? T(0, -.12, i) : 1);
 		}
-		default: return M(Math.abs(Math.atan2(n, -i)) * (re(e) ? 1 : Math.sign(n) || 1), r, [t[0], t[1]], [t[2], t[3]], t[4], t[5], t[6] ?? .022);
+		default: return M(Math.abs(Math.atan2(n, -i)) * (ne(e) ? 1 : Math.sign(n) || 1), r, [t[0], t[1]], [t[2], t[3]], t[4], t[5], t[6] ?? .022);
 	}
 }
-function U(e, t, n, r, i, a) {
-	let [o, s] = [e.filter(([e]) => !/[qw]/i.test(e)).flatMap(ie), e.filter(([e]) => /[qw]/i.test(e)).flatMap(ie)], c = (e, t, n) => {
+function W(e, t, n, r, i, a) {
+	let [o, s] = [e.filter(([e]) => !/[qw]/i.test(e)).flatMap(re), e.filter(([e]) => /[qw]/i.test(e)).flatMap(re)], c = (e, t, n) => {
 		let r = o[0].at(e, t, n);
 		for (let i = 1; i < o.length; i++) r = O(r, o[i].at(e, t, n), o[i].k);
 		return r;
@@ -3618,8 +3618,8 @@ function U(e, t, n, r, i, a) {
 			});
 			for (let e = 0; e < 4; e++) s[e] /= a;
 			u > a / 2 && (c = l / u);
-		} else H(s, e[0].tint, 1), c = e[0].fur;
-		for (let e of t) e[1] !== "keep" && H(s, e[0], ae(e, n, r, o));
+		} else U(s, e[0].tint, 1), c = e[0].fur;
+		for (let e of t) e[1] !== "keep" && U(s, e[0], ie(e, n, r, o));
 		return {
 			marks: [
 				s[0],
@@ -3630,7 +3630,7 @@ function U(e, t, n, r, i, a) {
 			fur: c >= 0 ? c : i(n, r, o, s),
 			way: a(n, r, o, s)
 		};
-	}, u = [...o, ...s], [d] = V(u.map((e) => e.low), .07), [, f] = V(u.map((e) => e.high), .07);
+	}, u = [...o, ...s], [d] = H(u.map((e) => e.low), .07), [, f] = H(u.map((e) => e.high), .07);
 	return {
 		low: d,
 		high: f,
@@ -3649,19 +3649,19 @@ function U(e, t, n, r, i, a) {
 	};
 }
 // src/lib/pets/bird.ts
-var W = {
+var G = {
 	jaw: 3,
 	crest: 4,
 	star: 24,
 	branch: 25,
 	quill: 27,
 	tail: 71
-}, G = [
+}, K = [
 	.15,
 	.2,
 	.15
 ];
-function oe(e, t, n, r) {
+function ae(e, t, n, r) {
 	let i = r ? Math.max(e.wide, .062) : e.wide, a = r ? .034 : .019, { long: o, curl: s = 0 } = e, c = (t, n, r) => {
 		let [c, l] = e.blade ? [r + s * Math.max(0, -n / o) ** 2, t] : [t, r], u = -n / o, d = l + (e.blade ? 0 : s * Math.max(0, u) ** 2) + .16 * Math.abs(c), f = Math.sqrt(1 + (2 * s * Math.max(0, u)) ** 2 / o ** 2), p = j(c, n, 0, [
 			0,
@@ -3680,9 +3680,9 @@ function oe(e, t, n, r) {
 			0,
 			0
 		];
-		if (H(r, e.tint ?? 0, 1), e.tip !== void 0 && H(r, e.tip, T(o * .82, o * .87, -n + .35 * Math.abs(t))), e.eye) {
+		if (U(r, e.tint ?? 0, 1), e.tip !== void 0 && U(r, e.tip, T(o * .82, o * .87, -n + .35 * Math.abs(t))), e.eye) {
 			let a = D(t / i, (n + o - i * 1.05) / (i * 1.15));
-			H(r, e.eye[0], T(.92, .84, a)), H(r, e.eye[1], T(.66, .58, a)), H(r, e.eye[2], T(.36, .28, a));
+			U(r, e.eye[0], T(.92, .84, a)), U(r, e.eye[1], T(.66, .58, a)), U(r, e.eye[2], T(.36, .28, a));
 		}
 		return {
 			marks: [
@@ -3737,7 +3737,7 @@ function oe(e, t, n, r) {
 		}]
 	};
 }
-function se({ wing: { size: e, wide: t, tints: n, tip: r, long: i = 1 } }) {
+function oe({ wing: { size: e, wide: t, tints: n, tip: r, long: i = 1 } }) {
 	let a = [];
 	for (let o = 0; o < 7; o++) a.push({
 		side: 0,
@@ -3771,7 +3771,7 @@ function se({ wing: { size: e, wide: t, tints: n, tip: r, long: i = 1 } }) {
 	});
 	return a;
 }
-var ce = (e, t, n) => [
+var se = (e, t, n) => [
 	[
 		"e",
 		0,
@@ -3829,13 +3829,13 @@ var ce = (e, t, n) => [
 		0
 	]] : []
 ];
-function* le(e, t) {
+function* ce(e, t) {
 	let n = e.bird, r = e.fur[1], i = () => 0, a = () => [
 		0,
 		-1,
 		.1
-	], o = (e) => () => [[e, 1]], s = (e, t, n, r = i, s = []) => U(e, s, n, o(t), r, a), { beak: c, wing: l, leg: u, legs: d = 5 } = n;
-	yield s(c.top, 2, .0135, i, c.paint), yield s(c.low, W.jaw, .0135, i, c.paint), n.crest && (yield s(n.crest, W.crest, .017, () => Math.min(.012, e.fur[0])));
+	], o = (e) => () => [[e, 1]], s = (e, t, n, r = i, s = []) => W(e, s, n, o(t), r, a), { beak: c, wing: l, leg: u, legs: d = 5 } = n;
+	yield s(c.top, 2, .0135, i, c.paint), yield s(c.low, G.jaw, .0135, i, c.paint), n.crest && (yield s(n.crest, G.crest, .017, () => Math.min(.012, e.fur[0])));
 	let { size: f } = l, p = [
 		.088,
 		.078,
@@ -3846,7 +3846,7 @@ function* le(e, t) {
 		6,
 		7
 	].entries()) {
-		let n = G[e] * f;
+		let n = K[e] * f;
 		yield {
 			...s([[
 				"e",
@@ -3862,8 +3862,8 @@ function* le(e, t) {
 			twin: 3
 		};
 	}
-	for (let [e, r] of se(n).entries()) yield {
-		...oe(r, W.quill + e, .0155, t),
+	for (let [e, r] of oe(n).entries()) yield {
+		...ae(r, G.quill + e, .0155, t),
 		twin: 22
 	};
 	yield {
@@ -3887,10 +3887,10 @@ function* le(e, t) {
 			.05 * f,
 			.08,
 			l.tints[3]
-		]], W.quill + 22 - 1, .02, () => Math.min(.02, r)),
+		]], G.quill + 22 - 1, .02, () => Math.min(.02, r)),
 		twin: 22
 	};
-	for (let [e, r] of n.tail.feathers.entries()) yield oe(r, W.tail + e, r.long > .8 && !r.eye ? .02 : .0165, t);
+	for (let [e, r] of n.tail.feathers.entries()) yield ae(r, G.tail + e, r.long > .8 && !r.eye ? .02 : .0165, t);
 	let [m, h, g] = u;
 	yield {
 		...s([[
@@ -3931,7 +3931,7 @@ function* le(e, t) {
 		]], 12, .0145),
 		twin: 3
 	}, yield {
-		...s(ce(n.foot, !!n.web, d), 13, .0145),
+		...s(se(n.foot, !!n.web, d), 13, .0145),
 		twin: 3
 	}, yield {
 		low: [
@@ -3965,7 +3965,7 @@ function* le(e, t) {
 					0
 				]
 			}),
-			bones: o(W.star)
+			bones: o(G.star)
 		}]
 	}, yield s([
 		[
@@ -4028,38 +4028,38 @@ function* le(e, t) {
 			.026,
 			.04
 		]
-	], W.branch, .024);
+	], G.branch, .024);
 }
-var ue = (e, t) => E(.04, 1, e / (t - 1)), de = 28, et = 6, tt = /* @__PURE__ */ new WeakMap();
-function nt(e) {
-	let t = tt.get(e);
+var le = (e, t) => E(.04, 1, e / (t - 1)), ue = 28, de = 6, et = /* @__PURE__ */ new WeakMap();
+function tt(e) {
+	let t = et.get(e);
 	if (!t) {
-		let n = de;
+		let n = ue;
 		t = e.limbs.map(({ joints: e, one: t }) => {
 			let r = n;
 			return n += t ? e : e * 2, {
 				left: r,
 				right: t ? r : r + e
 			};
-		}), tt.set(e, t);
+		}), et.set(e, t);
 	}
 	return t;
 }
-var [rt, it] = [I * .78, I * .62], at = (e) => e.map(([e, ...t]) => {
-	if (/s/i.test(e)) t[6] = Math.max(t[6], rt), t[7] = Math.max(t[7], rt);
+var [nt, rt] = [L * .78, L * .62], it = (e) => e.map(([e, ...t]) => {
+	if (/s/i.test(e)) t[6] = Math.max(t[6], nt), t[7] = Math.max(t[7], nt);
 	else if (/e/i.test(e)) for (let e of [
 		3,
 		4,
 		5
-	]) t[e] = Math.max(t[e], it);
+	]) t[e] = Math.max(t[e], rt);
 	return [e, ...t];
 });
-function* ot(e, t = !1) {
+function* at(e, t = !1) {
 	let n = e.critter;
-	for (let [e, { left: r }] of nt(n).entries()) {
+	for (let [e, { left: r }] of tt(n).entries()) {
 		let i = n.limbs[e], a = i.long / i.joints, o = i.role === "leg" || i.role === "arm" ? .3 : .5;
 		yield {
-			...U(t ? at(i.blobs) : i.blobs, i.paint ?? [], i.step ?? .02, i.joints > 1 ? (e, t) => ne(r, w(-t / a, 0, i.joints - .01), i.joints, o) : () => [[r, 1]], () => i.fur ?? 0, () => [
+			...W(t ? it(i.blobs) : i.blobs, i.paint ?? [], i.step ?? .02, i.joints > 1 ? (e, t) => te(r, w(-t / a, 0, i.joints - .01), i.joints, o) : () => [[r, 1]], () => i.fur ?? 0, () => [
 				0,
 				-1,
 				.1
@@ -4068,8 +4068,8 @@ function* ot(e, t = !1) {
 		};
 	}
 	if (!n.plays?.includes("flower")) return;
-	let r = t ? 1.3 : 1, i = Array.from({ length: et }, (e, t) => {
-		let n = t / et * Math.PI * 2 + .3;
+	let r = t ? 1.3 : 1, i = Array.from({ length: de }, (e, t) => {
+		let n = t / de * Math.PI * 2 + .3;
 		return [
 			"e",
 			Math.cos(n) * .115 * r,
@@ -4083,7 +4083,7 @@ function* ot(e, t = !1) {
 			0
 		];
 	});
-	yield U([
+	yield W([
 		[
 			"s",
 			0,
@@ -4142,7 +4142,7 @@ function* ot(e, t = !1) {
 	]);
 }
 // src/lib/pets/body.ts
-var K = {
+var q = {
 	hips: 0,
 	chest: 1,
 	head: 2,
@@ -4163,7 +4163,7 @@ var K = {
 	tail: 17,
 	neck: 23,
 	more: 24
-}, q = {
+}, J = {
 	arm: .23,
 	fore: .23,
 	thigh: .2,
@@ -4172,7 +4172,7 @@ var K = {
 	spine: .2,
 	neck: .5,
 	more: .17
-}, st = Math.max, ct = (e) => {
+}, ot = Math.max, st = (e) => {
 	let [t, n, r] = e.ears?.at ?? [
 		.4,
 		.4,
@@ -4184,12 +4184,12 @@ var K = {
 			0,
 			0
 		]);
-		t[K.chest] = [
+		t[q.chest] = [
 			0,
-			q.spine,
+			J.spine,
 			0
-		], t[W.jaw] = e.bird.beak.hinge;
-		for (let n = 0; n < 6; n++) t[K.tail + n] = [
+		], t[G.jaw] = e.bird.beak.hinge;
+		for (let n = 0; n < 6; n++) t[q.tail + n] = [
 			0,
 			n * (e.tail?.long ?? .05),
 			0
@@ -4202,11 +4202,11 @@ var K = {
 			0,
 			0
 		]);
-		return t[K.chest] = [
+		return t[q.chest] = [
 			0,
-			q.spine,
+			J.spine,
 			0
-		], nt(e.critter).forEach(({ left: n, right: r }, i) => {
+		], tt(e.critter).forEach(({ left: n, right: r }, i) => {
 			let { joints: a, long: o } = e.critter.limbs[i];
 			for (let e of [n, r]) for (let n = 0; n < a; n++) t[e + n] = [
 				0,
@@ -4223,7 +4223,7 @@ var K = {
 		],
 		[
 			0,
-			q.spine,
+			J.spine,
 			0
 		],
 		[
@@ -4249,12 +4249,12 @@ var K = {
 			],
 			[
 				0,
-				-q.arm,
+				-J.arm,
 				0
 			],
 			[
 				0,
-				-q.arm - q.fore,
+				-J.arm - J.fore,
 				0
 			]
 		]),
@@ -4266,12 +4266,12 @@ var K = {
 			],
 			[
 				0,
-				-q.thigh,
+				-J.thigh,
 				0
 			],
 			[
 				0,
-				-q.thigh - q.shin,
+				-J.thigh - J.shin,
 				0
 			]
 		]),
@@ -4295,16 +4295,16 @@ var K = {
 			2
 		]).map((e) => [
 			0,
-			-e * q.more,
+			-e * J.more,
 			0
 		])
 	];
-}, lt = [
+}, ct = [
 	[-.135, .08],
 	[.135, -.08],
 	[.133, .28]
 ];
-function ut(e, t) {
+function lt(e, t) {
 	let [n, r, i] = e.at, [a, o, s] = e.size, [c, l, u, d, f, p] = [
 		Math.cos(e.roll),
 		Math.sin(e.roll),
@@ -4334,7 +4334,7 @@ function ut(e, t) {
 		}
 		let [r, i] = [t / a, n / o], [s, c] = [9, 9];
 		for (let e = 0; e < 3; e++) {
-			let [t, n] = [lt[e], lt[(e + 1) % 3]], [a, o, l, u] = [
+			let [t, n] = [ct[e], ct[(e + 1) % 3]], [a, o, l, u] = [
 				n[0] - t[0],
 				n[1] - t[1],
 				r - t[0],
@@ -4376,7 +4376,7 @@ function ut(e, t) {
 				0,
 				0
 			];
-			return H(_, e.back ?? 0, 1), e.tip !== void 0 && H(_, e.tip, T(m * .62, m * .74, u + .02 * Math.sin(s * 60))), H(_, e.inner ?? 3, h), H(_, 2, g), {
+			return U(_, e.back ?? 0, 1), e.tip !== void 0 && U(_, e.tip, T(m * .62, m * .74, u + .02 * Math.sin(s * 60))), U(_, e.inner ?? 3, h), U(_, 2, g), {
 				marks: [
 					_[0],
 					_[1],
@@ -4401,17 +4401,17 @@ function ut(e, t) {
 		},
 		bones(e, t, n) {
 			let [, r] = g(e, t, n), i = .94 * T(-.02, .18, r);
-			return [[K.head, 1 - i], [e < 0 ? K.earL : K.earR, i]];
+			return [[q.head, 1 - i], [e < 0 ? q.earL : q.earR, i]];
 		}
 	};
 }
-var dt = [
+var ut = [
 	[-.68, .5],
 	[-.25, .76],
 	[.25, .76],
 	[.68, .5]
 ];
-function en(e, t, n, r, i) {
+function dt(e, t, n, r, i) {
 	let a = .09, o = A(e, t, n, [
 		0,
 		0,
@@ -4421,7 +4421,7 @@ function en(e, t, n, r, i) {
 		a,
 		i
 	]);
-	for (let [s, c] of dt) o = O(o, A(e, t, n, [
+	for (let [s, c] of ut) o = O(o, A(e, t, n, [
 		s * r,
 		-.006,
 		c * i
@@ -4439,7 +4439,7 @@ function en(e, t, n, r, i) {
 		.32 * a,
 		.36 * i
 	]), .012);
-	for (let [s, c] of dt) o = O(o, A(e, t, n, [
+	for (let [s, c] of ut) o = O(o, A(e, t, n, [
 		s * r * .94,
 		-.7 * a,
 		c * i * .82
@@ -4450,12 +4450,12 @@ function en(e, t, n, r, i) {
 	]), .008);
 	return o;
 }
-function tn(e, t, n, r, i) {
+function en(e, t, n, r, i) {
 	let [a, o] = [Math.abs(e) / r, n / i], s = Math.min(D(a / .34, (o - .02) / .3), D((a - .24) / .26, (o + .18) / .24));
-	for (let [t, n] of dt) s = Math.min(s, D((e / r - t * .94) / .21, (o - n * .82) / .2));
+	for (let [t, n] of ut) s = Math.min(s, D((e / r - t * .94) / .21, (o - n * .82) / .2));
 	return T(1.25, 1, s) * T(-.05, -.062, t);
 }
-var nn = (e, t, n) => k(j(e, t, n, [
+var tn = (e, t, n) => k(j(e, t, n, [
 	0,
 	.03,
 	0
@@ -4464,7 +4464,7 @@ var nn = (e, t, n) => k(j(e, t, n, [
 	-.08,
 	.012
 ], .098, .122), -t - .078, .03);
-function rn(e, t, n, r, i) {
+function nn(e, t, n, r, i) {
 	let a = A(e, t, n, [
 		0,
 		0,
@@ -4489,7 +4489,7 @@ function rn(e, t, n, r, i) {
 	]), .02);
 	return a;
 }
-var an = [[
+var rn = [[
 	"e",
 	0,
 	.03,
@@ -4506,7 +4506,7 @@ var an = [[
 	.345,
 	.46,
 	.24
-]], on = (e, t, n) => {
+]], an = (e, t, n) => {
 	let r = 1.5;
 	for (let i = 0; i < 40 && r > -.5; i++) {
 		let i = e(t, n, r);
@@ -4514,7 +4514,7 @@ var an = [[
 		r -= Math.max(.004, i * .8);
 	}
 	return r;
-}, sn = ([e, t, n], r) => {
+}, on = ([e, t, n], r) => {
 	let i = (n, i, a, o, s, c, l = .03) => [
 		n ? "E" : "e",
 		n * t,
@@ -4532,13 +4532,13 @@ var an = [[
 		i(0, -.016, -.004, .026, .026, .028, .035),
 		i(0, .014, 0, .05, .022, .03, .02)
 	];
-}, cn = (e) => {
-	let t = [...e.skull ?? an, ...e.head].filter(([e]) => !/[qw]/i.test(e)).flatMap(ie);
+}, sn = (e) => {
+	let t = [...e.skull ?? rn, ...e.head].filter(([e]) => !/[qw]/i.test(e)).flatMap(re);
 	return (e, n, r) => t.reduce((t, i, a) => a ? O(t, i.at(e, n, r), i.k) : i.at(e, n, r), 0);
-}, ln = (e = 1) => [[
+}, cn = (e = 1) => [[
 	"s",
 	0,
-	.355 * st(0, e - 1),
+	.355 * ot(0, e - 1),
 	0,
 	0,
 	.4,
@@ -4554,15 +4554,15 @@ var an = [[
 	.335,
 	.36 * e,
 	.1
-]], un = () => [
+]], ln = () => [
 	0,
 	-1,
 	.1
 ];
-function* dn(e, t = 1) {
-	let n = (e, n, r, i) => t ? te(e, n, r, i / t) : L(e, n, r), { fur: r, paint: i = {}, face: a, fat: o = 1, feet: s = "paw", limbs: c = [1, 1], tail: l } = e, [u, d] = [a.eye, a.nose], f = cn(e), p = !r[0], m = [], h = function* ({ parts: e, low: t, high: r, step: i }) {
+function* un(e, t = 1) {
+	let n = (e, n, r, i) => t ? F(e, n, r, i / t) : R(e, n, r), { fur: r, paint: i = {}, face: a, fat: o = 1, feet: s = "paw", limbs: c = [1, 1], tail: l } = e, [u, d] = [a.eye, a.nose], f = sn(e), p = !r[0], m = [], h = function* ({ parts: e, low: t, high: r, step: i }) {
 		m.push(yield* n(e, t, r, i));
-	}, g = a.mouth[0], _ = U([...e.skull ?? an, ...e.critter && !t ? at(e.head) : e.head], i.head ?? [], .0235, () => [[K.head, 1]], (e, t, n) => {
+	}, g = a.mouth[0], _ = W([...e.skull ?? rn, ...e.critter && !t ? it(e.head) : e.head], i.head ?? [], .0235, () => [[q.head, 1]], (e, t, n) => {
 		if (p) return 0;
 		let i = Math.abs(e), a = D((i - u[0]) / u[2], (t - u[1]) / u[3]), o = n > 0 ? Math.min(.45 + .55 * T(.9, 1.5, a), T(.03, .16, D(e, (t - (d?.[0] ?? g)) * 1.2)), .3 + .7 * T(.08, .3, D(e, t - g + .07))) : 1;
 		return r[0] * o + .03 * T(.52, .72, i) * T(.12, -.05, t) + .022 * T(.16, .02, D(e, n - .08)) * T(.45, .56, t);
@@ -4572,15 +4572,15 @@ function* dn(e, t = 1) {
 		n - .75 + .2 * Math.abs(e)
 	]);
 	if (e.ears) {
-		let t = ut(e.ears, r[0]);
-		_.parts.push(t), [_.low, _.high] = [V([_.low, t.low], 0)[0], V([_.high, t.high], 0)[1]];
+		let t = lt(e.ears, r[0]);
+		_.parts.push(t), [_.low, _.high] = [H([_.low, t.low], 0)[0], H([_.high, t.high], 0)[1]];
 	}
-	if (yield* h(_), d && (yield* h(U(sn(d, on(f, 0, d[0]) - (d[2] ? .012 : -.004)), [], .0125, () => [[K.head, 1]], () => 0, un))), e.torso?.length !== 0 && (yield* h(U(e.torso ?? ln(o), i.torso ?? [], .03, (e, t) => ne(K.hips, t / q.spine, 2, .85), (e, t, n, i) => r[1] && r[1] + .03 * i[1] * T(.1, .45, t) * T(0, .1, n), (e) => [
+	if (yield* h(_), d && (yield* h(W(on(d, an(f, 0, d[0]) - (d[2] ? .012 : -.004)), [], .0125, () => [[q.head, 1]], () => 0, ln))), e.torso?.length !== 0 && (yield* h(W(e.torso ?? cn(o), i.torso ?? [], .03, (e, t) => te(q.hips, t / J.spine, 2, .85), (e, t, n, i) => r[1] && r[1] + .03 * i[1] * T(.1, .45, t) * T(0, .1, n), (e) => [
 		e * .2,
 		-1,
 		.1
 	]))), l) {
-		let [e, [t, n, i]] = [l.long * 5.7, l.thick], a = st(t, n, i) + .02;
+		let [e, [t, n, i]] = [l.long * 5.7, l.thick], a = ot(t, n, i) + .02;
 		yield* h({
 			low: [
 				-a,
@@ -4592,7 +4592,7 @@ function* dn(e, t = 1) {
 				e + a,
 				a
 			],
-			step: Math.min(.026, st(.013, a / 4)),
+			step: Math.min(.026, ot(.013, a / 4)),
 			parts: [{
 				at: (r, a, o) => {
 					let s = w(a, 0, e), c = s / e;
@@ -4606,8 +4606,8 @@ function* dn(e, t = 1) {
 						0,
 						0
 					];
-					H(i, l.tint ?? 0, 1);
-					for (let r of l.paint ?? []) H(i, r[0], ae(r, e, t, n));
+					U(i, l.tint ?? 0, 1);
+					for (let r of l.paint ?? []) U(i, r[0], ie(r, e, t, n));
 					return {
 						marks: [
 							i[0],
@@ -4623,12 +4623,12 @@ function* dn(e, t = 1) {
 						]
 					};
 				},
-				bones: (e, t) => ne(K.tail, w(t / l.long, 0, 5.99), 6, .5)
+				bones: (e, t) => te(q.tail, w(t / l.long, 0, 5.99), 6, .5)
 			}]
 		});
 	}
 	let v = function* (t, a) {
-		let o = t === "arm", [c, l] = o ? [q.arm, q.fore] : [q.thigh, q.shin], u = c + l, [d, f, p] = o ? [
+		let o = t === "arm", [c, l] = o ? [J.arm, J.fore] : [J.thigh, J.shin], u = c + l, [d, f, p] = o ? [
 			.01,
 			.13,
 			.15
@@ -4636,7 +4636,7 @@ function* dn(e, t = 1) {
 			.055,
 			.122,
 			.165
-		], m = s === "hoof" ? (e, t, n) => nn(e, t + u, n - d * .6) : s === "foot" ? (e, t, n) => rn(e, t + u, n - d, f, p) : (e, t, n) => en(e, t + u, n - d, f, p), h = o ? (e, t, n) => Math.min(j(e, t, n, [
+		], m = s === "hoof" ? (e, t, n) => tn(e, t + u, n - d * .6) : s === "foot" ? (e, t, n) => nn(e, t + u, n - d, f, p) : (e, t, n) => dt(e, t + u, n - d, f, p), h = o ? (e, t, n) => Math.min(j(e, t, n, [
 			0,
 			0,
 			0
@@ -4679,9 +4679,9 @@ function* dn(e, t = 1) {
 					0,
 					0
 				];
-				for (let e of i[t] ?? []) H(l, e[0], ae(e, n, a, c));
-				s === "hoof" && H(l, e.hoof ?? 4, T(.035, .015, a + u));
-				let m = s === "paw" ? tn(n, a + u, c - d, f, p) : s === "hoof" ? T(.04, .02, a + u) : 0;
+				for (let e of i[t] ?? []) U(l, e[0], ie(e, n, a, c));
+				s === "hoof" && U(l, e.hoof ?? 4, T(.035, .015, a + u));
+				let m = s === "paw" ? en(n, a + u, c - d, f, p) : s === "hoof" ? T(.04, .02, a + u) : 0;
 				return {
 					marks: [
 						l[0],
@@ -4697,7 +4697,7 @@ function* dn(e, t = 1) {
 					]
 				};
 			},
-			bones: o ? (e, t) => ne(K.armL, t > -u + .03 ? -t / c : 2.2, 3, .3) : (e, t) => ne(K.thighL, t > -u + .03 ? w((-t - .02) / c, 0, 3) : 2.2, 3, .35)
+			bones: o ? (e, t) => te(q.armL, t > -u + .03 ? -t / c : 2.2, 3, .3) : (e, t) => te(q.thighL, t > -u + .03 ? w((-t - .02) / c, 0, 3) : 2.2, 3, .35)
 		}], o ? [
 			-.24,
 			-.64,
@@ -4716,26 +4716,26 @@ function* dn(e, t = 1) {
 			.38
 		], o ? .02 : .022);
 	};
-	if (e.bird || e.critter) for (let { twin: r, ...i } of e.critter ? ot(e, !t) : le(e, !t)) if (!r) yield* h(i);
+	if (e.bird || e.critter) for (let { twin: r, ...i } of e.critter ? at(e, !t) : ce(e, !t)) if (!r) yield* h(i);
 	else {
 		let e = yield* n(i.parts, i.low, i.high, i.step);
-		m.push(F(e, 0), er(e, r));
+		m.push(I(e, 0), dn(e, r));
 	}
 	else for (let [e, t] of ["arm", "leg"].entries()) if (c[e]) {
 		let n = yield* v(t, c[e]);
-		m.push(F(n, 0), er(n, 3)), yield;
+		m.push(I(n, 0), dn(n, 3)), yield;
 	}
 	for (let { bone: t, blobs: r, paint: i = [], step: a = .022, fur: o = 0 } of e.more ?? []) {
-		let e = U(r, i, a, t === "trunk" ? (e, t) => ne(K.more, w(-t / q.more, 0, 2.99), 3, .5) : () => [[t === "wing" ? K.more : K[t], 1]], () => o, un);
+		let e = W(r, i, a, t === "trunk" ? (e, t) => te(q.more, w(-t / J.more, 0, 2.99), 3, .5) : () => [[t === "wing" ? q.more : q[t], 1]], () => o, ln);
 		if (t !== "wing") yield* h(e);
 		else {
 			let t = yield* n(e.parts, e.low, e.high, e.step);
-			m.push(F(t, 0), er(t, 1));
+			m.push(I(t, 0), dn(t, 1));
 		}
 	}
-	return R(m);
+	return z(m);
 }
-var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
+var dn = (e, t) => I({ ...I(e, 0) }, t), er = (e, t, n, r = {}) => ({
 	coat: e,
 	stripe: t,
 	light: n,
@@ -4745,7 +4745,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	line: "#33201f",
 	iris: "#7a4b2c",
 	...r
-}), nr = (e = {}) => ({
+}), tr = (e = {}) => ({
 	eye: [
 		.25,
 		0,
@@ -4769,7 +4769,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	],
 	grin: 0,
 	...e
-}), rr = [[
+}), nr = [[
 	"e",
 	0,
 	0,
@@ -4786,7 +4786,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	.34,
 	.39,
 	.2
-]], ir = (e = .46, t = {}, n = 5, r = .062) => ({
+]], rr = (e = .46, t = {}, n = 5, r = .062) => ({
 	role: "feeler",
 	up: 1,
 	at: [
@@ -4829,7 +4829,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		0
 	]],
 	...t
-}), ar = (e, t = 5, n = .3, r = {}) => ({
+}), ir = (e, t = 5, n = .3, r = {}) => ({
 	role: "arm",
 	hand: 1,
 	at: e,
@@ -4869,7 +4869,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		0
 	]],
 	...r
-}), or = (e, t, n = .24, r = 5, i = {}) => ({
+}), ar = (e, t, n = .24, r = 5, i = {}) => ({
 	role: "leg",
 	at: e,
 	foot: t,
@@ -4907,7 +4907,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		0
 	]],
 	...i
-}), sr = (e, t, n, r, i, a = {}, o = 4) => ({
+}), or = (e, t, n, r, i, a = {}, o = 4) => ({
 	role: "wing",
 	veins: 1,
 	at: e,
@@ -4942,20 +4942,20 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		0
 	]],
 	...a
-}), cr = [
+}), sr = [
 	"fly",
 	"hover",
 	"glide",
 	"flower",
 	"wink"
-], lr = (e, ...t) => t.map(([t, n]) => [
+], cr = (e, ...t) => t.map(([t, n]) => [
 	e,
 	"y",
 	t,
 	n,
 	.014,
 	.003
-]), ur = (e, t) => t.map(([t, n, r, i]) => [
+]), lr = (e, t) => t.map(([t, n, r, i]) => [
 	e,
 	t ? "B" : "b",
 	t,
@@ -4965,17 +4965,17 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	i,
 	i,
 	.1
-]), dr = (e, t) => ({
+]), ur = (e, t) => ({
 	tall: 2.12,
 	fur: [
 		0,
 		0,
 		0
 	],
-	skull: rr,
+	skull: nr,
 	head: [],
 	limbs: [0, 0],
-	face: nr(),
+	face: tr(),
 	torso: [[
 		"e",
 		0,
@@ -5002,11 +5002,11 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		],
 		ball: [.56, .38],
 		beat: 8,
-		plays: cr,
+		plays: sr,
 		...t
 	}
-}), ei = dr({
-	coat: tr("#ffc62e", "#43302f", "#fff1c4", {
+}), dr = ur({
+	coat: er("#ffc62e", "#43302f", "#fff1c4", {
 		extra: "#bfe3ff",
 		nose: "#43302f"
 	}),
@@ -5050,7 +5050,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			0
 		]
 	],
-	paint: { torso: [...lr(1, [-.1, .05], [-.36, -.22], [.2, .31])] },
+	paint: { torso: [...cr(1, [-.1, .05], [-.36, -.22], [.2, .31])] },
 	more: [{
 		bone: "chest",
 		step: .02,
@@ -5069,18 +5069,18 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	}]
 }, {
 	limbs: [
-		ir(),
-		ar([
+		rr(),
+		ir([
 			.3,
 			.16,
 			.16
 		]),
-		or([
+		ar([
 			.16,
 			-.26,
 			.08
 		], [.18, .12]),
-		sr([
+		or([
 			.13,
 			.2,
 			-.3
@@ -5093,7 +5093,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			-.35,
 			.1
 		], 1, .27),
-		sr([
+		or([
 			.14,
 			.1,
 			-.31
@@ -5110,8 +5110,8 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	gait: "hover",
 	beat: 9,
 	waddle: .1
-}), ti = dr({
-	coat: tr("#ff9466", "#8b4bd6", "#ffe2c2", {
+}), ei = ur({
+	coat: er("#ff9466", "#8b4bd6", "#ffe2c2", {
 		bare: "#ff6fa8",
 		extra: "#ffc04d",
 		nose: "#6b3a63",
@@ -5155,7 +5155,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	]] }
 }, {
 	limbs: [
-		ir(.5, {
+		rr(.5, {
 			curl: [-.52, .1],
 			way: [
 				2.95,
@@ -5163,12 +5163,12 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 				0
 			]
 		}),
-		ar([
+		ir([
 			.25,
 			.16,
 			.14
 		], 0, .27),
-		or([
+		ar([
 			.13,
 			-.3,
 			.05
@@ -5408,7 +5408,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	],
 	beat: 2.6,
 	high: .45
-}), ni = (e, t, n, r, i = [], a = {}) => ({
+}), ti = (e, t, n, r, i = [], a = {}) => ({
 	role: "shell",
 	at: [
 		.03,
@@ -5443,8 +5443,8 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	]],
 	paint: i,
 	...a
-}), ri = dr({
-	coat: tr("#f0402f", "#3b2a33", "#ffd9c8", {
+}), ni = ur({
+	coat: er("#f0402f", "#3b2a33", "#ffd9c8", {
 		bare: "#f0402f",
 		extra: "#d6ecff",
 		nose: "#3b2a33"
@@ -5466,7 +5466,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.05,
 		1
 	]],
-	paint: { head: ur(1, [
+	paint: { head: lr(1, [
 		[
 			.36,
 			.38,
@@ -5488,18 +5488,18 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	]) }
 }, {
 	limbs: [
-		ir(.4),
-		ar([
+		rr(.4),
+		ir([
 			.34,
 			.12,
 			.2
 		], 5, .27),
-		or([
+		ar([
 			.18,
 			-.28,
 			.08
 		], [.2, .13]),
-		or([
+		ar([
 			.26,
 			-.22,
 			-.02
@@ -5508,7 +5508,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			-.1,
 			0
 		] }),
-		ni(3, .52, .68, .5, ur(1, [
+		ti(3, .52, .68, .5, lr(1, [
 			[
 				.24,
 				-.08,
@@ -5534,7 +5534,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 				.09
 			]
 		])),
-		sr([
+		or([
 			.1,
 			.2,
 			-.24
@@ -5550,8 +5550,8 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	],
 	high: .46,
 	waddle: .12
-}), ii = dr({
-	coat: tr("#1f9ea0", "#1d4f63", "#bff3ea", {
+}), ri = ur({
+	coat: er("#1f9ea0", "#1d4f63", "#bff3ea", {
 		bare: "#12a79d",
 		extra: "#c9eef5",
 		nose: "#1f3b4d",
@@ -5635,24 +5635,24 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.42,
 		.06
 	]] },
-	face: nr({ blush: [
+	face: tr({ blush: [
 		.42,
 		-.17,
 		.6
 	] })
 }, {
 	limbs: [
-		ar([
+		ir([
 			.35,
 			.12,
 			.2
 		], 5, .29),
-		or([
+		ar([
 			.18,
 			-.3,
 			.08
 		], [.2, .14], .26),
-		or([
+		ar([
 			.28,
 			-.22,
 			-.02
@@ -5661,12 +5661,12 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			-.1,
 			0
 		] }),
-		ni(3, .54, .74, .5, [], { at: [
+		ti(3, .54, .74, .5, [], { at: [
 			.025,
 			.32,
 			-.1
 		] }),
-		sr([
+		or([
 			.1,
 			.2,
 			-.24
@@ -5683,8 +5683,8 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	high: .5,
 	waddle: .12,
 	beat: 7
-}), ai = dr({
-	coat: tr("#35b4e8", "#1b7fc2", "#c9f1ff", {
+}), ii = ur({
+	coat: er("#35b4e8", "#1b7fc2", "#c9f1ff", {
 		extra: "#cdeaff",
 		nose: "#1d5f94",
 		iris: "#2f6fd0",
@@ -5714,13 +5714,13 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	]] }
 }, {
 	limbs: [
-		ir(.4, {}, 5, .055),
-		ar([
+		rr(.4, {}, 5, .055),
+		ir([
 			.2,
 			.08,
 			.12
 		], 5, .23),
-		or([
+		ar([
 			.11,
 			-.2,
 			.06
@@ -5774,9 +5774,9 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 				.04,
 				1
 			]]),
-			paint: lr(1, [-.19, -.13], [-.39, -.33], [-.59, -.53], [-.79, -.73], [-.99, -.93])
+			paint: cr(1, [-.19, -.13], [-.39, -.33], [-.59, -.53], [-.79, -.73], [-.99, -.93])
 		},
-		sr([
+		or([
 			.13,
 			.2,
 			-.17
@@ -5789,7 +5789,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			-.22,
 			.15
 		], 1.12, .17, { swing: .36 }),
-		sr([
+		or([
 			.13,
 			.08,
 			-.18
@@ -5821,8 +5821,8 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	],
 	ball: [.56, .26],
 	beat: 9
-}), oi = dr({
-	coat: tr("#3d4270", "#262a4c", "#ffd766", {
+}), ai = ur({
+	coat: er("#3d4270", "#262a4c", "#ffd766", {
 		bare: "#cfd3fb",
 		extra: "#ffe45c",
 		nose: "#2b2f52",
@@ -5878,18 +5878,18 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	]] }
 }, {
 	limbs: [
-		ir(),
-		ar([
+		rr(),
+		ir([
 			.26,
 			.2,
 			.14
 		], 5, .27),
-		or([
+		ar([
 			.14,
 			-.3,
 			.07
 		], [.16, .12], .22),
-		sr([
+		or([
 			.13,
 			.24,
 			-.26
@@ -5902,7 +5902,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			-.35,
 			.1
 		], .98, .25, {}, 3),
-		sr([
+		or([
 			.13,
 			.14,
 			-.27
@@ -5925,8 +5925,8 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		size: .8
 	},
 	beat: 7
-}), si = dr({
-	coat: tr("#8edb3f", "#5fae2a", "#f6e35a", {
+}), oi = ur({
+	coat: er("#8edb3f", "#5fae2a", "#f6e35a", {
 		extra: "#ffd84d",
 		nose: "#4a6b2a",
 		line: "#24350f",
@@ -5971,13 +5971,13 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	]] }
 }, {
 	limbs: [
-		ir(.36),
-		ar([
+		rr(.36),
+		ir([
 			.27,
 			.16,
 			.16
 		], 2, .21),
-		or([
+		ar([
 			.15,
 			-.24,
 			.1
@@ -6038,7 +6038,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	],
 	waddle: .05,
 	plays: ["flower", "wink"]
-}), ci = (e, t, n = {}) => ({
+}), si = (e, t, n = {}) => ({
 	role: "leg",
 	at: e,
 	foot: t,
@@ -6094,13 +6094,13 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		]
 	],
 	...n
-}), li = {
-	bee: ei,
-	butterfly: ti,
-	ladybug: ri,
-	caterpillar: si,
-	spider: dr({
-		coat: tr("#9a5fe0", "#6f3cb4", "#d9c2ff", {
+}), ci = {
+	bee: dr,
+	butterfly: ei,
+	ladybug: ni,
+	caterpillar: oi,
+	spider: ur({
+		coat: er("#9a5fe0", "#6f3cb4", "#d9c2ff", {
 			bare: "#ff8fc0",
 			extra: "#ff7ab0",
 			nose: "#5b2f96",
@@ -6135,7 +6135,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			.4,
 			.16
 		]] },
-		face: nr({
+		face: tr({
 			eye: [
 				.25,
 				.02,
@@ -6156,12 +6156,12 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		})
 	}, {
 		limbs: [
-			ir(.4, { at: [
+			rr(.4, { at: [
 				.18,
 				.5,
 				.08
 			] }),
-			ci([
+			si([
 				.42,
 				-.12,
 				.34
@@ -6173,17 +6173,17 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 					0
 				]
 			}),
-			ci([
+			si([
 				.52,
 				-.14,
 				.12
 			], [.98, .24]),
-			ci([
+			si([
 				.52,
 				-.14,
 				-.12
 			], [.98, -.2]),
-			ci([
+			si([
 				.42,
 				-.12,
 				-.32
@@ -6197,10 +6197,10 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		waddle: .05,
 		plays: ["flower", "wink"]
 	}),
-	dragonfly: ai,
-	firefly: oi,
-	beetle: ii
-}, ui = (e) => e?.critter?.gait ?? e?.bird?.gait, di = (e, t, n, r = {}) => ({
+	dragonfly: ii,
+	firefly: ai,
+	beetle: ri
+}, li = (e) => e?.critter?.gait ?? e?.bird?.gait, ui = (e, t, n, r = {}) => ({
 	coat: e,
 	stripe: t,
 	light: n,
@@ -6210,7 +6210,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	line: "#1f2338",
 	iris: "#4a6fc4",
 	...r
-}), J = (e = {}) => ({
+}), di = (e = {}) => ({
 	eye: [
 		.27,
 		.02,
@@ -6443,7 +6443,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	],
 	head: [],
 	limbs: [0, 0],
-	face: J(),
+	face: di(),
 	torso: [],
 	...e,
 	critter: {
@@ -6563,7 +6563,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		]
 	]
 }), to = da({
-	coat: di("#4b8df0", "#2f68c8", "#f1f7ff", {
+	coat: ui("#4b8df0", "#2f68c8", "#f1f7ff", {
 		extra: "#9fe0ff",
 		iris: "#3a63c8",
 		line: "#16264f"
@@ -6600,7 +6600,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.012,
 		.016
 	]))(-.33, 1, 0, .13, .26)] },
-	face: J({
+	face: di({
 		eye: [
 			.32,
 			0,
@@ -6659,7 +6659,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		4
 	];
 }), ro = da({
-	coat: di("#3fbfae", "#2a9488", "#f3fffa", {
+	coat: ui("#3fbfae", "#2a9488", "#f3fffa", {
 		extra: "#ffcf45",
 		iris: "#1f8f86",
 		line: "#123c3c"
@@ -6718,7 +6718,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			.055
 		]
 	])] },
-	face: J({
+	face: di({
 		eye: [
 			.3,
 			.02,
@@ -6745,7 +6745,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	low: .56,
 	beat: 1
 }), io = da({
-	coat: di("#4a90ea", "#2e6cc4", "#eef6ff", {
+	coat: ui("#4a90ea", "#2e6cc4", "#eef6ff", {
 		extra: "#9fdcff",
 		iris: "#2f62c4",
 		line: "#152a52"
@@ -6785,7 +6785,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		]
 	],
 	paint: { head: [la(-.46, .2, .44, .27, .9)] },
-	face: J({
+	face: di({
 		eye: [
 			.27,
 			.05,
@@ -6848,7 +6848,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.12
 	]
 }), ao = da({
-	coat: di("#c0c8dc", "#8590ae", "#ffffff", {
+	coat: ui("#c0c8dc", "#8590ae", "#ffffff", {
 		bare: "#ffb3bd",
 		extra: "#ffd9a0",
 		nose: "#3a3f55",
@@ -6955,7 +6955,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			]
 		])]
 	},
-	face: J({
+	face: di({
 		eye: [
 			.225,
 			.04,
@@ -7088,7 +7088,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	.012,
 	-2
 ]], so = da({
-	coat: di("#ff8b2b", "#3a2a33", "#fffaf2", {
+	coat: ui("#ff8b2b", "#3a2a33", "#fffaf2", {
 		extra: "#ffc04a",
 		iris: "#8a4a1e",
 		line: "#3a1f16"
@@ -7115,7 +7115,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.2
 	]],
 	paint: { head: [...oo(.1, .07), ...oo(-.42, .055)] },
-	face: J({
+	face: di({
 		eye: [
 			.265,
 			.03,
@@ -7211,7 +7211,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	low: .52,
 	beat: 2
 }), co = da({
-	coat: di("#8b90b5", "#666b92", "#ffffff", {
+	coat: ui("#8b90b5", "#666b92", "#ffffff", {
 		bare: "#ff9fb0",
 		extra: "#ffd9a0",
 		iris: "#565c96",
@@ -7267,7 +7267,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.012,
 		.3
 	])] },
-	face: J({
+	face: di({
 		eye: [
 			.32,
 			.1,
@@ -7338,7 +7338,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	low: .54,
 	beat: 1.4
 }), lo = da({
-	coat: di("#ffc23a", "#ef9420", "#fffaf0", {
+	coat: ui("#ffc23a", "#ef9420", "#fffaf0", {
 		extra: "#ffa726",
 		nose: "#ef9420",
 		iris: "#8a5a1e",
@@ -7394,7 +7394,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.12,
 		.06
 	]])] },
-	face: J({
+	face: di({
 		eye: [
 			.28,
 			.03,
@@ -7468,7 +7468,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		"wink"
 	]
 }), uo = da({
-	coat: di("#343a72", "#23274f", "#565da0", {
+	coat: ui("#343a72", "#23274f", "#565da0", {
 		bare: "#8a5fd0",
 		extra: "#ffe27a",
 		iris: "#7a6ad8",
@@ -7545,7 +7545,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			.055
 		]
 	])] },
-	face: J({
+	face: di({
 		eye: [
 			.27,
 			.09,
@@ -7652,7 +7652,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		size: .52
 	}
 }), es = da({
-	coat: di("#ffc02e", "#ee9420", "#fff0b8", {
+	coat: ui("#ffc02e", "#ee9420", "#fff0b8", {
 		bare: "#ff9d5c",
 		extra: "#ff9a2e",
 		nose: "#ee9420",
@@ -7762,7 +7762,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.017,
 		.016
 	])] },
-	face: J({
+	face: di({
 		eye: [
 			.235,
 			.05,
@@ -7897,7 +7897,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	],
 	beat: 1.6
 }), ts = da({
-	coat: di("#f4607c", "#d63f63", "#ffc9d3", {
+	coat: ui("#f4607c", "#d63f63", "#ffc9d3", {
 		bare: "#ffb0bf",
 		extra: "#ff8fa6",
 		nose: "#b22c50",
@@ -7969,7 +7969,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			.06
 		]
 	]) },
-	face: J({
+	face: di({
 		eye: [
 			.27,
 			0,
@@ -8080,7 +8080,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		"wink"
 	]
 }), ns = da({
-	coat: di("#ff9db5", "#f0708f", "#ffe3ea", {
+	coat: ui("#ff9db5", "#f0708f", "#ffe3ea", {
 		bare: "#ffc0cd",
 		extra: "#ff86a5",
 		nose: "#c94a6c",
@@ -8166,7 +8166,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			.05
 		]
 	]) },
-	face: J({
+	face: di({
 		eye: [
 			.225,
 			0,
@@ -8333,7 +8333,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	],
 	ball: [.48, .2]
 }), rs = da({
-	coat: di("#c9a6fa", "#a97de8", "#f3e9ff", {
+	coat: ui("#c9a6fa", "#a97de8", "#f3e9ff", {
 		bare: "#ffb8dc",
 		extra: "#e2c4ff",
 		nose: "#8a5fd0",
@@ -8421,7 +8421,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			.09
 		]
 	])] },
-	face: J({
+	face: di({
 		eye: [
 			.255,
 			0,
@@ -8620,7 +8620,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		.03
 	]]
 }), as = da({
-	coat: di("#f0463c", "#c92a2e", "#ffe0cf", {
+	coat: ui("#f0463c", "#c92a2e", "#ffe0cf", {
 		extra: "#ff7a5c",
 		nose: "#c92a2e",
 		iris: "#3a2a2a",
@@ -8693,7 +8693,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			.08
 		]
 	])] },
-	face: J({
+	face: di({
 		eye: [
 			.21,
 			.665,
@@ -8859,7 +8859,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 		"wink"
 	]
 }), os = da({
-	coat: di("#ff9130", "#ea6a1c", "#ffe08a", {
+	coat: ui("#ff9130", "#ea6a1c", "#ffe08a", {
 		extra: "#ffc04a",
 		nose: "#ea6a1c",
 		iris: "#8a4a1e",
@@ -8949,7 +8949,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 			2
 		]
 	],
-	face: J({
+	face: di({
 		eye: [
 			.185,
 			.07,
@@ -9185,7 +9185,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	dolphin: io,
 	squid: ns,
 	shell: da({
-		coat: di("#ff9fb6", "#f0708f", "#ffe9ec", {
+		coat: ui("#ff9fb6", "#f0708f", "#ffe9ec", {
 			bare: "#ffb3c4",
 			extra: "#ffc6d2",
 			nose: "#f0708f",
@@ -9254,7 +9254,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 				.03
 			];
 		})] },
-		face: J({
+		face: di({
 			eye: [
 				.205,
 				-.04,
@@ -9296,7 +9296,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 	}),
 	seal: ao,
 	coral: da({
-		coat: di("#f4566e", "#d23a58", "#f6dca4", {
+		coat: ui("#f4566e", "#d23a58", "#f6dca4", {
 			bare: "#ffb4bd",
 			extra: "#ff8d9c",
 			nose: "#d23a58",
@@ -9457,7 +9457,7 @@ var er = (e, t) => F({ ...F(e, 0) }, t), tr = (e, t, n, r = {}) => ({
 				3
 			]
 		],
-		face: J({
+		face: di({
 			eye: [
 				.185,
 				.02,
@@ -14089,7 +14089,7 @@ var cd = {
 	goat: cd,
 	"runner-dog": tu,
 	...ee,
-	...li,
+	...ci,
 	...us
 }, ep = {
 	swat: [.6, "Paw attack"],
@@ -14264,26 +14264,26 @@ function om(e, t, n) {
 		0,
 		0,
 		0
-	], te = Math.max(e.crouch * (1 - _ * .5), f < .5 && [
+	], F = Math.max(e.crouch * (1 - _ * .5), f < .5 && [
 		"fly",
 		"glide",
 		"hover"
-	].includes(c) ? T(0, .06, s) * (1 - T(.12, .26, s)) * (1 - f * 2) : 0), F = r.low ?? r.high * .82, I = [
+	].includes(c) ? T(0, .06, s) * (1 - T(.12, .26, s)) * (1 - f * 2) : 0), I = r.low ?? r.high * .82, L = [
 		0,
-		E(E(r.high, F, Math.max(A, te * .7)), r.high + .06, x),
+		E(E(r.high, I, Math.max(A, F * .7)), r.high + .06, x),
 		0,
-		E(P[0], E(P[1], P[2], k), x) + .12 * te,
-		0,
-		0
-	], L = [
-		0,
-		0,
-		0,
-		.16 * A - .1 * te,
+		E(P[0], E(P[1], P[2], k), x) + .12 * F,
 		0,
 		0
-	], R = r.limbs.findIndex((e) => e.hand), z = e.flap * (r.beat ?? 6) * nm, ne = (1 - .94 * S) * (1 + .25 * w(e.climb, 0, 1)), re = Math.max(x, c === "flap" || c === "surprise" ? m : 0, D), B = r.limbs.map((t, n) => [0, 1].map((r) => {
-		let a = r ? 1 : -1, [o, l] = [t.role === "wing" || t.role === "shell" ? re : x, t.air ?? t.way], u = {
+	], R = [
+		0,
+		0,
+		0,
+		.16 * A - .1 * F,
+		0,
+		0
+	], z = r.limbs.findIndex((e) => e.hand), B = e.flap * (r.beat ?? 6) * nm, te = (1 - .94 * S) * (1 + .25 * w(e.climb, 0, 1)), ne = Math.max(x, c === "flap" || c === "surprise" ? m : 0, D), V = r.limbs.map((t, n) => [0, 1].map((r) => {
+		let a = r ? 1 : -1, [o, l] = [t.role === "wing" || t.role === "shell" ? ne : x, t.air ?? t.way], u = {
 			out: E(t.way[0], l[0], o),
 			fore: E(t.way[1], l[1], o),
 			round: E(t.way[2], l[2], o),
@@ -14295,17 +14295,17 @@ function om(e, t, n) {
 			free: 0
 		}, f = t.late ?? 0;
 		if (t.role === "wing") {
-			let e = (t.swing ?? .5) * ne * Math.max(x, D);
-			u.out += e * Math.cos(z - f), u.round += .5 * e * Math.sin(z - f), u.sweep += .3 * e * Math.sin(z - f);
-			let n = t.hidden ? 0 : (t.swing ?? .5) * .3 * (1 - re) * (1 - A);
-			u.out += n * .5 * Math.sin(i * 1.7 - f), u.fore -= n * (.7 + Math.sin(i * 1.7 - f)), u.out -= .45 * A, u.fore -= .35 * A, t.hidden && (u.size = T(.05, .6, re));
-		} else if (t.role === "shell") u.out += .07 * Math.sin(z) * re;
+			let e = (t.swing ?? .5) * te * Math.max(x, D);
+			u.out += e * Math.cos(B - f), u.round += .5 * e * Math.sin(B - f), u.sweep += .3 * e * Math.sin(B - f);
+			let n = t.hidden ? 0 : (t.swing ?? .5) * .3 * (1 - ne) * (1 - A);
+			u.out += n * .5 * Math.sin(i * 1.7 - f), u.fore -= n * (.7 + Math.sin(i * 1.7 - f)), u.out -= .45 * A, u.fore -= .35 * A, t.hidden && (u.size = T(.05, .6, ne));
+		} else if (t.role === "shell") u.out += .07 * Math.sin(B) * ne;
 		else if (t.role === "feeler") u.wave = .07 * (1 - A), u.phase = i * 2.1 + a * .6 + n, t.one ? (u.out += .06 * Math.sin(i * 1.3) + .3 * k, u.wave = .05) : u.fore += .12 * Math.sin(i * 1.3 + a) - .55 * k - .4 * d * _, u.curl += -.12 * A * Math.sign(t.way[0] - 1.5), u.sweep += .3 * A;
-		else if (t.role === "tail" && C) u.wave = (.09 + .17 * Math.max(x, k)) * (t.swing ?? 1) * (1 - .85 * A), u.phase = z;
+		else if (t.role === "tail" && C) u.wave = (.09 + .17 * Math.max(x, k)) * (t.swing ?? 1) * (1 - .85 * A), u.phase = B;
 		else if (t.role === "tail") u.fore += .12 * Math.sin(i * 1.6) * (1 - A), u.wave = .05 + .09 * x, u.phase = i * 2.2;
 		else if (t.role === "tentacle") {
 			u.wave = (.1 + .1 * x) * (1 - .6 * A), u.phase = i * 2 + n * 1.9 + r * .8;
-			let e = Math.sin(z) * (t.swing ?? 0) * (.35 + .65 * x) * (1 - A);
+			let e = Math.sin(B) * (t.swing ?? 0) * (.35 + .65 * x) * (1 - A);
 			u.out += e * Math.sign(1.6 - u.out), u.curl -= .35 * e;
 		} else if (t.role === "fin") {
 			let e = (t.swing ?? 1) * (1 - A);
@@ -14315,21 +14315,21 @@ function om(e, t, n) {
 			u.out += .1 + .55 * Math.max(e * Math.abs(Math.sin(c === "swat" ? 1.5 : s * nm * 5 + r)), .7 * am((i + r * 1.7 + .6) % 3.7 / .35) * (1 - A));
 		} else t.role === "spout" ? (u.size = (1 - A) * (c === "spout" ? E(1, .12, T(.04, .2, s) * (1 - T(.26, .34, s))) + .75 * N : 1) * (.94 + .06 * Math.sin(i * 5.3)), u.round = .12 * Math.sin(i * 2.3)) : t.role === "arm" && (u.out += .05 * Math.sin(i * 2.2 + r + n) + .12 * x, u.fore += (.35 * Math.sin(e.phase + r * Math.PI + n * 1.7) - .2 * d) * _);
 		return u;
-	})), V = (e, t) => r.limbs.forEach((n, r) => {
-		if (n.role === e) for (let e of [0, 1]) t(B[r][e], e, n);
-	}), ie = Math.sin(i * (l > .5 ? 1.7 : 2.6)), H = (1 - l) * (1 - Math.max(a, o, m));
-	if (L[1] += .008 * ie, L[5] += .05 * Math.sin(i * .83) * H, L[4] += u[0] * 1.1 + .07 * Math.sin(i * .61) * H, L[3] += u[1] * .9, I[4] += u[0] * .25 * (1 - _), C) {
-		p.lift += j * (.1 + .035 * Math.sin(i * 1.5)) + .16 * x + .1 * M, I[5] += .035 * Math.sin(i * 1.1 + .8) * j;
-		let { sway: e = [0, 1] } = r.limbs.find((e) => e.role === "tail") ?? { sway: [0, 0] }, t = Math.sin(z + 2.4) * (.35 + .65 * Math.max(x, k)) * j;
-		I[3] += .09 * e[0] * t + .03 * Math.sin(i * 1.5 + 1.4) * j, I[4] += .09 * e[1] * t, y.mouth = Math.max(y.mouth, .45 * k);
-	} else x && (p.lift += x * (.36 + .035 * Math.sin(i * 2.1)) + .02 * Math.sin(z) * x * Math.min(1, 4 / (r.beat ?? 6)), I[0] += .05 * Math.sin(i * 1.3) * x, I[5] += .06 * Math.sin(i * 1.3 + .8) * x, y.mouth = Math.max(y.mouth, .5 * k));
+	})), H = (e, t) => r.limbs.forEach((n, r) => {
+		if (n.role === e) for (let e of [0, 1]) t(V[r][e], e, n);
+	}), re = Math.sin(i * (l > .5 ? 1.7 : 2.6)), U = (1 - l) * (1 - Math.max(a, o, m));
+	if (R[1] += .008 * re, R[5] += .05 * Math.sin(i * .83) * U, R[4] += u[0] * 1.1 + .07 * Math.sin(i * .61) * U, R[3] += u[1] * .9, L[4] += u[0] * .25 * (1 - _), C) {
+		p.lift += j * (.1 + .035 * Math.sin(i * 1.5)) + .16 * x + .1 * M, L[5] += .035 * Math.sin(i * 1.1 + .8) * j;
+		let { sway: e = [0, 1] } = r.limbs.find((e) => e.role === "tail") ?? { sway: [0, 0] }, t = Math.sin(B + 2.4) * (.35 + .65 * Math.max(x, k)) * j;
+		L[3] += .09 * e[0] * t + .03 * Math.sin(i * 1.5 + 1.4) * j, L[4] += .09 * e[1] * t, y.mouth = Math.max(y.mouth, .45 * k);
+	} else x && (p.lift += x * (.36 + .035 * Math.sin(i * 2.1)) + .02 * Math.sin(B) * x * Math.min(1, 4 / (r.beat ?? 6)), L[0] += .05 * Math.sin(i * 1.3) * x, L[5] += .06 * Math.sin(i * 1.3 + .8) * x, y.mouth = Math.max(y.mouth, .5 * k));
 	if (c === "fly" || c === "glide" || c === "swim") {
 		let e = T(.16, .84, s) * nm * g, t = im(w((s - .12) / .76), .2, .8);
-		p.turn += .75 * Math.sin(e) * t, p.lean -= .24 * Math.cos(e) * g * t, p.lift += (c === "glide" ? .2 * Math.sin(s * Math.PI) : .12 * Math.sin(e * 2)) * t, C && (I[3] -= .26 * Math.cos(e * 2) * t), L[4] -= .4 * Math.sin(e) * t;
+		p.turn += .75 * Math.sin(e) * t, p.lean -= .24 * Math.cos(e) * g * t, p.lift += (c === "glide" ? .2 * Math.sin(s * Math.PI) : .12 * Math.sin(e * 2)) * t, C && (L[3] -= .26 * Math.cos(e * 2) * t), R[4] -= .4 * Math.sin(e) * t;
 	}
-	let ae = 0, U = r.limbs.map((t) => {
+	let ie = 0, W = r.limbs.map((t) => {
 		if (t.role !== "leg") return null;
-		let [n, r] = t.foot ?? [t.at[0], t.at[2]], i = ae++;
+		let [n, r] = t.foot ?? [t.at[0], t.at[2]], i = ie++;
 		return [0, 1].map((a) => {
 			let o = e.phase + (i + a) * Math.PI, s = Math.max(0, Math.cos(o)), c = Math.min(.26, .08 + t.long * .28) * (.8 + .4 * d) * _;
 			return [
@@ -14341,15 +14341,15 @@ function om(e, t, n) {
 	});
 	if (_ > .001) {
 		let t = (r.waddle ?? .06) * _;
-		I[5] += Math.sin(e.phase + .5) * t, I[1] += .03 * Math.abs(Math.cos(e.phase)) * _, I[3] += (.04 + .16 * d) * _, L[5] -= Math.sin(e.phase + .5) * t * .5, V("tail", (t) => {
+		L[5] += Math.sin(e.phase + .5) * t, L[1] += .03 * Math.abs(Math.cos(e.phase)) * _, L[3] += (.04 + .16 * d) * _, R[5] -= Math.sin(e.phase + .5) * t * .5, H("tail", (t) => {
 			t.wave = Math.max(t.wave, .2 * _), t.phase = e.phase;
 		}), y.mouth = Math.max(y.mouth, .6 * T(.4, .9, _ * (.4 + d)));
 	}
-	let W = am((i + 1.3) % 4.1 / .17) + am(((i + 1.3) % 12.3 - .24) / .17);
-	b = Math.min(1, W) * (1 - l), l > .001 && (y.arch = E(1, -1, T(.2, .6, l)), b = Math.max(b, T(.1, .7, l)), I[1] += .01 * ie * l, y.gaze = [0, 0]), e.crouch > .001 && (I[5] += Math.sin(i * 21) * .07 * e.crouch, y.pupil += .2 * e.crouch);
-	let G = (e, t, n, r, i = 0, a = 0) => {
-		if (R < 0 || t < .001) return;
-		let o = B[R][e];
+	let G = am((i + 1.3) % 4.1 / .17) + am(((i + 1.3) % 12.3 - .24) / .17);
+	b = Math.min(1, G) * (1 - l), l > .001 && (y.arch = E(1, -1, T(.2, .6, l)), b = Math.max(b, T(.1, .7, l)), L[1] += .01 * re * l, y.gaze = [0, 0]), e.crouch > .001 && (L[5] += Math.sin(i * 21) * .07 * e.crouch, y.pupil += .2 * e.crouch);
+	let K = (e, t, n, r, i = 0, a = 0) => {
+		if (z < 0 || t < .001) return;
+		let o = V[z][e];
 		[o.out, o.fore, o.curl, o.sweep, o.free] = [
 			E(o.out, n, t),
 			E(o.fore, r, t),
@@ -14357,51 +14357,51 @@ function om(e, t, n) {
 			E(o.sweep, a, t),
 			Math.max(o.free, t)
 		], o.wave *= 1 - t;
-	}, oe = (e, t, n, r = 0, i = 0) => {
-		for (let a of [0, 1]) G(a, e, t, n, r, i);
-	}, se = (e) => V("feeler", (t) => {
+	}, ae = (e, t, n, r = 0, i = 0) => {
+		for (let a of [0, 1]) K(a, e, t, n, r, i);
+	}, oe = (e) => H("feeler", (t) => {
 		t.curl *= 1 - w(e), t.sweep = t.sweep * (1 - w(e)) + .25 * Math.max(0, -e), t.out -= .4 * Math.max(0, -e) * Math.sign(t.out - 1.5);
 	});
 	if (a > .001) {
 		let e = Math.sin(i * 3.4);
-		L[5] += (.2 * e + .06) * a, L[3] -= .08 * a, oe(a, .9 + .1 * e, 1.1, .2, .3), V("wing", (e) => {
+		R[5] += (.2 * e + .06) * a, R[3] -= .08 * a, ae(a, .9 + .1 * e, 1.1, .2, .3), H("wing", (e) => {
 			e.out += .16 * Math.sin(i * 13) * a * (1 - x);
 		}), p.tall += Math.sin(i * 24) * .004 * a, b = Math.max(b, a), y.mouth = Math.max(y.mouth, .3 * a);
 	}
-	o > .001 && (oe(o, 1.25 + .06 * Math.sin(i * 5.2), .95, 0, .7), L[5] += .18 * o, L[3] += .06 * o, p.lean += .05 * Math.sin(i * 2.6) * o, p.tall += .018 * Math.sin(i * 5.2) * o, b = Math.max(b, o), y.mouth = Math.max(y.mouth, .3 * o));
-	let ce = (e, n, i) => {
-		let a = n ? 1 : -1, o = T(0, .3, e) * (1 - T(.3, .46, e)), s = T(.3, .46, e) * (1 - T(.62, 1, e)), c = r.limbs[R]?.role === "arm" && r.limbs[R].long > .45, l = c && i < 1 ? .52 : 1;
-		r.limbs[R]?.role === "tentacle" ? G(n, o, 1.2, .85, .15) : c ? G(n, o * l, 1.95, .3, .3) : G(n, o, 2.1, -.2, .2), G(n, s * l, 1.55 + .4 * w(t.at?.[1] ?? 0, -1, 1), 1.35, 0, .2), I[4] += a * (.22 * o - .36 * s) * i, I[3] += (.14 * s - .1 * o) * i, L[3] += (.14 * s - .1 * o) * i, R < 0 && (p.dip += (.3 * s - .16 * o) * i);
+	o > .001 && (ae(o, 1.25 + .06 * Math.sin(i * 5.2), .95, 0, .7), R[5] += .18 * o, R[3] += .06 * o, p.lean += .05 * Math.sin(i * 2.6) * o, p.tall += .018 * Math.sin(i * 5.2) * o, b = Math.max(b, o), y.mouth = Math.max(y.mouth, .3 * o));
+	let se = (e, n, i) => {
+		let a = n ? 1 : -1, o = T(0, .3, e) * (1 - T(.3, .46, e)), s = T(.3, .46, e) * (1 - T(.62, 1, e)), c = r.limbs[z]?.role === "arm" && r.limbs[z].long > .45, l = c && i < 1 ? .52 : 1;
+		r.limbs[z]?.role === "tentacle" ? K(n, o, 1.2, .85, .15) : c ? K(n, o * l, 1.95, .3, .3) : K(n, o, 2.1, -.2, .2), K(n, s * l, 1.55 + .4 * w(t.at?.[1] ?? 0, -1, 1), 1.35, 0, .2), L[4] += a * (.22 * o - .36 * s) * i, L[3] += (.14 * s - .1 * o) * i, R[3] += (.14 * s - .1 * o) * i, z < 0 && (p.dip += (.3 * s - .16 * o) * i);
 	};
-	if (c === "swat" && (ce(s, h, 1), y.mouth = Math.max(y.mouth, .7 * im(s, .3, .7))), c === "fury" && (ce(s * 5 % 1, (Math.floor(s * 5) + h) % 2 ? 1 : 0, .7), y.cross = m, y.mouth = Math.max(y.mouth, .9 * m), y.smile = E(1, -.6, m), y.pupil -= .15 * m, V("wing", (e) => {
+	if (c === "swat" && (se(s, h, 1), y.mouth = Math.max(y.mouth, .7 * im(s, .3, .7))), c === "fury" && (se(s * 5 % 1, (Math.floor(s * 5) + h) % 2 ? 1 : 0, .7), y.cross = m, y.mouth = Math.max(y.mouth, .9 * m), y.smile = E(1, -.6, m), y.pupil -= .15 * m, H("wing", (e) => {
 		e.out += .12 * Math.sin(i * 40) * m;
-	}), p.tall += .02 * Math.sin(i * 40) * m), D && (oe(D, 1.8, 1), y.mouth = Math.max(y.mouth, D)), c === "wave" && (G(h, m, 2.35 + .4 * Math.sin(s * nm * 4), .35, .15), L[5] += .14 * g * m, I[5] += .05 * g * m, b = Math.max(b, .95 * im(s, .25, .6)), y.mouth = Math.max(y.mouth, m)), c === "groom") {
+	}), p.tall += .02 * Math.sin(i * 40) * m), D && (ae(D, 1.8, 1), y.mouth = Math.max(y.mouth, D)), c === "wave" && (K(h, m, 2.35 + .4 * Math.sin(s * nm * 4), .35, .15), R[5] += .14 * g * m, L[5] += .05 * g * m, b = Math.max(b, .95 * im(s, .25, .6)), y.mouth = Math.max(y.mouth, m)), c === "groom") {
 		let e = Math.sin(s * nm * 6);
-		oe(m, 2.05 + .3 * e, .95, .2, .25), L[3] += (.18 + .06 * e) * m, V("feeler", (t) => {
+		ae(m, 2.05 + .3 * e, .95, .2, .25), R[3] += (.18 + .06 * e) * m, H("feeler", (t) => {
 			t.fore += (.5 + .25 * e) * m;
 		}), b = Math.max(b, .96 * m);
 	}
-	if (c === "scratch" && (G(h, m, 2.5 + .18 * Math.sin(s * nm * 10), .1, .5), L[5] += g * (.3 + .05 * Math.sin(s * nm * 10)) * m, b = Math.max(b, m)), c === "yawn" || c === "stretch") {
+	if (c === "scratch" && (K(h, m, 2.5 + .18 * Math.sin(s * nm * 10), .1, .5), R[5] += g * (.3 + .05 * Math.sin(s * nm * 10)) * m, b = Math.max(b, m)), c === "yawn" || c === "stretch") {
 		let e = im(s, .3, .75);
-		oe(e, 2.5, .1, .1), se(e * .8), p.tall += .05 * e, L[3] -= .22 * e, b = Math.max(b, e), c === "yawn" ? (y.mouth = Math.max(y.mouth, 1.1 * e), y.round = e, y.arch = -1) : (y.mouth = Math.max(y.mouth, .3 * e), I[5] += g * .14 * e);
+		ae(e, 2.5, .1, .1), oe(e * .8), p.tall += .05 * e, R[3] -= .22 * e, b = Math.max(b, e), c === "yawn" ? (y.mouth = Math.max(y.mouth, 1.1 * e), y.round = e, y.arch = -1) : (y.mouth = Math.max(y.mouth, .3 * e), L[5] += g * .14 * e);
 	}
 	if (c === "surprise") {
 		let e = am(s / .3);
-		p.lift += .24 * e, y.pupil -= .2 * m, y.brow = 1.3 * m, y.mouth = Math.max(y.mouth, .9 * m), y.round = m, oe(m, 1.9 + .3 * e, .4), se(m), b = Math.min(b, 1 - m);
+		p.lift += .24 * e, y.pupil -= .2 * m, y.brow = 1.3 * m, y.mouth = Math.max(y.mouth, .9 * m), y.round = m, ae(m, 1.9 + .3 * e, .4), oe(m), b = Math.min(b, 1 - m);
 	}
-	if (c === "sad" && (L[1] -= .04 * m, L[3] += .2 * m, L[5] += .05 * Math.sin(i * 1.6) * m, se(-m), V("wing", (e) => {
+	if (c === "sad" && (R[1] -= .04 * m, R[3] += .2 * m, R[5] += .05 * Math.sin(i * 1.6) * m, oe(-m), H("wing", (e) => {
 		e.out -= .5 * m;
-	}), r.limbs[R]?.role === "tentacle" ? oe(m, 1.15, .95, .1) : oe(m, .25, .3), y.cross = -.85 * m, y.brow = .5 * m, y.smile = E(1, -1, m), y.pupil += .12 * m, y.tears = T(.15, .4, s) * (1 - T(.85, 1, s))), c === "tilt") {
+	}), r.limbs[z]?.role === "tentacle" ? ae(m, 1.15, .95, .1) : ae(m, .25, .3), y.cross = -.85 * m, y.brow = .5 * m, y.smile = E(1, -1, m), y.pupil += .12 * m, y.tears = T(.15, .4, s) * (1 - T(.85, 1, s))), c === "tilt") {
 		let e = (T(.1, .2, s) - 2 * T(.46, .58, s) + T(.84, .96, s)) * g;
-		L[5] += .4 * e, y.pupil += .14 * m, y.brow += .7 * m, V("feeler", (t, n) => {
+		R[5] += .4 * e, y.pupil += .14 * m, y.brow += .7 * m, H("feeler", (t, n) => {
 			t.fore += (n ? .5 : -.5) * e;
 		});
 	}
 	if (c === "dance") {
 		let e = Math.sin(s * nm * 4);
-		p.turn += .26 * Math.sin(s * nm * 2) * m, I[5] += .14 * e * m, L[5] -= .2 * e * m, p.lift += .08 * Math.abs(e) * m;
-		for (let t of [0, 1]) G(t, m, 1.8 + (t ? .5 : -.5) * e, .4, .1);
-		U.forEach((t, n) => t?.forEach((r, i) => {
+		p.turn += .26 * Math.sin(s * nm * 2) * m, L[5] += .14 * e * m, R[5] -= .2 * e * m, p.lift += .08 * Math.abs(e) * m;
+		for (let t of [0, 1]) K(t, m, 1.8 + (t ? .5 : -.5) * e, .4, .1);
+		W.forEach((t, n) => t?.forEach((r, i) => {
 			t[i] = [
 				r[0],
 				r[1] + Math.max(0, ((i + n) % 2 ? 1 : -1) * e) * .1 * m,
@@ -14411,78 +14411,78 @@ function om(e, t, n) {
 	}
 	if (c === "kiss") {
 		let [e, t] = [T(0, .2, s) * (1 - T(.46, .58, s)), T(.4, .55, s) * (1 - T(.85, 1, s))];
-		G(h, e, 2, 1.05, .1, .5), G(h, t, 1.7, 1, .1), L[5] += g * .12 * t, y.open[+!h] = 1 - t, b = Math.max(b, e), y.round = .8 * Math.max(e, t), y.mouth = Math.max(y.mouth, .3 * Math.max(e, t));
+		K(h, e, 2, 1.05, .1, .5), K(h, t, 1.7, 1, .1), R[5] += g * .12 * t, y.open[+!h] = 1 - t, b = Math.max(b, e), y.round = .8 * Math.max(e, t), y.mouth = Math.max(y.mouth, .3 * Math.max(e, t));
 	}
 	if (c === "wink") {
 		let e = T(.16, .28, s) * (1 - T(.76, .9, s));
-		y.open[h] = 1 - e, L[5] += g * .2 * e, L[3] -= .06 * e, p.lift += .08 * am((s - .14) / .24), G(h, .8 * e, 1.9, .8, .1, .3), y.mouth = Math.max(y.mouth, .55 * e), b = 0;
+		y.open[h] = 1 - e, R[5] += g * .2 * e, R[3] -= .06 * e, p.lift += .08 * am((s - .14) / .24), K(h, .8 * e, 1.9, .8, .1, .3), y.mouth = Math.max(y.mouth, .55 * e), b = 0;
 	}
-	if (c === "twirl" && (p.turn += nm * T(.12, .86, s) * g, p.lift += .34 * am((s - .1) / .75), oe(m, 1.75, .1), y.mouth = Math.max(y.mouth, m), b = Math.max(b, .9 * m)), O) {
-		p.dip -= 1.05 * O, p.lift += .1 * O, L[3] += .55 * O;
-		for (let e of B) for (let [t, n] of e.entries()) U[B.indexOf(e)] && (n.free = Math.max(n.free, O), n.fore += .4 * O, n.out += (.3 + .3 * Math.sin(i * 7 + t * 2.4)) * O);
-		oe(O, 1.3 + .25 * Math.sin(i * 6), .9), p.lean += .1 * Math.sin(i * 3.2) * O, b = Math.max(b, O), y.mouth = Math.max(y.mouth, O);
+	if (c === "twirl" && (p.turn += nm * T(.12, .86, s) * g, p.lift += .34 * am((s - .1) / .75), ae(m, 1.75, .1), y.mouth = Math.max(y.mouth, m), b = Math.max(b, .9 * m)), O) {
+		p.dip -= 1.05 * O, p.lift += .1 * O, R[3] += .55 * O;
+		for (let e of V) for (let [t, n] of e.entries()) W[V.indexOf(e)] && (n.free = Math.max(n.free, O), n.fore += .4 * O, n.out += (.3 + .3 * Math.sin(i * 7 + t * 2.4)) * O);
+		ae(O, 1.3 + .25 * Math.sin(i * 6), .9), p.lean += .1 * Math.sin(i * 3.2) * O, b = Math.max(b, O), y.mouth = Math.max(y.mouth, O);
 	}
 	if (c === "bubbles") {
 		let e = am(s / .24), t = T(.2, .3, s) * (1 - T(.78, .9, s)), n = .5 + .5 * Math.sin(s * nm * 7);
-		p.tall += .05 * e - .02 * n * t, L[3] -= .16 * m, y.round = m, y.mouth = Math.max(y.mouth, .5 * e, (.22 + .2 * n) * t), y.brow = .5 * m, oe(m, 1.2 + .2 * n * t, .8, .1, .2);
+		p.tall += .05 * e - .02 * n * t, R[3] -= .16 * m, y.round = m, y.mouth = Math.max(y.mouth, .5 * e, (.22 + .2 * n) * t), y.brow = .5 * m, ae(m, 1.2 + .2 * n * t, .8, .1, .2);
 	}
 	if (c === "spout") {
 		let e = T(.02, .2, s) * (1 - T(.26, .32, s));
-		p.tall += .05 * N + .008 * Math.sin(i * 40) * N - .09 * e, L[3] += .12 * e - .1 * N, oe(m, 1.5 + .35 * Math.sin(i * 9) * N, .3), b = Math.max(b, e, .9 * N), y.mouth = Math.max(y.mouth, .8 * N);
+		p.tall += .05 * N + .008 * Math.sin(i * 40) * N - .09 * e, R[3] += .12 * e - .1 * N, ae(m, 1.5 + .35 * Math.sin(i * 9) * N, .3), b = Math.max(b, e, .9 * N), y.mouth = Math.max(y.mouth, .8 * N);
 	}
 	if (c === "puff") {
 		let e = w(M / (r.puff ?? 1));
-		oe(e, 1.6 + .3 * Math.sin(i * 16), .1), y.round = e, y.mouth = Math.max(y.mouth, .3 * e), y.pupil -= .12 * e, y.brow = .8 * e, p.lean += .05 * Math.sin(i * 4) * e;
+		ae(e, 1.6 + .3 * Math.sin(i * 16), .1), y.round = e, y.mouth = Math.max(y.mouth, .3 * e), y.pupil -= .12 * e, y.brow = .8 * e, p.lean += .05 * Math.sin(i * 4) * e;
 	}
 	if (c === "snap") {
 		let e = Math.sin(s * nm * 5);
-		for (let t of [0, 1]) G(t, m, 2.3 + (t ? .16 : -.16) * e, .35, .2);
-		I[5] += .08 * e * m, p.lift += .03 * Math.abs(e) * m, y.mouth = Math.max(y.mouth, .8 * m);
+		for (let t of [0, 1]) K(t, m, 2.3 + (t ? .16 : -.16) * e, .35, .2);
+		L[5] += .08 * e * m, p.lift += .03 * Math.abs(e) * m, y.mouth = Math.max(y.mouth, .8 * m);
 	}
-	let le = c === "flower" ? T(.06, .24, s) * (1 - T(.88, .98, s)) : 0;
+	let ce = c === "flower" ? T(.06, .24, s) * (1 - T(.88, .98, s)) : 0;
 	if (c === "flower") {
 		let e = im(s, .2, .86), t = am((s - .4) / .36);
-		G(h, e, 1.35 + .2 * t, 1.05, .15, .25), G(+!h, e * .8, 1.1, 1.15, .1, .35), L[4] += g * .3 * e, L[3] += .2 * t, L[5] += g * .12 * e, y.gaze = [E(y.gaze[0], g * .7, e), E(y.gaze[1], .5, e)], y.mouth = Math.max(y.mouth, .7 * e * (1 - t)), b = Math.max(b, t), V("feeler", (t, n, r) => {
+		K(h, e, 1.35 + .2 * t, 1.05, .15, .25), K(+!h, e * .8, 1.1, 1.15, .1, .35), R[4] += g * .3 * e, R[3] += .2 * t, R[5] += g * .12 * e, y.gaze = [E(y.gaze[0], g * .7, e), E(y.gaze[1], .5, e)], y.mouth = Math.max(y.mouth, .7 * e * (1 - t)), b = Math.max(b, t), H("feeler", (t, n, r) => {
 			n === h && !r.one && (t.fore += .35 * e);
 		});
 	}
-	t.dizzy && (L[5] += .16 * Math.sin(i * 7), L[4] += .12 * Math.cos(i * 7), y.mouth = Math.max(y.mouth, .45), y.round = .6, y.smile = -.4), b = w(Math.max(b, t.dizzy ? 0 : t.shut)), n.face.grin && y.smile > .9 && !l && (y.mouth = Math.max(y.mouth, n.face.grin)), y.open = [y.open[0] * (1 - b), y.open[1] * (1 - b)];
-	let ue = Z([
-		I[0],
-		I[1],
-		I[2],
-		I[3] - P[0],
-		I[4],
-		I[5]
-	]), de = r.head ? Q(ue, ...r.head) : [
-		I[0],
-		I[1],
-		I[2]
-	], et = [
-		de[0] + L[0],
-		de[1] + L[1],
-		de[2] + L[2],
-		L[3],
+	t.dizzy && (R[5] += .16 * Math.sin(i * 7), R[4] += .12 * Math.cos(i * 7), y.mouth = Math.max(y.mouth, .45), y.round = .6, y.smile = -.4), b = w(Math.max(b, t.dizzy ? 0 : t.shut)), n.face.grin && y.smile > .9 && !l && (y.mouth = Math.max(y.mouth, n.face.grin)), y.open = [y.open[0] * (1 - b), y.open[1] * (1 - b)];
+	let le = Z([
+		L[0],
+		L[1],
+		L[2],
+		L[3] - P[0],
 		L[4],
 		L[5]
+	]), ue = r.head ? Q(le, ...r.head) : [
+		L[0],
+		L[1],
+		L[2]
+	], de = [
+		ue[0] + R[0],
+		ue[1] + R[1],
+		ue[2] + R[2],
+		R[3],
+		R[4],
+		R[5]
 	];
-	return r.head || (et[3] = L[3] * .7 + I[3], et[4] = L[4] * .75 + I[4], et[5] = L[5] * .8 + I[5]), {
+	return r.head || (de[3] = R[3] * .7 + L[3], de[4] = R[4] * .75 + L[4], de[5] = R[5] * .8 + L[5]), {
 		face: y,
 		whole: p,
 		stance: {
-			hips: I,
+			hips: L,
 			bend: [
 				0,
 				0,
 				0,
-				q.spine
+				J.spine
 			],
-			head: et,
+			head: de,
 			paws: [
-				I,
-				I,
-				I,
-				I
+				L,
+				L,
+				L,
+				L
 			],
 			knee: [0, 0],
 			tail: [
@@ -14493,13 +14493,13 @@ function om(e, t, n) {
 			],
 			ears: [[0, 0], [0, 0]],
 			critter: {
-				limbs: B,
-				feet: U,
+				limbs: V,
+				feet: W,
 				aloft: x,
 				puff: M,
-				flower: le,
+				flower: ce,
 				mine: h,
-				hand: R
+				hand: z
 			}
 		}
 	};
@@ -14535,11 +14535,11 @@ function cm(e, t, n, r, i) {
 }
 function lm(e, t) {
 	let [n, r] = [t.critter, e.critter], i = Array.from({ length: 100 }, () => tm), a = Z(e.hips), o = Z(e.head);
-	[i[K.hips], i[K.chest], i[K.head]] = [
+	[i[q.hips], i[q.chest], i[q.head]] = [
 		a,
 		op(a, Z([
 			0,
-			q.spine,
+			J.spine,
 			0,
 			0,
 			0,
@@ -14550,10 +14550,10 @@ function lm(e, t) {
 	let [s, c] = [[em(a), a], [em(o), o]];
 	if (r.puff && !n.head) for (let e of c) for (let t = 0; t < 9; t++) e[t] *= 1 + r.puff;
 	let l = n.head ? s : [0, 1].map((t) => t ? Z([...e.hips]) : em(Z([...e.hips])));
-	if (nt(n).forEach(({ left: e, right: t }, a) => {
+	if (tt(n).forEach(({ left: e, right: t }, a) => {
 		let o = n.limbs[a], u = o.long / o.joints;
 		for (let d of o.one ? [1] : [0, 1]) {
-			let f = r.limbs[a][d], p = o.on === void 0 ? null : i[nt(n)[o.on][d ? "right" : "left"] + n.limbs[o.on].joints - 1], m = p ? d ? p : em(p) : (o.up ? c : o.role === "leg" ? l : s)[d], h = d ? t : e, g = (e, t) => {
+			let f = r.limbs[a][d], p = o.on === void 0 ? null : i[tt(n)[o.on][d ? "right" : "left"] + n.limbs[o.on].joints - 1], m = p ? d ? p : em(p) : (o.up ? c : o.role === "leg" ? l : s)[d], h = d ? t : e, g = (e, t) => {
 				i[h + e] = d ? t : em(t);
 			};
 			if (f.size < .02) continue;
@@ -14596,7 +14596,7 @@ function lm(e, t) {
 			}
 		}
 	}), r.flower > .01 && r.hand >= 0) {
-		let e = n.limbs[r.hand], [t, a, o] = Q(i[(r.mine ? nt(n)[r.hand].right : nt(n)[r.hand].left) + e.joints - 1], 0, -e.long / e.joints, 0);
+		let e = n.limbs[r.hand], [t, a, o] = Q(i[(r.mine ? tt(n)[r.hand].right : tt(n)[r.hand].left) + e.joints - 1], 0, -e.long / e.joints, 0);
 		i[27] = Z([
 			t,
 			a,
@@ -14882,21 +14882,21 @@ function tg(e, t, n) {
 		"glide",
 		"hover"
 	].includes(l) ? T(0, .06, c) * (1 - T(.12, .26, c)) * (1 - p * 2) : 0)), A = nh(A, k, S), A = nh(A, i.LAND, Math.max(e.climb < 0 ? eh(p) * T(0, 1, -e.climb) : 0, D)), A = nh(A, i.BACK, O), A = ih(A);
-	let { hips: j, head: M, feet: N, wings: [P, te], more: F } = A, I = [P, te], L = Math.sin(a * (u > .5 ? 1.7 : 2.6));
-	M[1] += .008 * L;
-	let R = (1 - u) * (1 - Math.max(o, s, h)), z = Math.floor(a / 1.7), ne = (e) => {
+	let { hips: j, head: M, feet: N, wings: [P, F], more: I } = A, L = [P, F], R = Math.sin(a * (u > .5 ? 1.7 : 2.6));
+	M[1] += .008 * R;
+	let z = (1 - u) * (1 - Math.max(o, s, h)), B = Math.floor(a / 1.7), te = (e) => {
 		let t = Math.sin(e * 91.7) * 43758.5;
 		return (t - Math.floor(t)) * 2 - 1;
-	}, re = T(0, .09, a / 1.7 - z);
-	M[5] += .11 * E(ne(z - 1), ne(z), re) * R, M[4] += d[0] * 1.15 + .1 * E(ne(z + 40), ne(z + 41), re) * R, M[3] += d[1] * .95, j[4] += d[0] * .25 * (1 - v), F[2] += .16 * eh((a + .8) % 3.7 / .5) * Math.sin(a * 26) * R;
-	let B = 0, V = e.flap * r.beat * um, ie = (e, t, n = 0) => {
+	}, ne = T(0, .09, a / 1.7 - B);
+	M[5] += .11 * E(te(B - 1), te(B), ne) * z, M[4] += d[0] * 1.15 + .1 * E(te(B + 40), te(B + 41), ne) * z, M[3] += d[1] * .95, j[4] += d[0] * .25 * (1 - v), I[2] += .16 * eh((a + .8) % 3.7 / .5) * Math.sin(a * 26) * z;
+	let V = 0, H = e.flap * r.beat * um, re = (e, t, n = 0) => {
 		if (e < .002) return;
-		let [r, i] = [Math.cos(V - n), Math.sin(V - n)], a = I[t];
+		let [r, i] = [Math.cos(H - n), Math.sin(H - n)], a = L[t];
 		a[1] += .78 * r * e, a[0] = E(a[0], a[0] * (1 - .24 * Math.max(0, -i)), e), a[2] += .2 * i * e, a[3] -= .22 * i * e, a[5] += .75 * i * e;
-	}, H = S * (1 - .94 * C) * (1 + .3 * w(e.climb, 0, 1)) * (1 - .18 * Math.max(y, ee));
-	for (let e of [0, 1]) ie(H, e);
+	}, U = S * (1 - .94 * C) * (1 + .3 * w(e.climb, 0, 1)) * (1 - .18 * Math.max(y, ee));
+	for (let e of [0, 1]) re(U, e);
 	if (S) {
-		m.lift += S * (.36 + .03 * Math.sin(a * 2.1)) + .035 * Math.sin(V - .5) * H * Math.min(1, 4 / r.beat), j[0] += .05 * Math.sin(a * 1.3) * S, M[0] += .05 * Math.sin(a * 1.3) * S, j[3] += .03 * Math.sin(V) * H;
+		m.lift += S * (.36 + .03 * Math.sin(a * 2.1)) + .035 * Math.sin(H - .5) * U * Math.min(1, 4 / r.beat), j[0] += .05 * Math.sin(a * 1.3) * S, M[0] += .05 * Math.sin(a * 1.3) * S, j[3] += .03 * Math.sin(H) * U;
 		for (let e of [0, 1]) N[e][2] += .02 * Math.sin(a * 3 + e * 2) * S;
 		b.mouth = Math.max(b.mouth, .55 * Math.max(ee, C, y));
 	}
@@ -14912,14 +14912,14 @@ function tg(e, t, n) {
 		}
 		let a = (r.waddle ?? .05) * v;
 		j[5] += Math.sin(t + .5) * a, j[0] += Math.sin(t + .5) * a * .3, M[5] -= Math.sin(t + .5) * a * .5, j[1] += .03 * Math.abs(Math.cos(t)) * v, j[3] += (.05 + .3 * f) * v, M[2] += .06 * Math.sin(t * 2 + .8) * (1 - .5 * f) * v;
-		for (let e of I) e[0] += .42 * f * v, e[1] += (.12 + .3 * f) * v, e[2] -= .4 * f * v, e[3] += .5 * f * v;
-		F[2] += .12 * Math.sin(t) * v, b.mouth = Math.max(b.mouth, .7 * T(.4, .9, v * (.4 + f)));
+		for (let e of L) e[0] += .42 * f * v, e[1] += (.12 + .3 * f) * v, e[2] -= .4 * f * v, e[3] += .5 * f * v;
+		I[2] += .12 * Math.sin(t) * v, b.mouth = Math.max(b.mouth, .7 * T(.4, .9, v * (.4 + f)));
 	}
-	let ae = eh((a + 1.3) % 4.1 / .17) + eh(((a + 1.3) % 12.3 - .24) / .17);
-	x = Math.min(1, ae) * (1 - u), u > .001 && (b.arch = E(1, -1, T(.2, .6, u)), x = Math.max(x, T(.1, .7, u)), j[1] += .012 * L * u, M[1] += .012 * L * u, b.gaze = [0, 0]), e.crouch > .001 && (j[5] += Math.sin(a * 21) * .08 * e.crouch, b.pupil += .2 * e.crouch);
-	let U = (e, t, n) => {
-		th(I[e], n, w(t)).forEach((t, n) => I[e][n] = t);
-	}, W = [
+	let ie = eh((a + 1.3) % 4.1 / .17) + eh(((a + 1.3) % 12.3 - .24) / .17);
+	x = Math.min(1, ie) * (1 - u), u > .001 && (b.arch = E(1, -1, T(.2, .6, u)), x = Math.max(x, T(.1, .7, u)), j[1] += .012 * R * u, M[1] += .012 * R * u, b.gaze = [0, 0]), e.crouch > .001 && (j[5] += Math.sin(a * 21) * .08 * e.crouch, b.pupil += .2 * e.crouch);
+	let W = (e, t, n) => {
+		th(L[e], n, w(t)).forEach((t, n) => L[e][n] = t);
+	}, G = [
 		.62,
 		-.12,
 		1.45,
@@ -14930,7 +14930,7 @@ function tg(e, t, n) {
 	if (o > .001) {
 		let e = Math.sin(a * 3.4);
 		M[5] += (.24 * e + .08) * o, M[4] += .2 * Math.cos(a * 3.4) * o, M[3] -= .1 * o;
-		for (let e of [0, 1]) U(e, o, [
+		for (let e of [0, 1]) W(e, o, [
 			.22,
 			.25 + .1 * Math.sin(a * 11 + e),
 			.1,
@@ -14941,7 +14941,7 @@ function tg(e, t, n) {
 		m.tall += Math.sin(a * 24) * .004 * o, x = Math.max(x, o), b.mouth = Math.max(b.mouth, .3 * o);
 	}
 	if (s > .001) {
-		for (let e of [0, 1]) U(e, s, [
+		for (let e of [0, 1]) W(e, s, [
 			.7,
 			-.05 + .05 * Math.sin(a * 5.2),
 			1.3,
@@ -14951,17 +14951,17 @@ function tg(e, t, n) {
 		]);
 		M[5] += .2 * s, M[3] += .08 * s, m.lean += .05 * Math.sin(a * 2.6) * s, m.tall += .018 * Math.sin(a * 5.2) * s, x = Math.max(x, s), b.mouth = Math.max(b.mouth, .3 * s);
 	}
-	let G = (e, n, i, a) => {
+	let K = (e, n, i, a) => {
 		i *= r.reach ? .45 : 1 - .3 * w((r.lean ?? 0) * 2);
 		let o = n ? 1 : -1, s = T(0, .3, e) * (1 - T(.3, .46, e)), c = T(.3, .46, e) * (1 - T(.62, 1, e));
-		U(n, s, [
+		W(n, s, [
 			.95,
 			.85,
 			-.5,
 			.1,
 			.8,
 			.3
-		]), U(n, c, [
+		]), W(n, c, [
 			.95,
 			-.15 - .4 * w(t.at?.[1] ?? 0, -1, 1) * -1,
 			1.35,
@@ -14970,11 +14970,11 @@ function tg(e, t, n) {
 			-.45
 		]), j[4] += o * (.24 * s - .4 * c) * i, j[3] += (.12 * c - .08 * s) * i, M[3] += (.34 * c - .16 * s) * a, M[2] += (.08 * c - .04 * s) * a, M[4] += w(t.at?.[0] ?? 0, -.6, .6) * .4 * c;
 	};
-	if (l === "swat" && (G(c, g, 1, 1), b.mouth = Math.max(b.mouth, .7 * dm(c, .3, .7))), l === "fury" && (G(c * 5 % 1, (Math.floor(c * 5) + g) % 2 ? 1 : 0, .7, 1.2), b.cross = h, b.mouth = Math.max(b.mouth, h), b.smile = E(1, -.6, h), b.pupil -= .2 * h, F[1] += .9 * h, m.tall += .02 * Math.sin(a * 40) * h), D) {
+	if (l === "swat" && (K(c, g, 1, 1), b.mouth = Math.max(b.mouth, .7 * dm(c, .3, .7))), l === "fury" && (K(c * 5 % 1, (Math.floor(c * 5) + g) % 2 ? 1 : 0, .7, 1.2), b.cross = h, b.mouth = Math.max(b.mouth, h), b.smile = E(1, -.6, h), b.pupil -= .2 * h, I[1] += .9 * h, m.tall += .02 * Math.sin(a * 40) * h), D) {
 		b.mouth = Math.max(b.mouth, D);
-		for (let e of [0, 1]) ie(.6 * D, e);
+		for (let e of [0, 1]) re(.6 * D, e);
 	}
-	if (l === "wave" && (U(g, h, [
+	if (l === "wave" && (W(g, h, [
 		.95,
 		.72 + .34 * Math.sin(c * um * 4),
 		.15,
@@ -14983,14 +14983,14 @@ function tg(e, t, n) {
 		.35 * Math.cos(c * um * 4)
 	]), M[5] += .16 * _ * h, j[5] += .06 * _ * h, x = Math.max(x, .95 * dm(c, .25, .6)), b.mouth = Math.max(b.mouth, h)), l === "groom") {
 		let e = Math.sin(c * um * 9);
-		U(g, h, [
+		W(g, h, [
 			.42,
 			.32,
 			.25,
 			.1,
 			.8,
 			0
-		]), M[4] += _ * (1.22 + .06 * e) * h, M[3] += (.42 + .05 * e) * h, M[5] += _ * .2 * h, M[0] += _ * .1 * h, M[1] -= .05 * h, x = Math.max(x, .96 * h), B = .25 * (.5 + .5 * e) * h;
+		]), M[4] += _ * (1.22 + .06 * e) * h, M[3] += (.42 + .05 * e) * h, M[5] += _ * .2 * h, M[0] += _ * .1 * h, M[1] -= .05 * h, x = Math.max(x, .96 * h), V = .25 * (.5 + .5 * e) * h;
 	}
 	if (l === "scratch") {
 		let e = Math.sin(c * um * 11), t = Q(ch(r, j), ...r.head);
@@ -15001,7 +15001,7 @@ function tg(e, t, n) {
 			-.9,
 			0,
 			_ * .3
-		], h), M[5] -= _ * (.42 + .04 * e) * h, M[1] -= .08 * h, j[5] -= _ * .1 * h, U(+!g, h, [
+		], h), M[5] -= _ * (.42 + .04 * e) * h, M[1] -= .08 * h, j[5] -= _ * .1 * h, W(+!g, h, [
 			.6,
 			.35,
 			0,
@@ -15013,7 +15013,7 @@ function tg(e, t, n) {
 	if (l === "yawn") {
 		let e = dm(c, .3, .75);
 		M[3] -= .34 * e, b.mouth = Math.max(b.mouth, 1.2 * e), b.arch = -1, x = Math.max(x, e);
-		for (let t of [0, 1]) U(t, e, [
+		for (let t of [0, 1]) W(t, e, [
 			.75,
 			.35,
 			-.1,
@@ -15025,14 +15025,14 @@ function tg(e, t, n) {
 	}
 	if (l === "stretch") {
 		let e = dm(c, .3, .76);
-		U(g, e, [
+		W(g, e, [
 			1,
 			-.32,
 			-.25,
 			.1,
 			1,
 			0
-		]), N[g][0] += _ * .22 * e, N[g][2] -= .2 * e, N[g][3] += .7 * e, N[g][1] += .05 * e, j[5] += _ * .2 * e, M[5] -= _ * .24 * e, F[1] += e, x = Math.max(x, e), b.mouth = Math.max(b.mouth, .3 * e);
+		]), N[g][0] += _ * .22 * e, N[g][2] -= .2 * e, N[g][3] += .7 * e, N[g][1] += .05 * e, j[5] += _ * .2 * e, M[5] -= _ * .24 * e, I[1] += e, x = Math.max(x, e), b.mouth = Math.max(b.mouth, .3 * e);
 	}
 	if (l === "wink") {
 		let e = T(.16, .28, c) * (1 - T(.76, .9, c));
@@ -15041,7 +15041,7 @@ function tg(e, t, n) {
 	if (l === "surprise") {
 		let e = eh(c / .3);
 		m.lift += .28 * e, M[1] += .05 * h, b.pupil -= .2 * h, b.brow = 1.3 * h, b.mouth = Math.max(b.mouth, .9 * h), b.round = h;
-		for (let t of [0, 1]) U(t, h, [
+		for (let t of [0, 1]) W(t, h, [
 			.8,
 			.55 + .3 * e,
 			.1,
@@ -15049,11 +15049,11 @@ function tg(e, t, n) {
 			1,
 			.2
 		]);
-		F[1] += h, x = Math.min(x, 1 - h);
+		I[1] += h, x = Math.min(x, 1 - h);
 	}
 	if (l === "sad") {
 		M[1] -= .06 * h, M[3] += .24 * h, M[5] += .05 * Math.sin(a * 1.6) * h, j[1] -= .03 * h;
-		for (let e of [0, 1]) U(e, h, [
+		for (let e of [0, 1]) W(e, h, [
 			.2,
 			.05,
 			.05,
@@ -15070,7 +15070,7 @@ function tg(e, t, n) {
 	if (l === "dance") {
 		let e = Math.sin(c * um * 4);
 		m.turn += .26 * Math.sin(c * um * 2) * h, j[5] += .14 * e * h, M[5] -= .2 * e * h, M[2] += .05 * Math.sin(c * um * 8) * h, m.lift += .08 * Math.abs(e) * h;
-		for (let t of [0, 1]) U(t, h, [
+		for (let t of [0, 1]) W(t, h, [
 			.85,
 			.35 + (t ? .5 : -.5) * e,
 			.1,
@@ -15078,18 +15078,18 @@ function tg(e, t, n) {
 			.9,
 			(t ? -.3 : .3) * e
 		]), N[t][1] += Math.max(0, (t ? 1 : -1) * e) * .1 * h;
-		F[1] += h, x = Math.max(x, .95 * h), b.mouth = Math.max(b.mouth, h);
+		I[1] += h, x = Math.max(x, .95 * h), b.mouth = Math.max(b.mouth, h);
 	}
 	if (l === "kiss") {
 		let [e, t] = [dm(c, .2, .42), T(.4, .55, c) * (1 - T(.85, 1, c))];
-		U(g, e, [
-			W[0],
+		W(g, e, [
+			G[0],
 			.42,
-			W[2],
-			W[3],
-			W[4],
+			G[2],
+			G[3],
+			G[4],
 			-.95
-		]), U(g, t, [
+		]), W(g, t, [
 			.85,
 			.35,
 			1.05,
@@ -15100,7 +15100,7 @@ function tg(e, t, n) {
 	}
 	if (l === "twirl") {
 		m.turn += um * T(.12, .86, c) * _, m.lift += .34 * eh((c - .1) / .75);
-		for (let e of [0, 1]) U(e, h, [
+		for (let e of [0, 1]) W(e, h, [
 			1,
 			.3,
 			0,
@@ -15108,45 +15108,45 @@ function tg(e, t, n) {
 			1,
 			.25
 		]);
-		F[1] += h, b.mouth = Math.max(b.mouth, h), x = Math.max(x, .9 * h);
+		I[1] += h, b.mouth = Math.max(b.mouth, h), x = Math.max(x, .9 * h);
 	}
 	if (O) {
 		for (let e of [0, 1]) N[e][1] += .05 * Math.sin(a * 7 + e * 2.4) * O, N[e][2] += .05 * Math.cos(a * 7 + e * 2.4) * O;
-		for (let e of [0, 1]) I[e][1] += .2 * Math.sin(a * 6 + e) * O;
+		for (let e of [0, 1]) L[e][1] += .2 * Math.sin(a * 6 + e) * O;
 		m.lean += .1 * Math.sin(a * 3.2) * O, x = Math.max(x, O), b.mouth = Math.max(b.mouth, O);
 	}
 	if (l === "flap") {
 		let e = dm(c, .16, .8);
-		for (let t of [0, 1]) U(t, e, [
+		for (let t of [0, 1]) W(t, e, [
 			1,
 			.3,
 			.05,
 			.2,
 			1,
 			0
-		]), ie(.95 * e, t);
-		j[3] -= .2 * e, M[1] += .04 * e, m.lift += .05 * e * Math.abs(Math.sin(V)), F[1] += e, b.mouth = Math.max(b.mouth, .8 * e);
+		]), re(.95 * e, t);
+		j[3] -= .2 * e, M[1] += .04 * e, m.lift += .05 * e * Math.abs(Math.sin(H)), I[1] += e, b.mouth = Math.max(b.mouth, .8 * e);
 	}
-	let [oe, se] = [0, 0];
+	let [ae, oe] = [0, 0];
 	if (l === "perch") {
 		let e = T(.12, .24, c) * (1 - T(.8, .92, c));
-		se = T(0, .12, c) * (1 - T(.9, 1, c)), m.lift += .2 * e + .16 * (eh((c - .1) / .16) + eh((c - .78) / .16));
+		oe = T(0, .12, c) * (1 - T(.9, 1, c)), m.lift += .2 * e + .16 * (eh((c - .1) / .16) + eh((c - .78) / .16));
 		let t = eh((c - .08) / .2) + eh((c - .76) / .2);
-		for (let e of [0, 1]) U(e, t, [
+		for (let e of [0, 1]) W(e, t, [
 			1,
 			.5,
 			0,
 			.2,
 			1,
 			0
-		]), ie(t * .8, e);
+		]), re(t * .8, e);
 		for (let t of [0, 1]) N[t][3] += .1 * e, N[t][4] *= 1 - .7 * e;
-		j[5] += .05 * Math.sin(a * 2.3) * e, M[4] += .55 * Math.sin(T(.25, .78, c) * um) * e, F[2] += .1 * Math.sin(a * 5) * e;
+		j[5] += .05 * Math.sin(a * 2.3) * e, M[4] += .55 * Math.sin(T(.25, .78, c) * um) * e, I[2] += .1 * Math.sin(a * 5) * e;
 	}
 	if (l === "star") {
-		oe = T(.08, .25, c) * (1 - T(.86, .98, c));
+		ae = T(.08, .25, c) * (1 - T(.86, .98, c));
 		let e = dm(c, .2, .84);
-		U(g, e, [
+		W(g, e, [
 			.78,
 			.3 + .1 * Math.sin(c * um * 3),
 			.95,
@@ -15157,7 +15157,7 @@ function tg(e, t, n) {
 	}
 	if (t.dizzy) {
 		M[5] += .16 * Math.sin(a * 7), M[4] += .12 * Math.cos(a * 7);
-		for (let e of [0, 1]) U(e, .6, [
+		for (let e of [0, 1]) W(e, .6, [
 			.6,
 			.3 + .2 * Math.sin(a * 7 + e * 3),
 			0,
@@ -15168,20 +15168,20 @@ function tg(e, t, n) {
 		b.mouth = Math.max(b.mouth, .45), b.smile = -.4;
 	}
 	x = w(Math.max(x, t.dizzy ? 0 : t.shut)), b.open = [b.open[0] * (1 - x), b.open[1] * (1 - x)];
-	for (let e of I) e[0] = w(e[0]);
+	for (let e of L) e[0] = w(e[0]);
 	for (let e of N) e[1] = Math.max(e[1], lh);
-	B = Math.min(1.2, Math.max(B, b.mouth));
-	let ce = ch(r, j), le = Z([
+	V = Math.min(1.2, Math.max(V, b.mouth));
+	let se = ch(r, j), ce = Z([
 		j[0],
 		j[1],
 		j[2],
 		0,
 		j[4],
 		0
-	]), ue = Q(ce, ...r.head), de = r.reach ? Q(le, ...r.reach) : ue, et = ue.map((e, t) => E(e, de[t], F[3])), tt = [
-		et[0] + M[0],
-		et[1] + M[1],
-		et[2] + M[2],
+	]), le = Q(se, ...r.head), ue = r.reach ? Q(ce, ...r.reach) : le, de = le.map((e, t) => E(e, ue[t], I[3])), et = [
+		de[0] + M[0],
+		de[1] + M[1],
+		de[2] + M[2],
 		M[3],
 		M[4],
 		M[5]
@@ -15195,9 +15195,9 @@ function tg(e, t, n) {
 				0,
 				0,
 				0,
-				q.spine
+				J.spine
 			],
-			head: tt,
+			head: et,
 			paws: [
 				N[0],
 				N[1],
@@ -15213,16 +15213,16 @@ function tg(e, t, n) {
 			],
 			ears: [[0, 0], [0, 0]],
 			bird: {
-				wings: [P, te],
+				wings: [P, F],
 				tail: [
-					F[0],
-					F[1],
-					F[2]
+					I[0],
+					I[1],
+					I[2]
 				],
-				jaw: B,
-				reach: F[3],
-				star: oe * _,
-				branch: se
+				jaw: V,
+				reach: I[3],
+				star: ae * _,
+				branch: oe
 			}
 		}
 	};
@@ -15295,35 +15295,35 @@ function og(e, [t, n, r, i, a, o], s, c) {
 			t[1] * n + ee[1] * r,
 			t[2] * n + ee[2] * r
 		];
-	}, O = [], k = D(E(.95, -.42, b)), A = ng(f, k, G[0] * l * E(.8, 1, b));
+	}, O = [], k = D(E(.95, -.42, b)), A = ng(f, k, K[0] * l * E(.8, 1, b));
 	O[0] = ag(k, S, f), [x, S] = rg(x, S, o * .35);
-	let j = D(E(-2.75, .08, b)), M = ng(A, j, G[1] * l), N = S;
+	let j = D(E(-2.75, .08, b)), M = ng(A, j, K[1] * l), N = S;
 	O[1] = ag(j, S, A);
 	let P = x;
 	[x, S] = rg(x, S, o * .75);
-	let te = D(E(.3, .12, b));
-	O[2] = ag(te, S, M);
-	let F = (e, t, n, r, i, a, o = 0) => {
+	let F = D(E(.3, .12, b));
+	O[2] = ag(F, S, M);
+	let I = (e, t, n, r, i, a, o = 0) => {
 		let s = D(n, r), c = i;
 		o && ([s, c] = rg(s, c, o));
 		let l = ag(s, ig(s, c, E(.06, -.2, b)), ng(t, i, a)), u = E(1.45, 1, b);
 		for (let e = 0; e < 3; e++) l[e] *= u;
 		O[3 + e] = l;
-	}, I = E(.72, 1.12, a), L = 1 - .5 * w((e.lean ?? 0) / 1.1);
+	}, L = E(.72, 1.12, a), R = 1 - .5 * w((e.lean ?? 0) / 1.1);
 	for (let e = 0; e < 7; e++) {
-		let t = e / 6, n = 1.32 - E(.12, 1.2, t) * I;
-		F(e, ng(M, te, G[2] * l * ue(e, 7)), E((.5 - .42 * t) * L, n, b), x, S, E(-.012 - .004 * e, -.004 - .003 * e, b), o * .35 * t);
+		let t = e / 6, n = 1.32 - E(.12, 1.2, t) * L;
+		I(e, ng(M, F, K[2] * l * le(e, 7)), E((.5 - .42 * t) * R, n, b), x, S, E(-.012 - .004 * e, -.004 - .003 * e, b), o * .35 * t);
 	}
 	for (let e = 0; e < 6; e++) {
 		let t = e / 5;
-		F(7 + e, ng(A, j, G[1] * l * ue(e, 6)), E((1 - .62 * t) * L, 1.72 - .4 * t, b), P, N, E(.034 - .006 * e, .004 - .002 * e, b), 0);
+		I(7 + e, ng(A, j, K[1] * l * le(e, 6)), E((1 - .62 * t) * R, 1.72 - .4 * t, b), P, N, E(.034 - .006 * e, .004 - .002 * e, b), 0);
 	}
 	for (let e = 0; e < 8; e++) {
-		let t = e >= 5, n = t ? (e - 5) / 2 : e / 4, r = t ? ng(M, te, G[2] * l * (.1 + .8 * n)) : ng(A, j, G[1] * l * (.02 + .95 * n));
-		F(13 + e, r, t ? E(.42 - .34 * n, 1.2 - .85 * n * I, b) : E((1.05 - .6 * n) * L, 1.68 - .36 * n, b), t ? x : P, t ? S : N, E(.058 - .004 * e, .012, b), t ? o * .2 * n : 0);
+		let t = e >= 5, n = t ? (e - 5) / 2 : e / 4, r = t ? ng(M, F, K[2] * l * (.1 + .8 * n)) : ng(A, j, K[1] * l * (.02 + .95 * n));
+		I(13 + e, r, t ? E(.42 - .34 * n, 1.2 - .85 * n * L, b) : E((1.05 - .6 * n) * R, 1.68 - .36 * n, b), t ? x : P, t ? S : N, E(.058 - .004 * e, .012, b), t ? o * .2 * n : 0);
 	}
-	let R = ag(D(.42 * L), S, ng(ng(f, S, .03 + .012 * l), x, -.05 * l)), z = 1 - T(.05, .45, t);
-	return O[24] = z > .01 ? R.map((e, t) => t < 9 ? e * z : e) : tm, O;
+	let z = ag(D(.42 * R), S, ng(ng(f, S, .03 + .012 * l), x, -.05 * l)), B = 1 - T(.05, .45, t);
+	return O[24] = B > .01 ? z.map((e, t) => t < 9 ? e * B : e) : tm, O;
 }
 function sg(e, t) {
 	let n = t.bird, r = e.bird, i = Array.from({ length: 100 }, () => tm), a = Z(e.hips), o = op(a, Z([
@@ -15334,16 +15334,16 @@ function sg(e, t) {
 		e.bend[1],
 		e.bend[2]
 	])), s = Z(e.head);
-	[i[K.hips], i[K.chest], i[K.head]] = [
+	[i[q.hips], i[q.chest], i[q.head]] = [
 		a,
 		o,
 		s
-	], i[W.jaw] = op(s, Z([
+	], i[G.jaw] = op(s, Z([
 		...n.beak.hinge,
 		r.jaw * n.beak.gape,
 		0,
 		0
-	])), i[W.crest] = op(s, Z([
+	])), i[G.crest] = op(s, Z([
 		...n.crestAt ?? [
 			0,
 			.4,
@@ -15363,8 +15363,8 @@ function sg(e, t) {
 	]);
 	for (let e of [0, 1]) {
 		let t = e ? og(n, r.wings[1], o, c) : og(n, r.wings[0], em(o), em(c)).map(em);
-		for (let n = 0; n < 3; n++) i[(e ? K.armR : K.armL) + n] = t[n];
-		for (let n = 0; n < 22; n++) i[W.quill + e * 22 + n] = t[3 + n];
+		for (let n = 0; n < 3; n++) i[(e ? q.armR : q.armL) + n] = t[n];
+		for (let n = 0; n < 22; n++) i[G.quill + e * 22 + n] = t[3 + n];
 	}
 	let { tail: l } = n, u = Q(a, ...l.at), d = (e, t) => [
 		e[t * 3],
@@ -15381,7 +15381,7 @@ function sg(e, t) {
 			-p[1] * Math.cos(n),
 			-p[2] * Math.cos(n)
 		], m, -Math.sin(n)), o = sp(ng(a, h, -(a[0] * h[0] + a[1] * h[1] + a[2] * h[2]))), s = cp(h, o), c = rg(o, h, e.side * g)[0];
-		i[W.tail + t] = ag(c, ig(c, s, .12 * e.side), ng(u, s, .03 * (.5 - Math.abs(e.side)) + t % 2 * .004));
+		i[G.tail + t] = ag(c, ig(c, s, .12 * e.side), ng(u, s, .03 * (.5 - Math.abs(e.side)) + t % 2 * .004));
 	});
 	let _ = ch(n, e.hips);
 	for (let t of [0, 1]) {
@@ -15403,7 +15403,7 @@ function sg(e, t) {
 			0,
 			.2,
 			1
-		], m = t ? K.thighR : K.thighL;
+		], m = t ? q.thighR : q.thighL;
 		i[m] = up(o, f, p, n.leg[0]), i[m + 1] = up(f, d, p, n.leg[1]), i[m + 2] = a;
 	}
 	if (n.neck && t.tail) {
@@ -15416,7 +15416,7 @@ function sg(e, t) {
 			let [n, r] = [g(e / 6), g((e + 1) / 6)], a = ng(r, n, -1), o = sp(a), s = sp(cp(_, o));
 			_ = cp(o, s);
 			let c = Math.hypot(...a) / t.tail.long;
-			i[K.tail + e] = ap(_, [
+			i[q.tail + e] = ap(_, [
 				o[0] * c,
 				o[1] * c,
 				o[2] * c
@@ -15424,8 +15424,8 @@ function sg(e, t) {
 		}
 	}
 	if (r.star) {
-		let e = Math.sign(r.star), t = Q(i[e > 0 ? W.quill + 22 + 3 : W.quill + 3], 0, -.3 * n.wing.size, 0), a = Math.abs(r.star);
-		i[W.star] = Z([
+		let e = Math.sign(r.star), t = Q(i[e > 0 ? G.quill + 22 + 3 : G.quill + 3], 0, -.3 * n.wing.size, 0), a = Math.abs(r.star);
+		i[G.star] = Z([
 			t[0],
 			t[1] + .2,
 			t[2] + .12,
@@ -15434,7 +15434,7 @@ function sg(e, t) {
 			-.15 * e
 		]).map((e, t) => t < 9 ? e * a : e);
 	}
-	return r.branch && (i[W.branch] = Float32Array.of(r.branch, 0, 0, 0, r.branch, 0, 0, 0, r.branch, 0, -.05500000000000001, n.hip[2] + .06)), i;
+	return r.branch && (i[G.branch] = Float32Array.of(r.branch, 0, 0, 0, r.branch, 0, 0, 0, r.branch, 0, -.05500000000000001, n.hip[2] + .06)), i;
 }
 // src/lib/pets/pose.ts
 var $ = (e, t, n, r = 0, i = 0, a = 0) => [
@@ -15672,7 +15672,7 @@ function n1(e, t, n) {
 	}
 	let A = n.tail?.pose;
 	A && A.forEach((e, t) => b.tail[t] = E(e, b.tail[t], .3 * f + .5 * c));
-	let { hips: j, bend: M, head: N, paws: P, tail: te, ears: F } = b, I = {
+	let { hips: j, bend: M, head: N, paws: P, tail: F, ears: I } = b, L = {
 		open: [1, 1],
 		arch: 1,
 		gaze: [w(l[0] * 1.9, -1, 1), w(l[1] * 2.4, -1, 1)],
@@ -15684,8 +15684,8 @@ function n1(e, t, n) {
 		brow: 0,
 		dizzy: Number(t.dizzy),
 		tears: 0
-	}, [L, R] = [A ? .05 : .12, 2.1], z = Math.sin(r * (c > .5 ? 1.7 : 2.6));
-	if (N[1] += .008 * z * (1 - f), M[3] += .006 * z, N[4] += l[0] * 1.15, N[3] += l[1] * .95, N[5] -= l[0] * .1, N[0] += l[0] * .1, M[1] += l[0] * .3 * (1 - f), f > .001) {
+	}, [R, z] = [A ? .05 : .12, 2.1], B = Math.sin(r * (c > .5 ? 1.7 : 2.6));
+	if (N[1] += .008 * B * (1 - f), M[3] += .006 * B, N[4] += l[0] * 1.15, N[3] += l[1] * .95, N[5] -= l[0] * .1, N[0] += l[0] * .1, M[1] += l[0] * .3 * (1 - f), f > .001) {
 		let t = e.phase, n = (.17 + .2 * u) * f, r = (.1 + .07 * u) * f;
 		P.forEach((e, i) => {
 			let a = t + (i === 0 || i === 3 ? 0 : Math.PI) * (1 - u) + u * (i < 2 ? i ? .5 : 0 : Math.PI + (i === 3 ? .5 : 0));
@@ -15695,23 +15695,23 @@ function n1(e, t, n) {
 		});
 		let i = Math.sin(t * (2 - u) + .6);
 		j[1] += (.018 * i + u * .05 * Math.sin(t)) * f, j[3] += u * .16 * Math.sin(t) * f, N[1] += (.02 * Math.sin(t * (2 - u)) - .05 * u) * f, N[2] += .06 * u * f, N[5] += .045 * Math.sin(t) * (1 - u) * f, j[5] += .05 * Math.sin(t) * (1 - u) * f;
-		for (let e of F) e[0] -= (.1 + .35 * u + .08 * Math.abs(i)) * f;
-		te[1] -= .35 * u * f, R += 4 * f, I.mouth = Math.max(I.mouth, .75 * T(.3, .9, f));
+		for (let e of I) e[0] -= (.1 + .35 * u + .08 * Math.abs(i)) * f;
+		F[1] -= .35 * u * f, z += 4 * f, L.mouth = Math.max(L.mouth, .75 * T(.3, .9, f));
 	}
-	let ne = (e) => e1((r + e) % 5.3 / .22) + e1(((r + e) % 5.3 - .3) / .2) * .7;
-	F[0][1] += ne(0) * .28, F[1][1] += ne(2.9) * .28;
-	let re = e1((r + 1.3) % 4.1 / .17) + e1(((r + 1.3) % 12.3 - .24) / .17), B = Math.min(1, re) * (1 - c);
-	if (c > .001 && (I.arch = E(1, -1, T(.2, .6, c)), B = Math.max(B, T(.1, .7, c)), N[1] += .014 * z * c, j[1] += .012 * z * c, L *= 1 - .85 * c, I.gaze = [0, 0]), x > .001) {
+	let te = (e) => e1((r + e) % 5.3 / .22) + e1(((r + e) % 5.3 - .3) / .2) * .7;
+	I[0][1] += te(0) * .28, I[1][1] += te(2.9) * .28;
+	let ne = e1((r + 1.3) % 4.1 / .17) + e1(((r + 1.3) % 12.3 - .24) / .17), V = Math.min(1, ne) * (1 - c);
+	if (c > .001 && (L.arch = E(1, -1, T(.2, .6, c)), V = Math.max(V, T(.1, .7, c)), N[1] += .014 * B * c, j[1] += .012 * B * c, R *= 1 - .85 * c, L.gaze = [0, 0]), x > .001) {
 		j[0] += Math.sin(r * 21) * .055 * x, j[5] += Math.sin(r * 21) * .1 * x;
-		for (let e of F) e[0] += .12 * x;
-		I.pupil += .22 * x, I.mouth = Math.max(I.mouth, .5 * x), R += 9 * x;
+		for (let e of I) e[0] += .12 * x;
+		L.pupil += .22 * x, L.mouth = Math.max(L.mouth, .5 * x), z += 9 * x;
 	}
-	if (S && (I.mouth = Math.max(I.mouth, S), I.pupil += .15 * S), i > .001) {
+	if (S && (L.mouth = Math.max(L.mouth, S), L.pupil += .15 * S), i > .001) {
 		let e = Math.sin(r * 3.4);
 		N[5] += (.22 * e + .08) * i, N[4] += .2 * Math.cos(r * 3.4) * i, N[0] += .07 * e * i, N[3] -= .12 * i, d.tall += Math.sin(r * 26) * .004 * i;
-		for (let e of F) e[1] += .22 * i, e[0] -= .1 * i;
+		for (let e of I) e[1] += .22 * i, e[0] -= .1 * i;
 		for (let e of [0, 1]) P[e][1] += .11 * Math.max(0, Math.sin(r * 5 + e * Math.PI)) * i, P[e][2] += .08 * i;
-		B = Math.max(B, i), I.mouth = Math.max(I.mouth, .35 * i), te[1] += .3 * i;
+		V = Math.max(V, i), L.mouth = Math.max(L.mouth, .35 * i), F[1] += .3 * i;
 	}
 	if (a > .001) {
 		let e = Math.sin(r * 5.2);
@@ -15720,92 +15720,92 @@ function n1(e, t, n) {
 			let n = t ? 1 : -1, r = $(n * (.2 + .02 * e), .72, .62, -.7, -n * .5, n * .9);
 			P[t] = l_(P[t], r, a);
 		}
-		B = Math.max(B, a), I.mouth = Math.max(I.mouth, .3 * a), R += 3 * a;
+		V = Math.max(V, a), L.mouth = Math.max(L.mouth, .3 * a), z += 3 * a;
 	}
-	let V = (e, t, n, r, i, a = 0, o = 0, s = 0) => {
+	let H = (e, t, n, r, i, a = 0, o = 0, s = 0) => {
 		P[e] = l_(P[e], $(n, r, i, a, o, s), w(t));
-	}, ie = (e, n, r) => {
+	}, re = (e, n, r) => {
 		let i = n ? 1 : -1, a = T(0, .3, e) * (1 - T(.3, .45, e)), o = T(.3, .45, e) * (1 - T(.62, 1, e)), s = t.at ?? [i * .12, 0];
-		V(n, a, i * .8, 1.05, .5, -1.5, 0, i * .25), V(n, o, w(s[0], -.7, .7), w(.62 + s[1] * .6, .2, 1.2), .86, -.5, 0, 0), M[1] += i * (.2 * a - .3 * o) * r, M[0] += (.22 * o - .08 * a) * r, N[4] -= i * .12 * o, N[5] += i * (.1 * a - .14 * o), N[2] += .1 * o * r, N[1] -= .05 * o * r;
+		H(n, a, i * .8, 1.05, .5, -1.5, 0, i * .25), H(n, o, w(s[0], -.7, .7), w(.62 + s[1] * .6, .2, 1.2), .86, -.5, 0, 0), M[1] += i * (.2 * a - .3 * o) * r, M[0] += (.22 * o - .08 * a) * r, N[4] -= i * .12 * o, N[5] += i * (.1 * a - .14 * o), N[2] += .1 * o * r, N[1] -= .05 * o * r;
 	};
 	if (s === "swat") {
-		ie(o, m, 1), I.pupil += .2 * p, I.mouth = Math.max(I.mouth, .8 * d_(o, .3, .7));
-		for (let e of F) e[0] += .1 * p;
+		re(o, m, 1), L.pupil += .2 * p, L.mouth = Math.max(L.mouth, .8 * d_(o, .3, .7));
+		for (let e of I) e[0] += .1 * p;
 	}
 	if (s === "fury") {
-		ie(o * 5 % 1, (Math.floor(o * 5) + m) % 2 ? 1 : 0, .8), I.cross = p, I.mouth = Math.max(I.mouth, p), I.smile = E(1, -.6, p), I.pupil -= .25 * p;
-		for (let e of F) e[0] -= .5 * p, e[1] += .3 * p;
-		te[3] += .3 * p, R += 10 * p, L += .12 * p;
+		re(o * 5 % 1, (Math.floor(o * 5) + m) % 2 ? 1 : 0, .8), L.cross = p, L.mouth = Math.max(L.mouth, p), L.smile = E(1, -.6, p), L.pupil -= .25 * p;
+		for (let e of I) e[0] -= .5 * p, e[1] += .3 * p;
+		F[3] += .3 * p, z += 10 * p, R += .12 * p;
 	}
 	if (s === "wave") {
 		let e = Math.sin(o * t1 * 4) * p;
-		V(m, p, h * (.88 + .07 * e), 1, .4, -1.45, 0, h * (-.12 - .42 * e)), N[5] += .14 * h * p, N[0] -= .1 * h * p, M[2] += .08 * h * p, B = Math.max(B, .95 * d_(o, .25, .6)), I.mouth = Math.max(I.mouth, p);
+		H(m, p, h * (.88 + .07 * e), 1, .4, -1.45, 0, h * (-.12 - .42 * e)), N[5] += .14 * h * p, N[0] -= .1 * h * p, M[2] += .08 * h * p, V = Math.max(V, .95 * d_(o, .25, .6)), L.mouth = Math.max(L.mouth, p);
 	}
 	if (s === "groom") {
 		let e = Math.sin(o * t1 * 5), t = T(.52, .62, o) * (1 - T(.84, .95, o));
-		V(m, p, E(h * .13, h * .5, t), E(.8 + .03 * e, 1.06 + .1 * e, t), E(.8, .78, t), E(-.9, -.1, t), E(0, -h * .4, t), E(-h * .5, +h, t)), N[3] += (.16 + .1 * t + .05 * e * (1 - t)) * p, N[5] += h * (.26 * t - .06) * p, N[4] += h * .12 * p, F[m][1] += (.3 + .2 * e) * t, F[m][0] -= .4 * t, B = Math.max(B, .96 * p), I.mouth = Math.max(I.mouth, .55 * (.5 + .5 * e) * (p - t));
+		H(m, p, E(h * .13, h * .5, t), E(.8 + .03 * e, 1.06 + .1 * e, t), E(.8, .78, t), E(-.9, -.1, t), E(0, -h * .4, t), E(-h * .5, +h, t)), N[3] += (.16 + .1 * t + .05 * e * (1 - t)) * p, N[5] += h * (.26 * t - .06) * p, N[4] += h * .12 * p, I[m][1] += (.3 + .2 * e) * t, I[m][0] -= .4 * t, V = Math.max(V, .96 * p), L.mouth = Math.max(L.mouth, .55 * (.5 + .5 * e) * (p - t));
 	}
 	if (s === "scratch") {
 		let e = Math.sin(o * t1 * 11), t = 2 + m;
-		P[t] = l_(P[t], $(h * (.74 + .03 * e), .84 + .07 * e, .34, -.5, -h * .3, h * .5), p), N[5] -= h * (.34 + .04 * e) * p, N[0] += h * .1 * p, N[1] -= .1 * p, j[5] += h * .16 * p, F[m][1] += .25 * e * p, B = Math.max(B, p), I.mouth = Math.max(I.mouth, .3 * p);
+		P[t] = l_(P[t], $(h * (.74 + .03 * e), .84 + .07 * e, .34, -.5, -h * .3, h * .5), p), N[5] -= h * (.34 + .04 * e) * p, N[0] += h * .1 * p, N[1] -= .1 * p, j[5] += h * .16 * p, I[m][1] += .25 * e * p, V = Math.max(V, p), L.mouth = Math.max(L.mouth, .3 * p);
 	}
 	if (s === "yawn") {
-		N[3] -= .32 * D, N[1] += .05 * D, I.mouth = Math.max(I.mouth, 1.15 * D), I.round = D, I.arch = -1, B = Math.max(B, D);
-		for (let e of F) e[1] += .28 * D, e[0] -= .3 * D;
+		N[3] -= .32 * D, N[1] += .05 * D, L.mouth = Math.max(L.mouth, 1.15 * D), L.round = D, L.arch = -1, V = Math.max(V, D);
+		for (let e of I) e[1] += .28 * D, e[0] -= .3 * D;
 		for (let e of [0, 1]) P[e][2] += .24 * D, P[e][0] *= 1 + .3 * D;
 		M[0] += .12 * D;
 	}
 	if (O) {
 		j[1] += .06 * O, N[1] += .12 * O, N[3] -= .16 * O, d.turn += h * .75 * O, N[4] -= h * .35 * O;
 		for (let e of [0, 1]) P[e][2] += .16 * O, P[e][0] *= .8;
-		d.tall += .004 * Math.sin(r * 30) * O, B = Math.max(B, O), I.mouth = Math.max(I.mouth, .4 * d_(o, .5, .6));
-		for (let e of F) e[0] -= .3 * O;
+		d.tall += .004 * Math.sin(r * 30) * O, V = Math.max(V, O), L.mouth = Math.max(L.mouth, .4 * d_(o, .5, .6));
+		for (let e of I) e[0] -= .3 * O;
 	}
 	if (s === "wink") {
 		let e = T(.16, .28, o) * (1 - T(.76, .9, o));
-		I.open[m] = 1 - e, N[5] += h * .2 * e, I.mouth = Math.max(I.mouth, .4 * e), B = 0;
+		L.open[m] = 1 - e, N[5] += h * .2 * e, L.mouth = Math.max(L.mouth, .4 * e), V = 0;
 	}
 	if (s === "surprise") {
 		let e = e1(o / .3);
-		d.lift += .3 * e, d.tall += .05 * e, N[1] += .05 * p, N[2] -= .07 * p, N[3] -= .06 * p, I.pupil -= .22 * p, I.brow = 1.3 * p, I.mouth = Math.max(I.mouth, .85 * p), I.round = p;
-		for (let e of F) e[0] += .12 * p, e[1] -= .08 * p;
-		for (let t of [0, 1]) V(t, e, (t ? 1 : -1) * .42, .7, .55, -1.1, 0, (t ? 1 : -1) * -.2);
-		te[3] += .5 * p, B = Math.min(B, 1 - p);
+		d.lift += .3 * e, d.tall += .05 * e, N[1] += .05 * p, N[2] -= .07 * p, N[3] -= .06 * p, L.pupil -= .22 * p, L.brow = 1.3 * p, L.mouth = Math.max(L.mouth, .85 * p), L.round = p;
+		for (let e of I) e[0] += .12 * p, e[1] -= .08 * p;
+		for (let t of [0, 1]) H(t, e, (t ? 1 : -1) * .42, .7, .55, -1.1, 0, (t ? 1 : -1) * -.2);
+		F[3] += .5 * p, V = Math.min(V, 1 - p);
 	}
 	if (s === "sad") {
-		N[1] -= .05 * p, N[3] += .17 * p, N[5] += .05 * Math.sin(r * 1.6) * p, I.cross = -.85 * p, I.brow = .5 * p, I.smile = E(1, -1, p), I.pupil += .12 * p, I.tears = T(.15, .4, o) * (1 - T(.85, 1, o));
-		for (let e of F) e[1] += .42 * p, e[0] -= .25 * p;
-		L *= 1 - .85 * p, te[3] -= 1.1 * p;
+		N[1] -= .05 * p, N[3] += .17 * p, N[5] += .05 * Math.sin(r * 1.6) * p, L.cross = -.85 * p, L.brow = .5 * p, L.smile = E(1, -1, p), L.pupil += .12 * p, L.tears = T(.15, .4, o) * (1 - T(.85, 1, o));
+		for (let e of I) e[1] += .42 * p, e[0] -= .25 * p;
+		R *= 1 - .85 * p, F[3] -= 1.1 * p;
 	}
 	if (s === "tilt") {
 		let e = (T(.1, .25, o) - 2 * T(.45, .6, o) + T(.82, .96, o)) * h;
 		N[5] += .42 * e, N[0] -= .09 * e, N[3] -= .05 * p;
-		for (let e of F) e[0] += .12 * p;
-		I.pupil += .14 * p, I.brow += .7 * p, I.smile = E(1, .5, p);
+		for (let e of I) e[0] += .12 * p;
+		L.pupil += .14 * p, L.brow += .7 * p, L.smile = E(1, .5, p);
 	}
 	if (s === "dance") {
 		let e = Math.sin(o * t1 * 4);
 		d.lean += .09 * e * p, d.turn += .26 * Math.sin(o * t1 * 2) * p, d.lift += .07 * Math.abs(e) * p, N[5] -= .2 * e * p;
-		for (let t of [0, 1]) V(t, p, (t ? 1 : -1) * .82, 1 + (t ? .2 : -.2) * e, .36, -1.2, 0, (t ? 1 : -1) * -.2 + .3 * e);
+		for (let t of [0, 1]) H(t, p, (t ? 1 : -1) * .82, 1 + (t ? .2 : -.2) * e, .36, -1.2, 0, (t ? 1 : -1) * -.2 + .3 * e);
 		for (let t of [2, 3]) P[t][1] += Math.max(0, (t % 2 ? 1 : -1) * e) * .09 * p;
-		B = Math.max(B, .95 * p), I.mouth = Math.max(I.mouth, p), R += 4 * p;
+		V = Math.max(V, .95 * p), L.mouth = Math.max(L.mouth, p), z += 4 * p;
 	}
 	if (s === "kiss") {
 		let [e, t] = [d_(o, .2, .42), T(.4, .55, o) * (1 - T(.85, 1, o))];
-		V(m, e, h * .12, .88, .82, -1.2, 0, -h * .45), V(m, t, h * .44, .86, .95, -1.35, 0, h * .1), N[5] += h * .12 * t, N[3] -= .1 * t, I.open[+!m] = 1 - Math.max(e * 0, t), B = Math.max(B, e), I.round = e, I.mouth = Math.max(I.mouth, .22 * e, .6 * t);
+		H(m, e, h * .12, .88, .82, -1.2, 0, -h * .45), H(m, t, h * .44, .86, .95, -1.35, 0, h * .1), N[5] += h * .12 * t, N[3] -= .1 * t, L.open[+!m] = 1 - Math.max(e * 0, t), V = Math.max(V, e), L.round = e, L.mouth = Math.max(L.mouth, .22 * e, .6 * t);
 	}
 	if (s === "twirl") {
 		d.turn += t1 * T(.12, .86, o), d.lift += .34 * e1((o - .1) / .75);
-		for (let e of [0, 1]) V(e, p, (e ? 1 : -1) * .84, 1, .3, -1.2, 0, (e ? -1 : 1) * .3);
-		I.mouth = Math.max(I.mouth, p), B = Math.max(B, .9 * p);
+		for (let e of [0, 1]) H(e, p, (e ? 1 : -1) * .84, 1, .3, -1.2, 0, (e ? -1 : 1) * .3);
+		L.mouth = Math.max(L.mouth, p), V = Math.max(V, .9 * p);
 	}
-	if (C && (P.forEach((e, t) => (e[1] += .05 * Math.sin(r * 6 + t * 1.8) * C, e[2] += .06 * Math.cos(r * 6 + t * 1.8) * C)), d.lean += .08 * Math.sin(r * 3.2) * C, N[5] += .16 * Math.sin(r * 3.2) * C, B = Math.max(B, C), I.mouth = Math.max(I.mouth, C)), t.dizzy && (N[5] += .16 * Math.sin(r * 7), N[4] += .12 * Math.cos(r * 7), I.mouth = Math.max(I.mouth, .45), I.round = .6, I.smile = -.4), n.face.sleepy && !t.dizzy) {
+	if (C && (P.forEach((e, t) => (e[1] += .05 * Math.sin(r * 6 + t * 1.8) * C, e[2] += .06 * Math.cos(r * 6 + t * 1.8) * C)), d.lean += .08 * Math.sin(r * 3.2) * C, N[5] += .16 * Math.sin(r * 3.2) * C, V = Math.max(V, C), L.mouth = Math.max(L.mouth, C)), t.dizzy && (N[5] += .16 * Math.sin(r * 7), N[4] += .12 * Math.cos(r * 7), L.mouth = Math.max(L.mouth, .45), L.round = .6, L.smile = -.4), n.face.sleepy && !t.dizzy) {
 		let e = Math.max(f, s && s !== "yawn" ? p : 0, x);
-		(B = Math.max(B, 1 - .62 * e)) > .9 && !i && !a && (I.arch = -1), e || (I.gaze = [0, 0]);
+		(V = Math.max(V, 1 - .62 * e)) > .9 && !i && !a && (L.arch = -1), e || (L.gaze = [0, 0]);
 	}
-	return g && C && (d.lean += .5 * Math.sin(o * Math.PI * 4) * C), B = w(Math.max(B, t.dizzy ? 0 : t.shut)), n.face.grin && I.smile > .9 && !c && (I.mouth = Math.max(I.mouth, n.face.grin)), I.open = [I.open[0] * (1 - B), I.open[1] * (1 - B)], te[0] += L * 1.4 * Math.sin(r * R * 1.3) * (1 - .6 * c), te[2] += L * 3 * Math.sin(r * R * 1.3 - 1.1), te[3] += L * .9 * Math.sin(r * R * .9 - .6), {
+	return g && C && (d.lean += .5 * Math.sin(o * Math.PI * 4) * C), V = w(Math.max(V, t.dizzy ? 0 : t.shut)), n.face.grin && L.smile > .9 && !c && (L.mouth = Math.max(L.mouth, n.face.grin)), L.open = [L.open[0] * (1 - V), L.open[1] * (1 - V)], F[0] += R * 1.4 * Math.sin(r * z * 1.3) * (1 - .6 * c), F[2] += R * 3 * Math.sin(r * z * 1.3 - 1.1), F[3] += R * .9 * Math.sin(r * z * .9 - .6), {
 		stance: b,
-		face: I,
+		face: L,
 		whole: d
 	};
 }
@@ -15822,15 +15822,15 @@ function a1(e, t, n, r = 0, i = 0) {
 	if (e.bird) return sg(e, t);
 	if (e.critter) return lm(e, t);
 	let a = Array.from({ length: 27 }), o = Z(e.hips);
-	a[K.hips] = o, a[K.chest] = op(o, Z([
+	a[q.hips] = o, a[q.chest] = op(o, Z([
 		0,
 		e.bend[3],
 		0,
 		e.bend[0],
 		e.bend[1],
 		e.bend[2]
-	])), a[K.head] = Z(e.head);
-	for (let [t, r] of [K.earL, K.earR].entries()) a[r] = op(a[K.head], Z([
+	])), a[q.head] = Z(e.head);
+	for (let [t, r] of [q.earL, q.earR].entries()) a[r] = op(a[q.head], Z([
 		...n[r],
 		-e.ears[t][0],
 		0,
@@ -15838,11 +15838,11 @@ function a1(e, t, n, r = 0, i = 0) {
 	]));
 	let s = w(o[4]), c = E(1, t.fat ?? 1, .8);
 	for (let t of [0, 1]) {
-		let n = t ? 1 : -1, r = Z(e.paws[t]), i = Q(a[K.chest], i1[0] * n * c, i1[1], i1[2] * s), l = [
+		let n = t ? 1 : -1, r = Z(e.paws[t]), i = Q(a[q.chest], i1[0] * n * c, i1[1], i1[2] * s), l = [
 			r[9],
 			r[10],
 			r[11]
-		], u = t ? K.armR : K.armL, d = dp(i, l, q.arm, q.fore, [
+		], u = t ? q.armR : q.armL, d = dp(i, l, J.arm, J.fore, [
 			n * .5,
 			-.4,
 			e.knee[0]
@@ -15851,12 +15851,12 @@ function a1(e, t, n, r = 0, i = 0) {
 			Math.abs(l[1] - i[1]) < .2 ? .6 : .1,
 			1
 		];
-		a[u] = up(i, d, f, q.arm), a[u + 1] = up(d, l, f, q.fore), a[u + 2] = r;
+		a[u] = up(i, d, f, J.arm), a[u + 1] = up(d, l, f, J.fore), a[u + 2] = r;
 		let p = Z(e.paws[2 + t]), m = Q(o, r1[0] * n * c, r1[1], r1[2]), h = [
 			p[9],
 			p[10],
 			p[11]
-		], g = t ? K.thighR : K.thighL, _ = dp(m, h, q.thigh, q.shin, [
+		], g = t ? q.thighR : q.thighL, _ = dp(m, h, J.thigh, J.shin, [
 			n * .25,
 			.35,
 			e.knee[1]
@@ -15865,7 +15865,7 @@ function a1(e, t, n, r = 0, i = 0) {
 			.25,
 			1
 		];
-		a[g] = up(m, _, v, q.thigh), a[g + 1] = up(_, h, v, q.shin), a[g + 2] = p;
+		a[g] = up(m, _, v, J.thigh), a[g + 1] = up(_, h, v, J.shin), a[g + 2] = p;
 	}
 	let l = t.tail?.long ?? .05, u = Q(o, 0, -.2, -.24 * c), d = [
 		1,
@@ -15878,19 +15878,19 @@ function a1(e, t, n, r = 0, i = 0) {
 			Math.sin(i),
 			-Math.cos(r) * Math.cos(i)
 		], s = sp(cp(d, o));
-		d = cp(o, s), a[K.tail + t] = ap(d, o, s, u), u = [
+		d = cp(o, s), a[q.tail + t] = ap(d, o, s, u), u = [
 			u[0] + o[0] * l,
 			u[1] + o[1] * l,
 			u[2] + o[2] * l
 		];
 	}
-	if (a[K.neck] = up(Q(a[K.head], 0, -.28, -.06), Q(a[K.chest], 0, .16, .02), [
+	if (a[q.neck] = up(Q(a[q.head], 0, -.28, -.06), Q(a[q.chest], 0, .16, .02), [
 		0,
 		.2,
 		1
-	], q.neck), t.more?.some((e) => e.bone === "wing")) {
+	], J.neck), t.more?.some((e) => e.bone === "wing")) {
 		let e = .12 * Math.sin(r * 2.2) + i * .6 * Math.sin(r * 17);
-		for (let t of [0, 1]) a[K.more + t] = op(a[K.chest], Z([
+		for (let t of [0, 1]) a[q.more + t] = op(a[q.chest], Z([
 			(t ? .13 : -.13) * c,
 			.16,
 			-.2 * c,
@@ -15898,9 +15898,9 @@ function a1(e, t, n, r = 0, i = 0) {
 			(t ? 1 : -1) * (.35 - e),
 			(t ? 1 : -1) * .15
 		]));
-		a[K.more + 2] = a[K.chest];
+		a[q.more + 2] = a[q.chest];
 	} else {
-		let t = op(a[K.head], Z([
+		let t = op(a[q.head], Z([
 			0,
 			-.17,
 			.5,
@@ -15908,9 +15908,9 @@ function a1(e, t, n, r = 0, i = 0) {
 			0,
 			0
 		]));
-		for (let n = 0; n < 3; n++) a[K.more + n] = t, t = op(t, Z([
+		for (let n = 0; n < 3; n++) a[q.more + n] = t, t = op(t, Z([
 			0,
-			-q.more,
+			-J.more,
 			0,
 			.16 - i * .75 + .07 * Math.sin(r * 1.9 - n),
 			0,
@@ -16115,33 +16115,7 @@ var u1 = [
 	"nose",
 	"line",
 	"iris"
-], n0 = [
-	"name",
-	"base",
-	"coat",
-	"tall",
-	"wide",
-	"fur",
-	"skull",
-	"head",
-	"ears",
-	"torso",
-	"fat",
-	"limbs",
-	"feet",
-	"hoof",
-	"tail",
-	"more",
-	"paint",
-	"face",
-	"rest",
-	"neck",
-	"bird",
-	"critter",
-	"turn",
-	"add",
-	"wear"
-], r0 = {
+], n0 = /* @__PURE__ */ "name.base.by.about.coat.tall.wide.fur.skull.head.ears.torso.fat.limbs.feet.hoof.tail.more.paint.face.rest.neck.bird.critter.turn.add.wear".split("."), r0 = {
 	e: [
 		6,
 		7,
@@ -16256,7 +16230,7 @@ function c0(e) {
 		}(String(e.base ?? e.name ?? ""), Object.keys(df));
 		n("base", `should be a creature from the library, the one with the most similar body${t.length ? `. Did you mean ${t.join(" or ")}?` : ". See `list`"}`);
 	}
-	if (r("", e, n0), e.coat) {
+	if (e.by !== void 0 && !/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(String(e.by)) && n("by", "is a name on GitHub, without the @"), e.about !== void 0 && (typeof e.about != "string" || !e.about.trim() || e.about.length > 100 || /[<>{}\\`\n]/.test(e.about)) && n("about", "is one plain sentence of at most 100 letters"), r("", e, n0), e.coat) {
 		r("coat", e.coat, t0);
 		for (let [t, r] of Object.entries(e.coat)) /^#[0-9a-f]{6}$/i.test(String(r)) || n(`coat.${t}`, `should be a colour with six digits such as #ff9a45, not ${JSON.stringify(r)}`);
 	}
@@ -16354,40 +16328,40 @@ var l0 = {
 	...t
 }).filter(([, e]) => e != null));
 function ev(e) {
-	let t = cn(e);
+	let t = sn(e);
 	for (let e = 1.2; e > 0; e -= .01) if (t(0, e, 0) < 0) return e;
 	return .5;
 }
 function tv(e) {
-	let t = structuredClone(df[e.base]), { name: n, base: r, add: i, wear: a, ...o } = e, s = d0(t, {
-		...o,
-		coat: d0(t.coat, o.coat),
-		face: d0(t.face, o.face),
-		ears: d0(t.ears, o.ears),
-		tail: d0(t.tail, o.tail),
-		bird: d0(t.bird, o.bird),
-		critter: d0(t.critter, o.critter),
-		paint: d0(t.paint, o.paint)
+	let t = structuredClone(df[e.base]), { name: n, base: r, by: i, about: a, add: o, wear: s, ...c } = e, l = d0(t, {
+		...c,
+		coat: d0(t.coat, c.coat),
+		face: d0(t.face, c.face),
+		ears: d0(t.ears, c.ears),
+		tail: d0(t.tail, c.tail),
+		bird: d0(t.bird, c.bird),
+		critter: d0(t.critter, c.critter),
+		paint: d0(t.paint, c.paint)
 	});
-	s.head ??= [];
-	let c = { ...s.paint };
+	l.head ??= [];
+	let u = { ...l.paint };
 	for (let e of u1) {
-		let t = [...c[e] ?? [], ...i?.paint?.[e] ?? []];
-		(t.length || c[e]) && (c[e] = u0(t));
+		let t = [...u[e] ?? [], ...o?.paint?.[e] ?? []];
+		(t.length || u[e]) && (u[e] = u0(t));
 	}
-	(s.paint || Object.keys(c).length) && (s.paint = c), s.tail?.paint && (s.tail.paint = u0(s.tail.paint)), i?.head && (s.head = [...s.head, ...i.head]), i?.torso && (s.torso = [...s.torso ?? ln(s.fat), ...i.torso]);
-	let l = [
-		...s.more ?? [],
-		...i?.more ?? [],
-		...(a ?? []).map((e) => d1[e](ev(s)))
+	(l.paint || Object.keys(u).length) && (l.paint = u), l.tail?.paint && (l.tail.paint = u0(l.tail.paint)), o?.head && (l.head = [...l.head, ...o.head]), o?.torso && (l.torso = [...l.torso ?? cn(l.fat), ...o.torso]);
+	let d = [
+		...l.more ?? [],
+		...o?.more ?? [],
+		...(s ?? []).map((e) => d1[e](ev(l)))
 	].map((e) => e.paint ? {
 		...e,
 		paint: u0(e.paint)
 	} : e);
-	return l.length && (s.more = l), JSON.parse(JSON.stringify(s));
+	return d.length && (l.more = d), JSON.parse(JSON.stringify(l));
 }
 function nv(e, t = []) {
-	let n = [...t, ...e].map((e) => ie(e)).map((n, r) => /[qw]/i.test([...t, ...e][r][0]) ? null : n[0]), r = (e, t) => {
+	let n = [...t, ...e].map((e) => re(e)).map((n, r) => /[qw]/i.test([...t, ...e][r][0]) ? null : n[0]), r = (e, t) => {
 		let [r, i] = [n[e], n[t]], a = [
 			0,
 			1,
@@ -16417,9 +16391,9 @@ function nv(e, t = []) {
 	return n.flatMap((e, n) => e && !i.has(n) && n >= t.length ? [n - t.length] : []);
 }
 function rv(e) {
-	let t = dn(e, .6), n;
+	let t = un(e, .6), n;
 	for (; !n;) n = t.next().value;
-	let [r, i] = [new Float32Array(n.corners), new Uint8Array(n.corners)], a = ct(e), o = a1(n1(Object.assign(new ip(), { clock: 2.2 }), {
+	let [r, i] = [new Float32Array(n.corners), new Uint8Array(n.corners)], a = st(e), o = a1(n1(Object.assign(new ip(), { clock: 2.2 }), {
 		dizzy: !1,
 		shut: 0
 	}, e).stance, e, a), [s, c, l] = [
@@ -16465,10 +16439,10 @@ function iv(e) {
 	if (t.errors = c0(e), t.errors.length) return t;
 	let n = df[e.base], r = tv(e);
 	if (e.bird && !n.bird && t.errors.push(`bird: ${e.base} is not a bird, start from one that is`), e.critter && !n.critter && t.errors.push(`critter: ${e.base} is not a bug or a sea creature, start from one that is`), r.critter && (!Array.isArray(r.critter.limbs) || r.critter.limbs.some((e) => !Array.isArray(e?.blobs) || !(e.joints > 0) || !(e.long > 0))) && t.errors.push("critter.limbs: each limb needs blobs, joints and long. The whole list is replaced, so copy those you keep from `show`"), t.errors.length) return t;
-	for (let e of nv(r.head, r.skull ?? an)) t.errors.push(`head: ${JSON.stringify(r.head[e])} floats beside the head. Move it closer, or make it larger`);
-	let i = r.torso ?? ln(r.fat);
+	for (let e of nv(r.head, r.skull ?? rn)) t.errors.push(`head: ${JSON.stringify(r.head[e])} floats beside the head. Move it closer, or make it larger`);
+	let i = r.torso ?? cn(r.fat);
 	if (i.length) for (let e of nv(i)) t.errors.push(`torso: ${JSON.stringify(i[e])} floats beside the body`);
-	let a = cn(r), [o, s, c, l] = r.face.eye, u = (e, t) => on(a, e, t) > -.1, d;
+	let a = sn(r), [o, s, c, l] = r.face.eye, u = (e, t) => an(a, e, t) > -.1, d;
 	u(o, s) ? [
 		[o + c * .8, s],
 		[o, s + l * .8],
@@ -16519,9 +16493,9 @@ var sv = (e) => l1({
 	size: av,
 	marks: ov(e),
 	pet: e
-}), cv = (e) => !["swim", "hover"].includes(ui(e) ?? ""), lv = () => Object.entries(df).map(([e, t]) => ({
+}), cv = (e) => !["swim", "hover"].includes(li(e) ?? ""), lv = () => Object.entries(df).map(([e, t]) => ({
 	id: e,
-	group: e in ee ? "birds" : e in li ? "bugs" : e in us ? "sea" : "animals",
+	group: e in ee ? "birds" : e in ci ? "bugs" : e in us ? "sea" : "animals",
 	about: t.critter ? t.critter.gait : t.bird ? t.bird.gait : (t.rest ?? "SIT").toLowerCase()
 })), uv = (e) => Object.hasOwn(df, e) ? df[e] : void 0, dv = (e) => e.split("-").map((e) => e[0].toUpperCase() + e.slice(1)).join(""), ey = "Wobblekin, MIT licence. Follows the pointer; drag to turn it, click to set it off.";
 function ty(e, { id: t, name: n, ratio: r, width: i, options: a, engine: o }) {
@@ -16622,4 +16596,31 @@ onBeforeUnmount(() => it?.stop());
 <template></template>
 `;
 }
-export { e0 as WEAR, sv as artOf, uv as bodyOf, s0 as idOf, lv as library, iv as make, ty as moving, ry as roaming, cv as stands };
+// src/lib/skill/share.ts
+var iy = "https://github.com/wobblekin/wobblekin/new/main/community", ay = 6e3, oy = [
+	"main",
+	"said",
+	"add-yours"
+];
+function sy(e) {
+	let t = iv(e), { id: n } = t;
+	if (!t.kind) return t;
+	let r = [...t.warnings];
+	e.by || r.push("by: who made it? Their name on GitHub"), (Object.hasOwn(df, n) || oy.includes(n)) && r.push(`name: there is a ${e.name} in the library already. Give yours a name of its own`);
+	let i = JSON.stringify(e);
+	return i.length > 2e4 && r.push(`it is ${Math.round(i.length / 1e3)} KB of JSON, and 20 is the most. Leave out what is the same as in the base`), i.includes("<") && r.push("there is a < in it"), {
+		...t,
+		kind: r.length ? null : t.kind,
+		errors: r,
+		warnings: []
+	};
+}
+function cy(e, t) {
+	let n = `${iy}?filename=${e}.json`;
+	return {
+		empty: n,
+		full: [t, `${JSON.stringify(JSON.parse(t))}
+`].map((e) => `${n}&value=${encodeURIComponent(e).replace(/%(2C|3A|5B|5D)/g, decodeURIComponent)}`).find((e) => e.length < ay) ?? null
+	};
+}
+export { e0 as WEAR, sv as artOf, uv as bodyOf, sy as entry, cy as form, s0 as idOf, lv as library, iv as make, ty as moving, ry as roaming, cv as stands };

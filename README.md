@@ -30,6 +30,8 @@ npx skills add wobblekin/wobblekin --skill wobblekin-creature
 
 The agent writes a short JSON file, takes pictures of the creature from all sides, mends what looks wrong and exports one React, Vue or HTML file. It works without an agent too: see [the examples](skills/wobblekin-creature/examples) and [how a creature is written](skills/wobblekin-creature/references/format.md).
 
+**Show it to everybody.** Tell your agent "share it on Wobblekin", or put its JSON file into [`community/`](community) yourself. It joins the others on [the community page](https://wobblekin.hritikkumar.me/community/), with your name.
+
 ## Also in the library
 
 Wobblekin began as a component library, and all of it is still here: [page sections](https://wobblekin.hritikkumar.me/components/) for your creatures to live on, and [drawings](https://wobblekin.hritikkumar.me/illustrations/) to go with them.
@@ -82,6 +84,7 @@ It is strict TypeScript with no framework. React code is copied as TSX.
 - `src/lib/beasts/`: the large creatures. `sculpt.ts` holds the modelling tools (clay, tubes, feathers, fins), `kinds/` the seven animals, `theatre.ts` the bones, light, fire and glow. There are no model files: each animal is code, built in small steps between frames so that the page keeps answering.
 - `src/lib/moving.ts` and `scripts/engine.ts`: the code that is copied for anything 3D, with its engine (about 80 KB for a drawing, 175 KB for an animal, a bird, a bug or a sea creature, 65 to 80 KB for a creature) inside.
 - `src/lib/skill/`: a new creature from a page of JSON. `make.ts` lays it over one from the library and checks that it holds together, `studio.ts` photographs it from all sides. `scripts/skill.ts` builds both into `skills/wobblekin-creature/`, which has to run on its own wherever it is copied to.
+- `community/`: creatures that people sent in, one JSON file each. `test/community.test.ts` checks them, and the page is made from them: nothing else has to change.
 - `src/site/`: the website. `index.html`, `creatures.html`, `art.html` and `sections.html` are its four pages. `cast.ts` fills both the creatures and the drawings, and `creatures.ts` says which types of drawing count as creatures. `life.ts` holds what responds to the visitor: eyes that follow the pointer, figures to poke, and the pause button. `style.css` holds the shell that the three component pages share: a list on the left, a canvas, and a dock with copy, code and options. `find.ts` is the search box (Ctrl K) on every page.
 - `scripts/pages/`: the pages for visitors from search, one for every large creature, group of small creatures, section, kind of section and type of drawing, written as finished HTML at build time together with the site map, `robots.txt`, `llms.txt` and the 404 page. `words.ts` holds what they say: a new section, type or large creature needs an entry there and a picture from `npm run shots`, and `npm test` says so when one is missing.
 

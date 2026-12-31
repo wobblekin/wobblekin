@@ -46,7 +46,7 @@ function pages(): Plugin {
       load = async () => (await server.ssrLoadModule('/scripts/pages/site.ts')) as Pages;
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '/').split('?')[0];
-        if (!/^\/(components|illustrations|3d-creatures|preview|code|svg)\/|^\/(robots\.txt|sitemap\.xml|llms\.txt|404\.html)$/.test(path)) return next();
+        if (!/^\/(components|illustrations|3d-creatures|community|preview|code|svg)\/|^\/(robots\.txt|sitemap\.xml|llms\.txt|404\.html)$/.test(path)) return next();
         try {
           const from = await load();
           const all = await site(from);

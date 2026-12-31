@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Makes 3D creatures for websites out of a page of JSON. Needs Node 18 or newer, and Chrome or Chromium for the pictures.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { WEAR, artOf, bodyOf, library, make, moving, roaming, stands } from './engine/core.mjs';
+import { WEAR, artOf, bodyOf, entry, form, library, make, moving, roaming, stands } from './engine/core.mjs';
 
 const HELP = `Usage: node creature.mjs <command>
 
@@ -22,6 +22,11 @@ const HELP = `Usage: node creature.mjs <command>
       --follow                  it runs after the mouse over the whole page
       --size <px>               how tall it is when it follows, default 96
       --width <css>             how wide it is in its place, default 24rem
+  share <file.json>             ask for it to be shown on wobblekin.hritikkumar.me/community
+      --by <name>               who made it: their name on GitHub
+      --about <text>            one sentence about it, if you like
+      --print                   write the address of the form instead of opening it
+                                Nothing is sent: that is for the person to do, on GitHub.
 
   Both preview and export take --look: fluffy (default), clay, comic, toy, plush, balloon, paper, brick or sketch.
 `;
@@ -30,16 +35,17 @@ const fail = (text) => { console.error(text); process.exit(1); };
 const engine = (name) => readFileSync(new URL(`./engine/${name}.js`, import.meta.url), 'utf8');
 const inScript = (text) => text.replaceAll('</script', '<\\/script');
 
-function read(file) {
+function read(file, more = {}, judge = make) {
   if (!file) fail('Which file? For example: node creature.mjs check red-panda.json');
   let spec;
   try { spec = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`${file}: ${e.code === 'ENOENT' ? 'there is no such file' : `not valid JSON: ${e.message}`}`); }
-  const made = make(spec);
+  if (spec && typeof spec === 'object') spec = { ...spec, ...more };
+  const made = judge(spec);
   for (const w of made.warnings) console.log(`warning  ${w}`);
   for (const e of made.errors) console.error(`error    ${e}`);
   if (!made.kind) fail(`${made.errors.length} to mend in ${file}`);
   console.log(`ok       ${spec.name}: ${made.facts.tall} high, ${made.facts.wide} wide, ${made.facts.corners} corners`);
-  return { ...made, name: spec.name };
+  return { ...made, name: spec.name, spec };
 }
 
 /** Chrome, Chromium, Edge or one that Playwright or Puppeteer brought along. */
@@ -90,7 +96,7 @@ function photograph(html) {
 
 const { positionals: [command, target, ...rest], values: is } = (() => {
   try {
-    return parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, format: { type: 'string', default: 'react' }, look: { type: 'string', default: 'fluffy' }, size: { type: 'string', default: '96' }, width: { type: 'string', default: '24rem' }, follow: { type: 'boolean' }, live: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
+    return parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, format: { type: 'string', default: 'react' }, look: { type: 'string', default: 'fluffy' }, size: { type: 'string', default: '96' }, width: { type: 'string', default: '24rem' }, follow: { type: 'boolean' }, by: { type: 'string' }, about: { type: 'string' }, print: { type: 'boolean' }, live: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
   } catch (e) { return fail(`${e.message}\n\n${HELP}`); }
 })();
 if (is.help || !command) { console.log(HELP); process.exit(0); }
@@ -99,15 +105,24 @@ const save = (file, data) => { mkdirSync(dirname(resolve(file)), { recursive: tr
 /** What the engine is given, as code. */
 const options = (kind, more = {}) => JSON.stringify({ look: is.look, ...more, art: artOf(kind) });
 
+// one line for each shape, so that it can be read
+const lines = (v, pad = '') => Array.isArray(v) && v.some((x) => x && typeof x === 'object') ? `[\n${v.map((x) => `${pad}  ${lines(x, `${pad}  `)}`).join(',\n')}\n${pad}]`
+  : v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).some((x) => x && typeof x === 'object') ? `{\n${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${pad}  "${k}": ${lines(x, `${pad}  `)}`).join(',\n')}\n${pad}}` : JSON.stringify(v);
+/** Shows an address to the person. True when there was something to show it with. */
+const open = (url) => new Promise((done) => {
+  const [by, ...args] = process.platform === 'darwin' ? ['open', url] : process.platform === 'win32' ? ['rundll32', 'url.dll,FileProtocolHandler', url] : ['xdg-open', url];
+  if (by === 'xdg-open' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return done(false);
+  const it = spawn(by, args, { detached: true, stdio: 'ignore' });
+  it.on('error', () => done(false));
+  it.on('spawn', () => (it.unref(), done(true)));
+});
+
 if (command === 'list') {
   for (const group of ['animals', 'birds', 'bugs', 'sea']) console.log(`${group}\n  ${library().filter((c) => c.group === group).map((c) => `${c.id} (${c.about})`).join(', ')}\n`);
   console.log(`To wear: ${WEAR.join(', ')}`);
 } else if (command === 'show') {
   const kind = bodyOf(target ?? '');
   if (!kind) fail(`There is no ${target ?? 'name'}. See: node creature.mjs list`);
-  // one line for each shape, so that it can be read
-  const lines = (v, pad = '') => Array.isArray(v) && v.some((x) => typeof x === 'object') ? `[\n${v.map((x) => `${pad}  ${lines(x, `${pad}  `)}`).join(',\n')}\n${pad}]`
-    : v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).some((x) => typeof x === 'object') ? `{\n${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${pad}  "${k}": ${lines(x, `${pad}  `)}`).join(',\n')}\n${pad}}` : JSON.stringify(v);
   console.log(lines(rest.length ? Object.fromEntries(rest.map((k) => [k, kind[k] ?? null])) : kind));
 } else if (command === 'check') read(target);
 else if (command === 'preview') {
@@ -132,4 +147,14 @@ else if (command === 'preview') {
     ? roaming(is.format, { id: own, options: options(kind, { size }), engine: engine('chase') })
     : moving(is.format, { id, name, ratio: 1, width: is.width, options: options(kind, { shadow: stands(kind) }), engine: engine('show') });
   save(is.out ?? `${end === 'html' ? own : called(own)}.${end}`, code);
+} else if (command === 'share') {
+  const { id, name, spec } = read(target, { ...(is.by && { by: is.by.replace(/^@/, '') }), ...(is.about && { about: is.about }) }, entry);
+  const text = `${lines(spec)}\n`;
+  const { full, empty } = form(id, text);
+  if (!full) save(join(dirname(target), `${id}-to-share.json`), text);
+  const at = full ?? empty;
+  if (is.print || !(await open(at))) console.log(`open     ${at}`);
+  else console.log(`opened   a form on GitHub for ${name}${full ? ', filled in' : ''}. If it did not appear, run this again with --print`);
+  if (!full) console.log(`paste    the text of ${id}-to-share.json into it: the creature is too long for an address`);
+  console.log('then     the person presses "Commit changes", "Propose changes" and "Create pull request". Until then nothing is sent.');
 } else fail(`There is no command called ${command}.\n\n${HELP}`);

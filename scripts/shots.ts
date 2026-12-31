@@ -15,7 +15,7 @@ import { engine } from './engine.ts';
 import { pack, solidArt } from '../src/lib/solid/index.ts';
 import { HERDS, herdStill, isHerd } from '../src/site/creatures.ts';
 import { tint } from '../src/site/tints.ts';
-import { herdPreview, sizes } from './pages/site.ts';
+import { guests, herdPreview, sizes } from './pages/site.ts';
 import { DRAWINGS, HERD_WORDS } from './pages/words.ts';
 
 const [W, H] = [1200, 630];
@@ -49,6 +49,11 @@ for (const s of sections) jobs.push({ id: s.id, html: page(toHtml(build(s.id), s
 for (const b of BEASTS) jobs.push({ id: `creature-${b.id}`, html: page(moving('html', { id: b.id, name: b.name, ratio: H / W, width: '100%', options: '{}', engine: (await engine(b.id)).code }), 'body{background:#111}canvas{width:100vw!important;height:100vh!important;aspect-ratio:auto!important}'), height: 756, settle: 4500 });
 const fluffy = (await engine('solid-fluffy')).code;
 for (const h of HERDS) jobs.push({ id: `herd-${HERD_WORDS[h][0]}`, html: page(herdPreview(h, fluffy), `body{background:${tint(h)}}`), height: 756, settle: 14000 });
+jobs.push({
+  id: 'community', height: H, settle: 9000,
+  html: page(`${guests().slice(0, 10).map(() => '<canvas></canvas>').join('')}<script>${fluffy.replaceAll('</script', '<\\/script')}\nconst cast = [${guests().slice(0, 10).map((g) => g.options).join(',')}];document.querySelectorAll('canvas').forEach((c, i) => Wobblekin.show(c, cast[i]));</script>`,
+    'body{background:oklch(95.2% .036 55);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;box-sizing:border-box;padding:10px 60px}canvas{display:block;width:300px;height:300px}'),
+});
 const SOFT = ['#dcebff', '#ffe9d1', '#e0f3dd', '#ffe1e6', '#ece4ff', '#fff2c2'];
 Object.entries(DRAWINGS).forEach(([type, [slug]], i) => {
   const all = characters.filter((c) => c.group === type);
@@ -120,7 +125,7 @@ async function take(job: Job) {
   const tab = await connect(`ws://127.0.0.1:${port}/devtools/page/${targetId as string}`);
   const ask = async (expression: string) => ((await tab('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result as { value: number }).value;
   // as wide as a laptop, or wider for a tall section, so that all of it fits: some grow again when they get wider
-  let height = job.id.startsWith('type-') || last.includes(job) ? H : Math.max(756, job.height);
+  let height = job.id.startsWith('type-') || job.id === 'community' || last.includes(job) ? H : Math.max(756, job.height);
   const size = async () => tab('Emulation.setDeviceMetricsOverride', { width: Math.round((height * W) / H), height, deviceScaleFactor: 1, mobile: false });
   await size();
   await tab('Page.navigate', { url: `file://${file}` });

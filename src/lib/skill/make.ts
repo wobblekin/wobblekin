@@ -26,6 +26,9 @@ const PARTS: readonly Part[] = ['head', 'torso', 'arm', 'leg'];
 export interface Spec extends Partial<Record<Exclude<keyof Kind, 'coat' | 'face' | 'paint' | 'ears' | 'tail' | 'bird' | 'critter'>, unknown>> {
   name: string;
   base: string;
+  /** Who made it, by their name on GitHub, and a few words about it: for the page with everybody's creatures. */
+  by?: string;
+  about?: string;
   coat?: Partial<Coat>;
   face?: Record<string, unknown>;
   ears?: Partial<Ear> | null;
@@ -63,7 +66,7 @@ export const WEAR = Object.keys(WARDROBE);
 /* ── Is it written correctly? ── */
 
 const COAT = ['coat', 'stripe', 'light', 'bare', 'extra', 'nose', 'line', 'iris'];
-const KEYS = ['name', 'base', 'coat', 'tall', 'wide', 'fur', 'skull', 'head', 'ears', 'torso', 'fat', 'limbs', 'feet', 'hoof', 'tail', 'more', 'paint', 'face', 'rest', 'neck', 'bird', 'critter', 'turn', 'add', 'wear'];
+const KEYS = ['name', 'base', 'by', 'about', 'coat', 'tall', 'wide', 'fur', 'skull', 'head', 'ears', 'torso', 'fat', 'limbs', 'feet', 'hoof', 'tail', 'more', 'paint', 'face', 'rest', 'neck', 'bird', 'critter', 'turn', 'add', 'wear'];
 /** The numbers each shape needs before those that may be left out, and where its tint is. */
 const BLOBS: Record<string, [least: number, tint: number, what: string]> = {
   e: [6, 7, 'x y z  rx ry rz  [k tint fur]'], s: [8, 9, 'x y z  x y z  r r  [k tint fur]'], o: [6, 7, 'x y z  R r  high  [k tint fur]'],
@@ -154,6 +157,8 @@ function readable(spec: Spec): string[] {
     const like = near(String(spec.base ?? spec.name ?? ''), Object.keys(KINDS));
     say('base', `should be a creature from the library, the one with the most similar body${like.length ? `. Did you mean ${like.join(' or ')}?` : '. See `list`'}`);
   }
+  if (spec.by !== undefined && !/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(String(spec.by))) say('by', 'is a name on GitHub, without the @');
+  if (spec.about !== undefined && (typeof spec.about !== 'string' || !spec.about.trim() || spec.about.length > 100 || /[<>{}\\`\n]/.test(spec.about))) say('about', 'is one plain sentence of at most 100 letters');
   known('', spec, KEYS);
   if (spec.coat) {
     known('coat', spec.coat, COAT);
@@ -214,7 +219,7 @@ function topOf(kind: Kind) {
 }
 function assemble(spec: Spec): Kind {
   const base = structuredClone(KINDS[spec.base]);
-  const { name: _name, base: _base, add, wear, ...own } = spec;
+  const { name: _name, base: _base, by: _by, about: _about, add, wear, ...own } = spec;
   const kind = over<Kind>(base, {
     ...own,
     coat: over(base.coat, own.coat), face: over(base.face, own.face), ears: over(base.ears, own.ears), tail: over(base.tail, own.tail),
