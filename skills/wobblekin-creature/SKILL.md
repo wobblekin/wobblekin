@@ -58,6 +58,16 @@ node <this folder>/scripts/creature.mjs export unicorn.json --format react --out
 - **Following the mouse:** render it once, at the end of the page. It brings its own canvas, never blocks a click, and stays away for people who asked for less motion.
 - It has no background, so it stands on whatever is behind it.
 
+## Show it to others
+
+Wobblekin has [a page with the creatures people made](https://wobblekin.hritikkumar.me/community/), each with the name of its maker. When the person is happy with theirs, tell them about it **once**, and leave it at that if they do not want to. If they do:
+
+```bash
+node <this folder>/scripts/creature.mjs share unicorn.json --by <their name on GitHub> --about "A small unicorn with a golden horn"
+```
+
+This checks it once more and opens a form on GitHub with the file in it. The person presses the buttons there, which makes a pull request. Ask for their GitHub name, do not guess it, and never send it in for them. Tell them that the file and their name become public, under the MIT licence.
+
 ## If something fails
 
 - `error` lines from `check`, `preview` and `export` say which field is wrong and how to mend it. Nothing is written until they are gone.
