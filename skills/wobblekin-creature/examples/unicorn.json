@@ -1,0 +1,4 @@
+{ "name": "Unicorn", "base": "horse",
+  "coat": { "coat": "#fbf6ff", "stripe": "#f08cc8", "light": "#ffffff", "extra": "#ffc94d", "nose": "#d98aa8", "bare": "#ffb3cf", "iris": "#7a5cd6", "line": "#3b2352" },
+  "paint": { "head": [], "torso": [], "arm": [], "leg": [] },
+  "add": { "head": [["s", 0, 0.42, 0.3, 0, 0.98, 0.48, 0.075, 0.012, 0.02, 4, 0]] } }

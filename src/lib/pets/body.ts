@@ -233,9 +233,9 @@ function foot(x: number, y: number, z: number, w: number, l: number) {
 
 /* ── The whole animal ── */
 
-const HEAD: readonly Blob[] = [['e', 0, 0.03, -0.02, 0.72, 0.55, 0.595], ['E', 0.27, -0.2, 0.06, 0.475, 0.345, 0.46, 0.24]];
+export const HEAD: readonly Blob[] = [['e', 0, 0.03, -0.02, 0.72, 0.55, 0.595], ['E', 0.27, -0.2, 0.06, 0.475, 0.345, 0.46, 0.24]];
 /** Where the front of the head is, at some height. */
-const front = (at: Field, x: number, y: number) => {
+export const front = (at: Field, x: number, y: number) => {
   let z = 1.5;
   for (let i = 0; i < 40 && z > -0.5; i++) {
     const d = at(x, y, z);
@@ -251,10 +251,12 @@ const noseOf = ([y, s, form]: readonly [number, number, 0 | 1 | 2], z: number): 
   return [e(0.03, 0.012, 0, 0.036, 0.026, 0.034, 0.035), e(0, -0.016, -0.004, 0.026, 0.026, 0.028, 0.035), e(0, 0.014, 0, 0.05, 0.022, 0.03, 0.02)];
 };
 /** The field of the skull, for everything that has to sit on it. */
-const skullOf = (kind: Kind): Field => {
+export const skullOf = (kind: Kind): Field => {
   const list = [...(kind.skull ?? HEAD), ...kind.head].filter(([k]) => !/[qw]/i.test(k)).flatMap(shape);
   return (x, y, z) => list.reduce((d, s, i) => (i ? melt(d, s.at(x, y, z), s.k) : s.at(x, y, z)), 0);
 };
+/** The usual torso, for whoever does not bring its own. */
+export const torsoOf = (fat = 1): Blob[] => [['s', 0, 0.355 * max(0, fat - 1), 0, 0, 0.4, 0.01, 0.355 * fat, 0.258 * mix(1, fat, 0.6)], ['e', 0, -0.02, 0.02, 0.375 * fat, 0.335, 0.36 * fat, 0.1]];
 const down = (): V3 => [0, -1, 0.1];
 
 /** Model it, a little at a time, so that a page can do other things in between. `fine` 1 is for a large picture, 0 is out of bricks. */
@@ -285,7 +287,7 @@ export function* model(kind: Kind, fine = 1): Generator<void, Body> {
   if (nose) yield* cast(mould(noseOf(nose, front(skull, 0, nose[0]) - (nose[2] ? 0.012 : -0.004)), [], 0.0125, () => [[BONE.head, 1]], () => 0, down));
 
   // the hips are zero, the chest is above
-  if (kind.torso?.length !== 0) yield* cast(mould(kind.torso ?? [['s', 0, 0.355 * max(0, fat - 1), 0, 0, 0.4, 0.01, 0.355 * fat, 0.258 * mix(1, fat, 0.6)], ['e', 0, -0.02, 0.02, 0.375 * fat, 0.335, 0.36 * fat, 0.1]], paint.torso ?? [], 0.03,
+  if (kind.torso?.length !== 0) yield* cast(mould(kind.torso ?? torsoOf(fat), paint.torso ?? [], 0.03,
     (_, y) => chain(BONE.hips, y / LONG.spine, 2, 0.85), (_, y, z, m) => fur[1] && fur[1] + 0.03 * m[1] * smooth(0.1, 0.45, y) * smooth(0, 0.1, z), (x) => [x * 0.2, -1, 0.1]));
 
   if (tail) {
