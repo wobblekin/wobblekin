@@ -2,6 +2,7 @@ import { BEASTS, stage } from '../lib/beasts/index.ts';
 import type { Beast, Stage } from '../lib/beasts/index.ts';
 import { MOVING, moving } from '../lib/moving.ts';
 import type { MovingFormat } from '../lib/moving.ts';
+import { WOBBLEMATE } from './creatures.ts';
 import { onStill, play, quiet } from './life.ts';
 import { button } from './ui.ts';
 
@@ -25,7 +26,8 @@ export function lair(host: HTMLElement, first: string, coat = 0, changed: (b: Be
   const coats = Object.assign(document.createElement('div'), { className: 'coats' });
   coats.setAttribute('role', 'group');
   coats.setAttribute('aria-label', 'Colouring');
-  host.querySelector('.lair-do')!.append(act, coats);
+  const desktop = Object.assign(document.createElement('a'), { className: 'btn', href: WOBBLEMATE, target: '_blank', rel: 'noopener', textContent: 'Get it on your desktop' });
+  host.querySelector('.lair-do')!.append(act, desktop, coats);
 
   let live: Stage | null = null;
   const label = () => {

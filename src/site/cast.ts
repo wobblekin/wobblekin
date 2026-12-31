@@ -8,6 +8,7 @@ import type { MovingFormat } from '../lib/moving.ts';
 import { SOLIDS, petOf } from '../lib/solid/index.ts';
 import type { Solid, SolidId } from '../lib/solid/index.ts';
 import { toHtml, toReact } from '../sections/index.ts';
+import { isHerd } from './creatures.ts';
 import { alive, art as picture, play, poke, quiet } from './life.ts';
 import { kindOf, looks, stylesOf } from './looks.ts';
 import type { FlatKind } from './looks.ts';
@@ -220,6 +221,7 @@ function controls(open: Draft) {
   choices($('sheet-kinds'), offered, (kind) => pick(last[kind], -1))(flat ? kindOf(drawn()) : 'solid');
   for (const el of document.querySelectorAll<HTMLElement>('#sheet [data-for]')) el.hidden = (el.dataset.for === 'solid') === !!flat;
   for (const el of ['sheet-ways', 'sheet-plays']) $(el).hidden ||= !!tiles.get(open.id)!.c.tall; // a whole landscape cannot run
+  $('sheet-desktop').hidden ||= !isHerd(tiles.get(open.id)!.c.group);
   $('sheet-plays').replaceChildren(...playsOf(open.id).map(([id, label]) => button(label, () => {
     play();
     figure?.it.play(id);

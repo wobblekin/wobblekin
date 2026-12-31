@@ -1,4 +1,6 @@
 // The dialog that shows one drawing or creature, for every page that has cast.ts. It is there before cast.ts looks for its parts.
+import { WOBBLEMATE } from './creatures.ts';
+
 document.body.insertAdjacentHTML('beforeend', `
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-name">
   <div class="sheet-show">
@@ -35,6 +37,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <button type="button" class="btn dark" id="sheet-copy"></button>
       <button type="button" class="btn" id="dl-svg" data-for="drawn">Save SVG</button>
       <button type="button" class="btn" id="dl-png">Save PNG</button>
+      <a class="btn" id="sheet-desktop" href="${WOBBLEMATE}" target="_blank" rel="noopener" data-for="solid" hidden>Get it on your desktop</a>
     </div>
   </div>
 </dialog>`);

@@ -3,6 +3,8 @@ export const HERDS = ['Animals', 'Birds', 'Bugs', 'Sea life'] as const;
 export const isHerd = (type: string) => (HERDS as readonly string[]).includes(type);
 /** Where one of them is in the creature editor. The dragon and its like have the plain names: there are two lions. */
 export const herdLink = (id: string) => `creatures.html#fluffy-${id}`;
+/** Wobblemate, the app that lets any of these creatures out on the desktop. Drawings that are not creatures are not in it. */
+export const WOBBLEMATE = 'https://wobblemate.hritikkumar.me/';
 export const herdStill = (id: string) => `creatures/fluffy/${id}.webp`;
 
 /** The large creatures' names for the search box, which is on every page: the creatures themselves are far bigger. */
