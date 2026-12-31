@@ -1,6 +1,6 @@
 // The pages for visitors from search: finished HTML with an address of its own for every large creature, every group of small ones,
 // every section, every kind of section and every type of drawing, plus the site map. vite.config.ts writes them to dist/ and serves the same ones while developing.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { BEASTS } from '../../src/lib/beasts/index.ts';
 import type { Beast } from '../../src/lib/beasts/index.ts';
@@ -10,6 +10,8 @@ import { MOVING, moving } from '../../src/lib/moving.ts';
 import type { MovingFormat } from '../../src/lib/moving.ts';
 import { build, componentOf, sections, toHtml, toReact } from '../../src/sections/index.ts';
 import type { Section } from '../../src/sections/index.ts';
+import { artOf, library, make, stands } from '../../src/lib/skill/make.ts';
+import type { Spec } from '../../src/lib/skill/make.ts';
 import { pack, solidArt } from '../../src/lib/solid/index.ts';
 import { paintCode } from '../../src/site/code.ts';
 import { HERDS, herdLink, herdStill, isHerd } from '../../src/site/creatures.ts';
@@ -59,7 +61,20 @@ const inHerd = (herd: Herd) => characters.filter((c) => c.group === herd);
 const herdShot = (herd: Herd) => `herd-${HERD_WORDS[herd][0]}`;
 /** The small creatures and the large ones. */
 const ALIVE = characters.filter((c) => isHerd(c.group)).length + BEASTS.length;
+export const COMMUNITY = '/community/';
 const shot = (id: string) => `/shots/${id}.jpg`;
+/** The creatures that people sent in, and those that came with the skill. A file with a mistake in it is left out here: test/community.test.ts names it. */
+export function guests() {
+  const from = (folder: string) => {
+    const at = new URL(`../../${folder}/`, import.meta.url);
+    return readdirSync(at).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(new URL(f, at), 'utf8')) as Spec);
+  };
+  const herds = Object.fromEntries(library().map((c) => [c.id, HERDS[['animals', 'birds', 'bugs', 'sea'].indexOf(c.group)]]));
+  return [...from('community'), ...from('skills/wobblekin-creature/examples')].flatMap((spec) => {
+    const { id, kind } = make(spec);
+    return kind ? [{ id, name: spec.name, by: spec.by, about: spec.about ?? '', base: spec.base, ground: tint(herds[spec.base]), options: JSON.stringify({ look: 'fluffy', shadow: stands(kind), art: artOf(kind) }) }] : [];
+  });
+}
 /** The window each picture was taken in: scripts/shots.ts writes the list. */
 const SIZES = new URL('../../public/shots/sizes.json', import.meta.url);
 export const sizes = (): Record<string, [width: number, height: number]> => (existsSync(SIZES) ? JSON.parse(readFileSync(SIZES, 'utf8')) : {});
@@ -98,7 +113,7 @@ const live = (id: string, name: string, alt: string, size = sizes()[id] ?? [1440
 export function directory() {
   const list = (title: string, path: string, links: [name: string, path: string][]) => `<nav aria-label="${title}"${links.length > 12 ? ' class="long-list"' : ''}><h2><a href="${path}">${title}</a></h2><ul>${links.map(([name, to]) => `<li><a href="${to}">${esc(name)}</a></li>`).join('')}</ul></nav>`;
   return `<footer class="directory"><div>
-${list('3D creatures', '/3d-creatures/', [...HERDS.map((h): [string, string] => [HERD_WORDS[h][1], herdPath(h)]), ...BEASTS.map((b): [string, string] => [b.name, creaturePath(b.id)])])}
+${list('3D creatures', '/3d-creatures/', [...HERDS.map((h): [string, string] => [HERD_WORDS[h][1], herdPath(h)]), ...BEASTS.map((b): [string, string] => [b.name, creaturePath(b.id)]), ['Made by the community', COMMUNITY]])}
 ${list('Illustrations', '/illustrations/', Object.keys(DRAWINGS).map((t) => [DRAWINGS[t][1], typePath(t)]))}
 ${list('Components', '/components/', CATEGORIES.map((c) => [c.name, categoryPath(c)]))}
 <nav aria-label="Wobblekin"><h2><a href="/">Wobblekin</a></h2><ul><li><a href="/creatures.html">Creature editor</a></li><li><a href="/art.html">Drawing editor</a></li><li><a href="/sections.html">Component editor</a></li><li><a href="${REPO}">GitHub</a></li><li><a href="${LICENSE}">MIT licence</a></li></ul></nav>
@@ -407,12 +422,44 @@ ${cards(HERDS.map(herdCard))}
 <h2>Large creatures, with a scene</h2>
 <p>Made to fill the top of a page. Each has three coats, and can stand on your own page without its scene.</p>
 ${cards(BEASTS.map((b) => card(creaturePath(b.id), `creature-${b.id}`, b.name, b.about)))}
+<h2>Made by the community</h2>
+<p>Describe a creature to your coding agent, and it makes a new one in the same style. You can have it shown here too.</p>
+${cards([card(COMMUNITY, 'community', 'Everybody’s creatures', 'See what others made, copy it, and add your own.')])}
 ${followHelp('cat')}
 <h2>How they are made</h2>
 <p>Each creature is code: bones, muscles, and a coat of fur, feathers or scales, drawn with WebGL by an engine written for them. There is no Three.js, no model file and no texture to download. You copy one file and it runs.</p>
 <h2>See them at work</h2>
 <p>${count(heroes.length, 'section')} in the component library ${heroes.length === 1 ? 'has' : 'have'} a live creature in it.</p>
 ${cards(heroes.map((s) => card(sectionPath(s.id), s.id, SECTIONS[s.id][1], SECTIONS[s.id][2])))}`,
+  };
+}
+
+/** src/site/gallery.ts brings them to life, and makes the code when somebody copies one. */
+function communityPage(site: Site): Page {
+  const all = guests();
+  const trail = crumbs([['3D creatures', '/3d-creatures/'], ['Community', COMMUNITY]]);
+  const title = 'Creatures made by the community';
+  const words = 'Somebody described each of these to a coding agent, which made it. Play with them, copy one for your own site, or make yours and add it.';
+  for (const g of all) site.files.set(`/code/community/${g.id}.json`, g.options);
+  return {
+    path: COMMUNITY, title: '3D creatures made by the community', description: 'Live 3D creatures that people made with their coding agents. Copy one as React, HTML or Vue, free, or make your own and add it.', image: shot('community'), imageAlt: 'Creatures that people made, in 3D', pictures: [shot('community')],
+    data: [trail.data, { '@type': 'CollectionPage', name: title, description: words, url: ORIGIN + COMMUNITY, isPartOf: { '@id': `${ORIGIN}/#website` } }],
+    body: `${trail.html}
+<h1>${title}</h1>
+<p class="lead">${words}</p>
+<div class="do"><a class="btn dark" href="#add-yours">Add yours</a><div class="seg" id="format" role="group" aria-label="What to copy"></div></div>
+<ul class="drawings herd guests" id="guests">
+${all.map((g) => `<li id="${g.id}" style="--ground:${g.ground}"><canvas role="img" aria-label="${esc(g.name)} in 3D" data-art="/code/community/${g.id}.json"></canvas><div><p><b>${esc(g.name)}</b><span>by ${g.by ? `<a href="https://github.com/${esc(g.by)}" rel="nofollow ugc noopener">${esc(g.by)}</a>` : 'Wobblekin'}</span></p><button type="button" data-copy="${g.id}" data-name="${esc(g.name)}">Copy</button></div>${g.about ? `<p>${esc(g.about)}</p>` : ''}</li>`).join('\n')}
+</ul>
+<h2 id="add-yours">Add yours</h2>
+<ol class="steps">
+<li><b>Give your coding agent the skill.</b> It works in Claude Code, Codex, Cursor and others.<pre tabindex="0"><code>npx skills add wobblekin/wobblekin --skill wobblekin-creature</code></pre></li>
+<li><b>Ask for a creature.</b> For example “Make me a sleepy fox with a crown”. The agent writes it, takes pictures of it and mends what looks wrong.</li>
+<li><b>Say “share it on Wobblekin”.</b> A form opens on GitHub with everything filled in, and you send it with three clicks. Once it is accepted it lives on this page, with your name.</li>
+</ol>
+<p>It should be an animal of your own, and not a character from a film, a game or a brand. Everything here is under the <a href="${LICENSE}">MIT licence</a>. <a href="https://github.com/wobblekin/wobblekin/tree/main/community#readme">All the details</a> are on GitHub.</p>
+<h2>Other creatures</h2>
+${cards(HERDS.map(herdCard))}`,
   };
 }
 
@@ -480,6 +527,8 @@ ${HERDS.map((h) => `- [${HERD_WORDS[h][1]}](${ORIGIN}${herdPath(h)}): ${inHerd(h
 
 Make a new one from a description, in the same style: \`npx skills add wobblekin/wobblekin --skill wobblekin-creature\`, or read https://github.com/wobblekin/wobblekin/blob/main/skills/wobblekin-creature/SKILL.md
 
+People made these, and they can be copied from ${ORIGIN}${COMMUNITY}: ${guests().map((g) => g.name).join(', ')}. To add one, see https://github.com/wobblekin/wobblekin/tree/main/community
+
 ## Large 3D creatures
 
 ${BEASTS.map((b) => `- [${b.name}](${ORIGIN}${creaturePath(b.id)}): ${b.about} React: ${ORIGIN}/code/${b.id}-3d.jsx HTML: ${ORIGIN}/code/${b.id}-3d.html`).join('\n')}
@@ -501,7 +550,7 @@ export async function makeSite(engine: (id: string) => Promise<string>): Promise
   for (const c of characters) site.files.set(`/svg/${c.id}.svg`, draw(c.id, { style: STYLE }));
   const small = await herd;
   site.pages.push(
-    creaturesPage(), ...HERDS.map((h) => herdPage(h, small, site)), ...BEASTS.map((b) => creaturePage(b, engines.get(b.id)!, site)),
+    creaturesPage(), communityPage(site), ...HERDS.map((h) => herdPage(h, small, site)), ...BEASTS.map((b) => creaturePage(b, engines.get(b.id)!, site)),
     illustrationsPage(site), ...Object.keys(DRAWINGS).map(typePage),
     componentsPage(), ...CATEGORIES.map(categoryPage), ...sections.map((s) => sectionPage(s, s.creature ? engines.get(s.creature.id)! : '', site)),
   );

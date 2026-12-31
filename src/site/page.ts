@@ -4,6 +4,8 @@ import './style.css';
 import './page.css';
 import { copy } from './ui.ts';
 
+if (document.getElementById('guests')) void import('./gallery.ts');
+
 const shot = document.querySelector<HTMLElement>('.shot[data-live]');
 /** The picture gives way to the real thing, laid out exactly as it was when the picture was taken. A phone keeps the picture and opens the preview on its own. */
 function live(box: HTMLElement) {
